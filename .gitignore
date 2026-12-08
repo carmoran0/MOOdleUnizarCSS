@@ -1,0 +1,7 @@
+VISUAL-CHANGES.md
+.gitignore
+
+node_modules/
+dist/
+test-results/
+playwright-report/

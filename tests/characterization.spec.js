@@ -1,0 +1,65 @@
+import { test, expect } from '@playwright/test';
+import { routeMoodle, stubExtension, stubUserscript, loadContentScript } from './helpers/moodle.js';
+
+const COURSE = 'https://moodle.unizar.es/add/course/view.php?id=900006';
+
+// Caracteriza el comportamiento actual con el tema `default` (config por defecto).
+const targets = [
+  { name: 'extension', file: 'fextension/content.js', stub: (page) => stubExtension(page) },
+  { name: 'userscript', file: 'MOOdle-Unizar-Personalizado.user.js', stub: (page) => stubUserscript(page) },
+];
+
+for (const { name, file, stub } of targets) {
+  test.describe(`caracterización: ${name}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await routeMoodle(page);
+      await stub(page);
+      await page.goto(COURSE);
+      // El fixture solo trae #themeboostunioninfobanner4; el párrafo se engancha a ...banner1.
+      await page.evaluate(() => {
+        const banner = document.createElement('div');
+        banner.id = 'themeboostunioninfobanner1';
+        document.body.prepend(banner);
+      });
+      await loadContentScript(page, file);
+    });
+
+    test('aplica estilos del tema', async ({ page }) => {
+      const style = page.locator('style#moodle-custom-styles');
+      await expect(style).toHaveCount(1);
+      expect(await style.textContent()).toContain('Comic Sans MS');
+    });
+
+    test('reemplaza el logo', async ({ page }) => {
+      const logos = page.locator('img.logo');
+      await expect(logos.first()).toHaveAttribute('src', /assets\/mooodle\.png$/);
+      for (const img of await logos.all()) {
+        await expect(img).toHaveAttribute('src', /assets\/mooodle\.png$/);
+      }
+    });
+
+    test('oculta enlaces configurados', async ({ page }) => {
+      const links = page.locator('.navbar a', { hasText: 'Política de privacidad' });
+      // Evita un pase vacío: el enlace existe y queda con display:none.
+      expect(await links.count()).toBeGreaterThan(0);
+      for (const a of await links.all()) {
+        await expect(a).toHaveCSS('display', 'none');
+        await expect(a).toBeHidden();
+      }
+    });
+
+    test('no duplica al mutar el DOM', async ({ page }) => {
+      await expect(page.locator('.custom-info-paragraph')).toHaveCount(1);
+      // El observer se arma a los 500 ms de init.
+      await page.waitForTimeout(700);
+      await page.evaluate(() => {
+        const div = document.createElement('div');
+        div.innerHTML = '<a class="nav-link" href="#">extra</a><img class="logo" alt="">';
+        document.body.appendChild(div);
+      });
+      await page.waitForTimeout(300);
+      await expect(page.locator('style#moodle-custom-styles')).toHaveCount(1);
+      await expect(page.locator('.custom-info-paragraph')).toHaveCount(1);
+    });
+  });
+}
