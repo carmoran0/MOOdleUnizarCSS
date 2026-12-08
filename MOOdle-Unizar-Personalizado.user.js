@@ -35563,7 +35563,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   function createStore(db) {
     let index = null;
     let generation = 0;
-    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel(DB_NAME) : null;
+    let channel = null;
+    try {
+      if (typeof BroadcastChannel === "function") channel = new BroadcastChannel(DB_NAME);
+    } catch {
+    }
     const invalidate = () => {
       generation++;
       index = null;
@@ -35797,7 +35801,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
       }
     }
-    if (!report.sessionExpired) await storage.set(LAST_RUN_KEY, Date.now());
+    const nothingRead = report.indexed + report.unchanged === 0 && report.errors > 0;
+    if (!report.sessionExpired && !nothingRead) await storage.set(LAST_RUN_KEY, Date.now());
     return report;
   }
   var LAST_RUN_KEY, MAX_SIZE, CONCURRENCY2, REFRESH_AFTER, isPdf, isQuota;
@@ -36407,6 +36412,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var PLACEHOLDER = "Buscar en apuntes…";
   var DEBOUNCE_MS = 200;
   var MIN_CHARS = 2;
+  var START_ERROR = "No se pudo iniciar el buscador";
   var state = { running: false, progress: null, message: "", count: null, autoTried: false };
   var searchSeq = 0;
   var outsideListener = false;
@@ -36493,6 +36499,8 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
       } });
       if (report.sessionExpired) state.message = "Sesión caducada, recarga Moodle";
       else if (report.quotaExceeded) state.message = "Sin espacio para el índice";
+      else if (report.errors > 0 && report.indexed + report.unchanged === 0) state.message = "No se pudo leer ningún PDF en este navegador";
+      else if (report.errors > 0) state.message = `${report.errors} PDFs no se pudieron leer`;
     } catch (e) {
       state.message = e instanceof MoodleSessionError ? "Sesión caducada, recarga Moodle" : "No se pudo indexar";
     }
@@ -36572,12 +36580,16 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
       renderFooter(box);
       try {
         await loadCount();
+        if (state.message === START_ERROR) state.message = "";
         renderFooter(box);
         if (!state.running && !state.autoTried) {
           state.autoTried = true;
           if (await (await getIndexer()).needsRefresh()) startIndex();
         }
-      } catch {
+      } catch (e) {
+        console.error("MOOdle Personalizado: buscador:", e);
+        state.message = START_ERROR;
+        renderFooter(box);
       }
     });
     input.addEventListener("input", () => {

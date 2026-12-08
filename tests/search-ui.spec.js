@@ -9,7 +9,7 @@ const QUIZ = 'https://moodle.unizar.es/add/mod/quiz/view.php?id=1';
 const PDF_PATH = 'pluginfile.php/1/mod_resource/content/1/laplace.pdf';
 const PDF = readFileSync('tests/fixtures/pdf/laplace.pdf');
 const state = JSON.parse(JSON.parse(readFileSync('tests/fixtures/moodle/ajax/get_state.json', 'utf8'))[0].data);
-const R1 = Number(state.cm.find((c) => c.module === 'resource').id);
+const [R1, R2] = state.cm.filter((c) => c.module === 'resource').map((c) => Number(c.id));
 const BOX = 'li[data-mup="search"]';
 const EVIL = '<img src=x onerror=window.__xss=1>.pdf';
 // La función viene desactivada por defecto: los tests la activan explícitamente.
@@ -33,11 +33,13 @@ const targets = [
 
 // Playwright no enruta el destino de redirecciones: el HEAD se simula con un wrapper de fetch
 // y el GET del pluginfile se sirve con el PDF de prueba. window.__fileName fija el nombre del archivo;
-// window.__headMode = 'cors' simula la sesión caducada (redirección al SSO cortada: TypeError).
+// window.__headMode = 'cors' simula la sesión caducada (redirección al SSO cortada: TypeError);
+// window.__corruptGets = N: las N primeras descargas no son un PDF.
 async function fakeFiles(page) {
   await page.addInitScript((path) => {
     window.__fileName = 'laplace.pdf';
     window.__heads = 0;
+    window.__corruptGets = 0;
     const realFetch = window.fetch;
     window.fetch = async (input, init) => {
       const url = String(input);
@@ -49,21 +51,30 @@ async function fakeFiles(page) {
         Object.defineProperty(res, 'url', { value: `https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/1/${encodeURIComponent(window.__fileName)}` });
         return res;
       }
-      if (url.includes('/pluginfile.php/9/')) return realFetch('/add/' + path);
+      if (url.includes('/pluginfile.php/9/')) {
+        if (window.__corruptGets > 0) {
+          window.__corruptGets--;
+          return new Response('esto no es un pdf', { headers: { 'content-type': 'application/pdf' } });
+        }
+        return realFetch('/add/' + path);
+      }
       return realFetch(input, init);
     };
   }, PDF_PATH);
 }
 
-async function open(page, { stub, file }, { url = MY, config = ON } = {}) {
+// `ids`: recursos de la primera asignatura; `csp`: cabecera CSP para my.html.
+async function open(page, { stub, file }, { url = MY, config = ON, ids = [R1], csp } = {}) {
   await page.setViewportSize({ width: 1400, height: 900 });
   let firstCourse;
+  const files = { [PDF_PATH]: { headers: { 'content-type': 'application/pdf' }, body: PDF } };
+  if (csp) files['my/'] = { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp }, body: readFileSync('tests/fixtures/moodle/my.html') };
   await routeMoodle(page, {
-    files: { [PDF_PATH]: { headers: { 'content-type': 'application/pdf' }, body: PDF } },
+    files,
     ajax: {
       core_courseformat_get_state: (args) => {
         firstCourse ??= args.courseid;
-        const cm = args.courseid === firstCourse ? state.cm.filter((c) => Number(c.id) === R1) : [];
+        const cm = args.courseid === firstCourse ? state.cm.filter((c) => ids.includes(Number(c.id))) : [];
         return [{ error: false, data: JSON.stringify({ ...state, cm }) }];
       },
     },
@@ -201,6 +212,30 @@ for (const target of targets) {
       await page.locator(`${BOX} input`).focus();
       await page.getByRole('button', { name: 'Indexar mis asignaturas' }).click();
       await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('Sesión caducada, recarga Moodle', { timeout: 15000 });
+    });
+
+    test('PDFs ilegibles: «N PDFs no se pudieron leer» junto al recuento', async ({ page }) => {
+      await open(page, target, { ids: [R1, R2] });
+      await page.evaluate(() => { window.__corruptGets = 1; });
+      await index(page);
+      await expect(page.locator(`${BOX} [data-mup-footer] .mup-error`)).toHaveText('1 PDFs no se pudieron leer');
+    });
+
+    test('pdf.js no arranca (CSP sin Workers ni blob:): «No se pudo leer ningún PDF en este navegador»', async ({ page }) => {
+      // Sin worker-src, script-src rige también los Workers; 'unsafe-inline' deja entrar el script inyectado.
+      await open(page, target, { csp: "script-src 'unsafe-inline'" });
+      await page.locator(`${BOX} input`).focus();
+      await page.getByRole('button', { name: 'Indexar mis asignaturas' }).click();
+      const footer = page.locator(`${BOX} [data-mup-footer]`);
+      await expect(footer.locator('.mup-error')).toHaveText('No se pudo leer ningún PDF en este navegador', { timeout: 20000 });
+      await expect(footer.getByRole('button', { name: 'Indexar mis asignaturas' })).toBeVisible(); // se puede reintentar
+    });
+
+    test('sin IndexedDB: al enfocar, «No se pudo iniciar el buscador»', async ({ page }) => {
+      await open(page, target);
+      await page.evaluate(() => { indexedDB.open = () => { throw new DOMException('blocked', 'InvalidStateError'); }; });
+      await page.locator(`${BOX} input`).focus();
+      await expect(page.locator(`${BOX} [data-mup-footer] .mup-error`)).toHaveText('No se pudo iniciar el buscador');
     });
 
     test('en un cuestionario no hay caja', async ({ page }) => {

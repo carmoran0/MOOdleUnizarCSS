@@ -50,7 +50,11 @@ function snippet(text, terms) {
 function createStore(db) {
     let index = null; // MiniSearch | null
     let generation = 0; // sube con cada escritura: un índice construido durante una escritura se descarta
-    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(DB_NAME) : null;
+    // Sin canal (no existe o el navegador lo bloquea): solo se invalida el índice de esta pestaña
+    let channel = null;
+    try {
+        if (typeof BroadcastChannel === 'function') channel = new BroadcastChannel(DB_NAME);
+    } catch { /* sin aviso a otras pestañas */ }
     const invalidate = () => { generation++; index = null; };
     if (channel) channel.onmessage = invalidate;
 

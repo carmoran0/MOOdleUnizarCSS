@@ -135,6 +135,9 @@ export async function runIndex({ onProgress, signal } = {}) {
         }
     }
 
-    if (!report.sessionExpired) await storage.set(LAST_RUN_KEY, Date.now());
+    // Sin ningún PDF legible (pdf.js no arranca en este navegador, red...) no cuenta como ejecución:
+    // así no se da por actualizado un índice que no se ha podido construir.
+    const nothingRead = report.indexed + report.unchanged === 0 && report.errors > 0;
+    if (!report.sessionExpired && !nothingRead) await storage.set(LAST_RUN_KEY, Date.now());
     return report;
 }

@@ -222,6 +222,17 @@ test.describe('indexador incremental', () => {
     expect(await needs(now)).toBe(true);
   });
 
+  test('si no se pudo leer ningún PDF no se guarda la hora de la última ejecución', async ({ page }) => {
+    await open(page, { ids: [R1, R2] });
+    await page.evaluate(([a, b]) => { window.__corrupt.push(a, b); }, [R1, R2]);
+    expect(await run(page)).toEqual({ ...REPORT, errors: 2 });
+    expect(await page.evaluate(() => window.__stubStorage['mup:search:lastRun'])).toBeUndefined();
+    // Con uno legible, sí
+    await page.evaluate(() => { window.__corrupt.length = 1; });
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1, errors: 1 });
+    expect(await page.evaluate(() => JSON.parse(window.__stubStorage['mup:search:lastRun']))).toBeGreaterThan(0);
+  });
+
   test('runIndex guarda la hora de la última ejecución', async ({ page }) => {
     await open(page, { ids: [] });
     await run(page);

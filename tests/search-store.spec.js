@@ -243,6 +243,19 @@ test.describe('índice local (IndexedDB + MiniSearch)', () => {
     expect((before + after).length).toBeLessThanOrEqual(64);
   });
 
+  test('sin BroadcastChannel (lanza al crearlo) el store funciona en esta pestaña', async ({ page }) => {
+    await open(page);
+    const result = await page.evaluate(async (file) => {
+      window.BroadcastChannel = function () { throw new DOMException('blocked', 'SecurityError'); };
+      const store = await Search.openStore();
+      await store.putFile(file, ['Tema 3: la transformación de Laplace']);
+      const first = (await store.search('laplace')).length;
+      await store.putFile(file, ['Series de Fourier']); // la escritura invalida el índice de esta pestaña
+      return { first, laplace: (await store.search('laplace')).length, fourier: (await store.search('fourier')).length };
+    }, FILE);
+    expect(result).toEqual({ first: 1, laplace: 0, fourier: 1 });
+  });
+
   test('una escritura en otra pestaña invalida el índice', async ({ context }) => {
     const [a, b] = [await context.newPage(), await context.newPage()];
     await open(a);

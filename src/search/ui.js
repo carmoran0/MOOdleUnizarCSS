@@ -9,6 +9,7 @@ const STYLE_ID = 'mup-search-styles';
 const PLACEHOLDER = 'Buscar en apuntes…';
 const DEBOUNCE_MS = 200;
 const MIN_CHARS = 2;
+const START_ERROR = 'No se pudo iniciar el buscador';
 
 // Estado del indexado: uno solo por página aunque la caja se vuelva a crear
 const state = { running: false, progress: null, message: '', count: null, autoTried: false };
@@ -101,6 +102,8 @@ async function startIndex() {
         const report = await runIndex({ onProgress: (p) => { state.progress = p; rerender(); } });
         if (report.sessionExpired) state.message = 'Sesión caducada, recarga Moodle';
         else if (report.quotaExceeded) state.message = 'Sin espacio para el índice';
+        else if (report.errors > 0 && report.indexed + report.unchanged === 0) state.message = 'No se pudo leer ningún PDF en este navegador';
+        else if (report.errors > 0) state.message = `${report.errors} PDFs no se pudieron leer`;
     } catch (e) {
         state.message = e instanceof MoodleSessionError ? 'Sesión caducada, recarga Moodle' : 'No se pudo indexar';
     }
@@ -164,12 +167,18 @@ function buildBox() {
         renderFooter(box);
         try {
             await loadCount();
+            if (state.message === START_ERROR) state.message = '';
             renderFooter(box);
             if (!state.running && !state.autoTried) {
                 state.autoTried = true;
                 if ((await (await getIndexer()).needsRefresh())) startIndex();
             }
-        } catch { /* sin almacenamiento disponible: la caja queda sin resultados */ }
+        } catch (e) {
+            // Sin IndexedDB (p. ej. navegación privada), o no carga el módulo: que se vea
+            console.error('MOOdle Personalizado: buscador:', e);
+            state.message = START_ERROR;
+            renderFooter(box);
+        }
     });
     input.addEventListener('input', () => {
         setOpen(true);
