@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { routeExtension, stubExtension } from './helpers/moodle.js';
+import { routeMoodle, routeExtension, stubExtension, connectTab, loadContentScript } from './helpers/moodle.js';
 
 // dist/chrome tal como lo ve Chrome, en el headless shell: solo `chrome.*` (sin `browser`), options.html
 // servido en el origen de runtime.getURL y el content script en el fixture de Moodle. El Chromium completo
 // con la extensión real solo arranca en CI (tests/chrome-extension.spec.js).
 const OPTIONS = 'https://ext.invalid/options.html';
+const MY = 'https://moodle.unizar.es/add/my/';
+const MOODLE_TAB = { id: 7, url: MY };
 
 async function openOptions(page, opts = {}) {
   const errors = [];
@@ -15,6 +17,21 @@ async function openOptions(page, opts = {}) {
   await expect(page.locator('#selectedTheme option[value="dark"]')).toHaveCount(1); // opciones cargadas
   return errors;
 }
+
+async function openMoodleTab(context, opts = {}) {
+  const moodle = await context.newPage();
+  await routeMoodle(moodle);
+  await stubExtension(moodle, opts);
+  await moodle.goto(MY);
+  await loadContentScript(moodle, 'dist/chrome/content.js');
+  await expect(moodle.locator('style#moodle-custom-styles')).toHaveCount(1);
+  return moodle;
+}
+
+const navbarBackground = (page) => page.evaluate(() => {
+  const cs = getComputedStyle(document.querySelector('nav.navbar'));
+  return { color: cs.backgroundColor, image: cs.backgroundImage };
+});
 
 test.describe('popup de Chrome: ancho', () => {
   test('el ancho preferido de options.html es de al menos 380px (Chrome ajusta el popup al contenido)', async ({ page }) => {
@@ -41,4 +58,48 @@ test.describe('popup de Chrome: ancho', () => {
       expect(layout.select).toBeGreaterThan(250);
     });
   }
+});
+
+test.describe('selector de temas en Chrome', () => {
+  test('sin `browser`: elegir un tema y guardar lo aplica en la pestaña de Moodle abierta', async ({ page, context }) => {
+    const moodle = await openMoodleTab(context);
+    expect(await moodle.evaluate(() => typeof window.browser)).toBe('undefined');
+    expect((await navbarBackground(moodle)).image).toContain('default/giggity.png');
+
+    await connectTab(page, moodle, MOODLE_TAB.id);
+    const errors = await openOptions(page, { tabs: [MOODLE_TAB, { id: 9, url: 'https://example.org/' }] });
+    await page.locator('#selectedTheme').selectOption('dark');
+    await page.locator('#saveConfig').click();
+
+    await expect.poll(async () => (await navbarBackground(moodle)).image).toContain('dark/clevnavb.jpeg');
+    const sent = await page.evaluate(() => window.__extTabMessages);
+    expect(sent.map((m) => m.tabId)).toEqual([MOODLE_TAB.id]); // solo las pestañas de Moodle
+    expect(sent[0].message).toMatchObject({ action: 'updateConfig', config: { selectedTheme: 'dark' } });
+    await expect(page.locator('#status')).toContainText('guardada');
+    expect(errors).toEqual([]);
+  });
+
+  test('pestaña de Moodle sin content script (abierta antes de instalar o recargar la extensión): el popup pide recargarla', async ({ page }) => {
+    // Chrome no inyecta content scripts en pestañas ya abiertas: tabs.sendMessage falla («Receiving end does not exist»)
+    const errors = await openOptions(page, { tabs: [MOODLE_TAB] });
+    await page.locator('#selectedTheme').selectOption('dark');
+    await page.locator('#saveConfig').click();
+
+    await expect.poll(() => page.evaluate(() => window.__extSyncStorage.moodleConfig?.selectedTheme)).toBe('dark');
+    await expect(page.locator('#status')).toContainText(/recarga/i);
+    expect(errors).toEqual([]);
+  });
+
+  test('auto-tema: el background (service worker) responde a getRandomTheme con un tema', async ({ page }) => {
+    await routeExtension(page, 'dist/chrome');
+    await stubExtension(page);
+    await page.goto('https://ext.invalid/icon-16.png'); // cualquier documento del origen de la extensión
+    await page.addScriptTag({ path: 'dist/chrome/background.js' });
+    const reply = await page.evaluate(() => new Promise((resolve) => {
+      for (const listener of window.__extMessageListeners) listener({ action: 'getRandomTheme' }, {}, resolve);
+    }));
+    expect(reply.key).toEqual(expect.any(String));
+    expect(reply.key).not.toBe('moodle');
+    expect(reply.theme.images.background).toMatch(/^https:\/\/ext\.invalid\/assets\//);
+  });
 });

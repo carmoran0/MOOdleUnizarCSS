@@ -341,22 +341,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         if (success) {
             showStatus('Configuración guardada correctamente', 'success');
-            // Notificar a content script para actualizar
+            // Notificar a content script para actualizar. Chrome no inyecta el content script en las
+            // pestañas que ya estaban abiertas al instalar o recargar la extensión: ahí el mensaje falla
+            // («Receiving end does not exist») y el cambio solo se ve al recargar la página.
+            let unreached = 0;
             try {
                 const tabs = await browser.tabs.query({ url: "https://moodle.unizar.es/*" });
-                if (tabs.length > 0) {
-                    for (const tab of tabs) {
-                        try {
-                            await browser.tabs.sendMessage(tab.id, { action: 'updateConfig', config });
-                        } catch (msgError) {
-                            console.log(`No se pudo enviar mensaje a la pestaña ${tab.id}:`, msgError);
-                            // Continuar con otras pestañas si hay error en una
-                        }
+                for (const tab of tabs) {
+                    try {
+                        await browser.tabs.sendMessage(tab.id, { action: 'updateConfig', config });
+                    } catch (msgError) {
+                        unreached++;
+                        console.log(`No se pudo enviar mensaje a la pestaña ${tab.id}:`, msgError);
+                        // Continuar con otras pestañas si hay error en una
                     }
                 }
             } catch (error) {
                 console.log('Error al buscar tabs de Moodle:', error);
                 // No afecta a la funcionalidad principal, solo es una notificación
+            }
+            if (unreached > 0) {
+                showStatus('Configuración guardada. Recarga Moodle para ver los cambios', 'info', 6000);
             }
         } else {
             showStatus('❌ Error al guardar la configuración', 'error');
