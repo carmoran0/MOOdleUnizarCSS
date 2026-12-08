@@ -2,7 +2,7 @@
 // @name         MOOdle Unizar Personalizado
 // @namespace    http://tampermonkey.net/
 // @version      2027.2.0.0
-// @description  Personaliza el aspecto de Moodle Unizar con temas y opciones personalizables
+// @description  Temas, modo oscuro, novedades por asignatura y buscador dentro de los PDF del Moodle de la Universidad de Zaragoza (ADD Unizar).
 // @author       Calo
 // @match        https://moodle.unizar.es/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=unizar.es
@@ -36074,7 +36074,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const customParagraph = document.createElement("div");
     customParagraph.className = "custom-info-paragraph";
     customParagraph.innerHTML = `
-            <div>"MOODLE 2: Premium edition" HECHO con amor</div>
+            <div>"Moodle Unizar 2: mejoras para el Moodle" HECHO con amor</div>
             <br>
             <a href="https://github.com/carmoran0/MOOdleUnizarCSS/issues" target="_blank" class="custom-suggestions-link">
                 Sugerencias y reportes

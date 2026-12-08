@@ -1,260 +1,261 @@
-# ***MOOdle 2: Premium edition***:cool::cool:
+# Moodle Unizar 2: mejoras para el Moodle
 
 ![GitHub release (latest by date)](https://img.shields.io/github/v/release/carmoran0/MOOdleUnizarCSS)
 ![GitHub last commit](https://img.shields.io/github/last-commit/carmoran0/MOOdleUnizarCSS)
 ![GitHub issues](https://img.shields.io/github/issues/carmoran0/MOOdleUnizarCSS)
 [![listed on awesome-aragon](https://img.shields.io/badge/listed%20on-awesome--aragon-FFD700?style=flat&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNCAxNCI+PGcgZmlsbD0iI0ZGRDcwMCI+PHJlY3QgeD0iMiIgeT0iMCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjIiLz48cmVjdCB4PSIyIiB5PSI0IiB3aWR0aD0iMTAiIGhlaWdodD0iMiIvPjxyZWN0IHg9IjIiIHk9IjgiIHdpZHRoPSIxMCIgaGVpZ2h0PSIyIi8+PHJlY3QgeD0iMiIgeT0iMTIiIHdpZHRoPSIxMCIgaGVpZ2h0PSIyIi8+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjIiIGhlaWdodD0iMTQiLz48L2c+PC9zdmc+&labelColor=D40000)](https://github.com/GeiserX/awesome-aragon#readme)
 
-**Una extensión para personalizar la interfaz de Moodle Unizar.** El aspecto se cambia solo en tu navegador. Las dos funciones opcionales (Novedades y Buscador, desactivadas por defecto) abren los archivos de tus asignaturas, y Moodle registra esas aperturas como visitas tuyas.
+Extensión para Firefox y Chrome, y userscript para Tampermonkey, que añade funciones y temas al Moodle de la Universidad de Zaragoza (ADD Unizar, `moodle.unizar.es`).
 
-> [!NOTE]  
-> Esta extensión solo funciona para el moodle de Unizar, pero es bien de facil adaptarla co! Seguramente haya cosas que no funcionen, puedes hacerlo cambiando el @match en el manifest de /fextension/manifest.json 
+Solo funciona en el Moodle de Unizar. Para usarla en otro Moodle hay que cambiar las URL `https://moodle.unizar.es/*` de `fextension/manifest.json` y el `@match` de `build.mjs`, y aun así puede que algo no funcione.
 
 ![](/assets/preview.png)
-<p align="center"><em>Vista previa de la extensión en acción - 14 temas disponibles</em></p>
 
 ---
 
-## Tabla de Contenidos
+## Qué hace
 
-- [Instalación](#-instalación)
-  - [Firefox (Extensión)](#firefox-extensión-fácil-)
-  - [Tampermonkey (Chrome, Edge, Safari, Opera)](#tampermonkey-chrome-edge-safari-opera-)
-- [Características](#-características)
-- [Uso](#-uso)
-  - [Configuración Extensión](#configuración-extensión)
-  - [Configuración Userscript](#configuración-userscript)
-- [Estructura del Proyecto](#️-estructura-del-proyecto)
-- [Desarrollo](#-desarrollo)
-  - [Flujo de Trabajo](#flujo-de-trabajo)
-- [Contribuir](#-contribuir)
-- [Solución de Problemas](#-solución-de-problemas)
-- [Licencia](#-licencia)
+### Novedades por asignatura
+
+Añade una pestaña «Novedades» a la barra de navegación de cada asignatura. Muestra los recursos nuevos, actualizados, renombrados o eliminados desde la última vez que pulsaste «Marcar como visto». La primera visita a una asignatura sirve de punto de partida.
+
+- Comprueba la asignatura al entrar en ella, como mucho una vez cada 10 minutos.
+- Guarda una instantánea por asignatura en el almacenamiento de la extensión o de Tampermonkey.
+- No se ejecuta en las páginas de cuestionarios.
+- Viene desactivada. Lee el [aviso](#aviso).
+
+### Buscador dentro de los PDF
+
+Añade una caja «Buscar en apuntes…» a la barra superior. Busca en el texto de los PDF de tus asignaturas en curso. Cada resultado muestra el archivo, la asignatura, la página y un fragmento, y abre el PDF en esa página.
+
+- La primera vez hay que pulsar «Indexar mis asignaturas». El texto se guarda en el IndexedDB de tu navegador.
+- Después solo indexa lo nuevo o lo que ha cambiado, como mucho una vez al día. También hay un botón «Actualizar».
+- Solo indexa los archivos de tipo Recurso. Se salta los PDF de más de 25 MB, los escaneados (sin texto) y los que están dentro de carpetas.
+- No se ejecuta en las páginas de cuestionarios.
+- Viene desactivado. Lee el [aviso](#aviso).
+
+### Temas y modo oscuro
+
+Hay 14 temas predeterminados. Entre ellos están «Family guy claro (default)», «Family guy oscuro» (el modo oscuro) y «Moodle Base», que deja el aspecto original de Moodle. Con «Personalizado» eliges tú cada imagen, el color de la barra y la fuente.
+
+La opción «Turbo swag eXXXtreme XL» aplica un tema aleatorio cada vez que recargas la página.
+
+### Barra superior legible
+
+El color del texto de la barra superior se elige solo según el color de fondo, para que se lea bien con cualquier tema o color. Si la barra lleva una imagen de fondo, cada enlace recibe un fondo oscuro propio y el texto va en blanco.
+
+### oneko
+
+Un gato que sigue al cursor. Se activa con «Habilitar gato (oneko)» y su velocidad se ajusta con «Velocidad de oneko» (de 2 a 40, por defecto 10).
+
+### Otras opciones
+
+En la página de opciones:
+
+- Imágenes: fondo, fondo de la barra de navegación, fondo del calendario, imagen de las tarjetas, imagen de los iconos PDF, logo y foto de perfil.
+- Color de fondo de la navbar.
+- Fuente personalizada.
+- En «Configuración avanzada»:
+  - Textos a ocultar y URLs a ocultar en la barra de navegación.
+  - Imágenes de fondo en las clases.
+  - Reemplazo de imágenes (logo y fotos de perfil).
+  - Ocultación de elementos de la navbar.
+  - Intro en la página principal.
+- Exportar, importar y restaurar la configuración.
+
+---
+
+## Aviso
+
+Novedades por asignatura y Buscador en apuntes vienen desactivadas. Al activarlas se muestra este aviso:
+
+> Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.
+
+Esto pasa porque el Moodle de Unizar no ofrece otra forma de saber si un archivo ha cambiado.
+
+---
+
+## Privacidad
+
+- Todo se queda en tu navegador. La configuración se guarda en el almacenamiento de la extensión (`storage.sync`, que tu navegador puede sincronizar con tu cuenta si tienes la sincronización activada) o de Tampermonkey. Las instantáneas de Novedades van en `storage.local` y el texto de los PDF en IndexedDB.
+- Novedades y el buscador solo hacen peticiones a `moodle.unizar.es`, con tu propia sesión.
+- No hay servidor propio ni seguimiento de ningún tipo.
+- Las imágenes de los temas se cargan desde las URL configuradas en cada tema, y la página de opciones carga la fuente Inter de Google Fonts.
 
 ---
 
 ## Instalación
 
-### Firefox (fácil)
+### Firefox
 
-1. **Ve a [Releases](https://github.com/carmoran0/MOOdleUnizarCSS/releases)**  
+1. Ve a [Releases](https://github.com/carmoran0/MOOdleUnizarCSS/releases).
    <img src="https://raw.githubusercontent.com/carmoran0/MOOdleUnizarCSS/refs/heads/main/assets/comof1.png" alt="releases" style="width:33%;height:auto;" />
 
-2. **Descarga el archivo `.xpi`**  
+2. Descarga el archivo `.xpi`. Está firmado por Mozilla.
    <img src="https://raw.githubusercontent.com/carmoran0/MOOdleUnizarCSS/refs/heads/main/assets/comof2.png" alt="instalacion" style="width:33%;height:auto;" />
 
-3. **Instala y disfruta** (actualizaciones automáticas)  
+3. Acepta la instalación. Las actualizaciones llegan solas.
    <img src="https://raw.githubusercontent.com/carmoran0/MOOdleUnizarCSS/refs/heads/main/assets/comof3.png" alt="finalizar" style="width:50%;height:auto;" />
 
----
+### Chrome y Edge
 
-### Tampermonkey (Chrome, Edge, Safari, Opera)
+No está en la Chrome Web Store.
 
-**¡NUEVO!** Ahora disponible como userscript completo con todos los temas.
+1. En [Releases](https://github.com/carmoran0/MOOdleUnizarCSS/releases), descarga `moodle-unizar-chrome-<versión>.zip` y descomprímelo en una carpeta que no vayas a borrar.
+2. Abre `chrome://extensions` (en Edge, `edge://extensions`) y activa el modo desarrollador.
+3. Pulsa «Cargar descomprimida» (o la opción equivalente en Edge) y elige esa carpeta.
 
-#### Instalación Rápida:
+Esta versión no se actualiza sola. Para actualizar, descarga el zip nuevo, sustituye el contenido de la carpeta y pulsa el botón de recargar de la extensión.
 
-1. **Instala Tampermonkey:**
+### Tampermonkey
+
+1. Instala Tampermonkey:
    - [Chrome/Edge](https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo)
    - [Firefox](https://addons.mozilla.org/es-ES/firefox/addon/tampermonkey/)
    - [Safari](https://apps.apple.com/us/app/tampermonkey/id1482490089)
    - [Opera](https://addons.opera.com/es/extensions/details/tampermonkey-beta/)
+2. Instala el userscript: [MOOdle-Unizar-Personalizado.user.js](https://raw.githubusercontent.com/carmoran0/MOOdleUnizarCSS/refs/heads/main/MOOdle-Unizar-Personalizado.user.js)
+3. Recarga Moodle.
 
-2. **Instala el userscript:**  
-   → [**MOOdle-Unizar-Personalizado.user.js**](https://raw.githubusercontent.com/carmoran0/MOOdleUnizarCSS/refs/heads/main/MOOdle-Unizar-Personalizado.user.js)
-
-3. **¡Listo!** Recarga Moodle y disfruta 🎉
-
----
-
-## Características
-
-- **14 temas predefinidos** (Dark, Breaking Bad, Miku, Vaca, Atrio, y más)
-- **Tema aleatorio** en cada recarga
-- **Fondos personalizados** para navbar, calendario y tarjetas
-- **Fuentes personalizables**
-- **Foto de perfil unificada**
-- **Oneko** - Gato animado que sigue el cursor
-- **Exportar/Importar** configuraciones
-- **Actualizaciones automáticas**
-- **Novedades por asignatura** (desactivada por defecto): una pestaña nueva en cada asignatura que te dice qué recursos son nuevos, se han actualizado, se han renombrado o han desaparecido desde la última vez que los marcaste como vistos. Comprueba la asignatura al visitarla (como mucho cada 10 min), guarda una instantánea en el almacenamiento de la extensión / Tampermonkey y tiene un botón «Marcar como visto». No se ejecuta dentro de cuestionarios. Nada sale de tu navegador.
-- **Buscador en apuntes** (desactivado por defecto): una caja de búsqueda en la barra superior que busca dentro del texto de los PDF de tus asignaturas en curso. La primera vez hay que pulsar «Indexar mis asignaturas»; indexa los PDF de tipo Recurso en el IndexedDB de tu propio navegador y después solo actualiza lo nuevo, una vez al día. Se saltan los PDF de más de 25 MB o escaneados (sin texto) y los que están dentro de carpetas. Nada sale de tu navegador.
-- Ambas funciones vienen desactivadas: actívalas en la página de opciones o en el menú de Tampermonkey («Novedades por asignatura», «Buscador en apuntes»).
-  > **Aviso:** para funcionar abren cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.
-- **Componentes opcionales** activables/desactivables
-- **Multiplataforma**: Extensión (Firefox/Chrome) y Userscript (Tampermonkey)
+En Tampermonkey el script sigue llamándose «MOOdle Unizar Personalizado», para que las instalaciones existentes se sigan actualizando.
 
 ---
 
 ## Uso
 
-### Configuración Extensión
+### Extensión
 
-1. Haz clic en el **icono de la extensión** que saldrá en la barra de navegación cuando estés en Moodle
-2. Selecciona tu tema favorito o activa **Tema Aleatorio**
-3. Personaliza colores, fuentes e imágenes
-4. Activa/desactiva componentes opcionales (Oneko, fondos, etc.)
-5. **Exporta** tu configuración para compartirla o guardarla
+1. Pulsa el icono de la extensión en la barra del navegador.
+2. Elige un tema y cambia las opciones que quieras.
+3. Pulsa «Guardar configuración». Algunos cambios necesitan recargar la página de Moodle.
 
-### Configuración Userscript
+Los botones de iconos junto a «Guardar configuración» sirven para exportar, importar y restaurar la configuración.
 
-1. Haz clic en el **icono de Tampermonkey**
-2. Selecciona **MOOdle Unizar Personalizado**
-3. Opciones disponibles:
-   - **Seleccionar Tema**: Elige entre los 14 temas (`dark`, `miku`, `breaking-bad`, etc.)
-   - **Tema Aleatorio**: Activa/desactiva
-   - **Oneko**: Activa/desactiva el gato
-   - **Novedades por asignatura** / **Buscador en apuntes**: Activa/desactiva (al activarlas se pide confirmación con el aviso de arriba)
-   - **Restaurar**: Volver a valores por defecto
+### Userscript
 
----
+Desde el icono de Tampermonkey, en «MOOdle Unizar Personalizado»:
 
-##  Estructura del Proyecto
+- Seleccionar Tema
+- Activar/Desactivar Tema Aleatorio
+- Restaurar Configuración
+- Activar/Desactivar Oneko
+- Velocidad de oneko
+- Activar/Desactivar Novedades por asignatura
+- Activar/Desactivar Buscador en apuntes
 
-```
-├── src/                                  # Código fuente (único para extensión y userscript)
-│   ├── themes.js                         # PREDEFINED_THEMES
-│   ├── defaults.js                       # Configuración por defecto
-│   ├── platform/                         # extension.js (chrome.*) / userscript.js (GM_*)
-│   ├── core/                             # Estilos, imágenes, ocultar enlaces, observer, oneko
-│   └── entries/                          # content, background, options, userscript
-├── fextension/                           # Estáticos de la extensión
-│   ├── manifest.json                     # Manifest V3
-│   ├── options.html/css                  # Panel de configuración
-│   ├── acorn-tokens.css                  # Design system Acorn
-│   ├── oneko.js                          # Gato animado
-│   └── assets/                           # Recursos de temas (imágenes)
-├── build.mjs                             # Build con esbuild → dist/extension/ + userscript
-├── MOOdle-Unizar-Personalizado.user.js   # Userscript Tampermonkey (generado)
-├── tests/                                # Tests Playwright
-├── assets/                               # Recursos generales
-├── updates.json                          # Control de versiones
-└── README.md                             # Este archivo
-```
+Al activar Novedades o el buscador se pide confirmación con el [aviso](#aviso).
 
 ---
 
-##  Desarrollo
+## Desarrollo
 
-### Flujo de Trabajo
+```bash
+npm install
+npx playwright install chromium   # la primera vez
+npm run build
+npm test
+```
 
-Todo el código está en `src/` y se empaqueta con esbuild tanto para la extensión como para el userscript:
+Los tests usan Playwright.
 
-1. **Edita `src/`** (los temas están en `src/themes.js`; las imágenes van en `fextension/assets/`)
-   ```javascript
-   export const PREDEFINED_THEMES = {
-       'mi-tema': {
-           name: 'Mi Tema',
-           images: {
-               background: asset('mi-tema/fondo.png'),
-               navbarBg: asset('mi-tema/navbar.png'),
-               // ... más imágenes
-           },
-           fontFamily: 'Arial',
-           navbarColor: '#FF5733',
-           features: { enableBackgroundImages: true, /* ... */ }
-       }
-   };
-   ```
-   `asset('ruta')` se resuelve a `fextension/assets/ruta` en la extensión y a jsDelivr en el userscript.
+### Estructura
 
-2. **Ejecuta el build**
-   ```bash
-   npm ci          # la primera vez
-   npm run build
-   ```
-   Genera `dist/extension/` (Firefox: es lo que se firma), `dist/chrome/` (Chrome/Edge) y `MOOdle-Unizar-Personalizado.user.js`. Los dos manifests se derivan en `build.mjs` de `fextension/manifest.json` (base común): Firefox usa `background.scripts` y `data_collection_permissions`; Chrome usa `background.service_worker` y no lleva `page_action` ni `browser_specific_settings`.
+```
+src/
+├── defaults.js     # configuración por defecto y texto del aviso
+├── themes.js       # temas predeterminados
+├── platform/       # extension.js (chrome.*) y userscript.js (GM_*)
+├── core/           # estilos, imágenes, ocultar enlaces, contraste de la barra, oneko
+├── moodle/         # sesión y llamadas a la API de Moodle
+├── changes/        # Novedades por asignatura
+├── search/         # buscador: indexado, extracción de texto de PDF e IndexedDB
+└── entries/        # content, background, options, userscript
+fextension/         # estáticos de la extensión: manifest.json, options.html/css, oneko, assets/
+tests/              # tests Playwright
+build.mjs           # build con esbuild
+```
 
-3. **Commitea también el userscript generado** (`MOOdle-Unizar-Personalizado.user.js`): Tampermonkey lo descarga del repo y el CI falla si no está al día. No lo edites a mano.
+### Build
 
-4. **Prueba**
-   ```bash
-   npx playwright install chromium   # la primera vez
-   npm test
-   ```
-   y carga la extensión en el navegador:
-   - Firefox: `about:debugging` → Este Firefox → Cargar complemento temporal → `dist/extension/manifest.json`.
-   - Chrome/Edge: `chrome://extensions` → activa el modo desarrollador → Cargar descomprimida → carpeta `dist/chrome`.
+Todo el código está en `src/` y se empaqueta con esbuild para la extensión y para el userscript. `npm run build` genera:
 
-### Publicar una versión
+- `dist/extension/`: Firefox. Es lo que se firma.
+- `dist/chrome/`: Chrome y Edge.
+- `MOOdle-Unizar-Personalizado.user.js`: el userscript, en la raíz.
 
-Sube `version` en `fextension/manifest.json` antes de ejecutar el workflow de release. El `@version` del userscript se genera como `2027.<version del manifest>` (el prefijo hace que supere a la versión `2026-12-08` ya publicada; no debe bajar nunca).
+Los dos manifests se derivan en `build.mjs` de `fextension/manifest.json`, que es la base común. Firefox usa `background.scripts` y `data_collection_permissions`. Chrome usa `background.service_worker` y no lleva `page_action` ni `browser_specific_settings`.
 
-### Estructura de un Tema
+Commitea también el userscript generado. Tampermonkey lo descarga del repo y el CI falla si no está al día. No lo edites a mano.
+
+Para probar la extensión en el navegador:
+
+- Firefox: `about:debugging` → Este Firefox → Cargar complemento temporal → `dist/extension/manifest.json`.
+- Chrome/Edge: `chrome://extensions` → modo desarrollador → Cargar descomprimida → carpeta `dist/chrome`.
+
+### Añadir un tema
+
+Añade una entrada a `PREDEFINED_THEMES` en `src/themes.js` y pon sus imágenes en `fextension/assets/<tema>/`:
 
 ```javascript
-'nombre-tema': {
-    name: 'Nombre Mostrado',       // Opcional
+'mi-tema': {
+    name: 'Mi tema',
     images: {
-        background: 'URL',          // Fondo principal
-        navbarBg: 'URL',           // Fondo navbar
-        calendarBg: 'URL',         // Fondo calendario
-        tarjeta: 'URL',            // Imagen tarjetas
-        iconoPDF: 'URL',           // Icono PDFs
-        logo: 'URL',               // Logo personalizado
-        userProfile: 'URL',        // Foto perfil
-        screamer1: 'URL'           // Easter egg
+        background: asset('mi-tema/fondo.png'),
+        navbarBg: asset('mi-tema/navbar.png'),
+        calendarBg: asset('mi-tema/calendario.png'),
+        tarjeta: asset('mi-tema/tarjeta.png'),
+        iconoPDF: asset('mi-tema/pdf.png'),
+        logo: asset('mooodle.png'),
+        userProfile: 'https://...',
+        screamer1: ''
     },
-    fontFamily: 'Fuente',          // '' = default
-    navbarColor: '#HEXCOLOR',
+    fontFamily: 'Arial',          // '' = la de Moodle
+    navbarColor: '#FF5733',
     features: {
         enableBackgroundImages: true,
         enableImageReplacements: true,
         enableHideElements: true,
         enableCustomParagraph: true,
         enableCustomFont: true,
-        enableOneko: true,
-        enableChangeDetector: false, // Novedades por asignatura (opcional, ver aviso)
-        enableSearch: false          // Buscador en apuntes (opcional, ver aviso)
+        enableOneko: true
     }
 }
 ```
 
+`asset('ruta')` se resuelve a `fextension/assets/ruta` en la extensión y a jsDelivr en el userscript. Los temas solo traen los interruptores visuales: no tocan Novedades ni el buscador. Después ejecuta `npm run build`.
+
+### Fixtures
+
+Los tests usan páginas y respuestas reales de Moodle guardadas en `tests/fixtures/moodle`. Están anonimizadas: sin nombres, correos ni `sesskey` reales (ver `tests/fixtures/moodle/RECON.md`). `tests/fixtures-privacy.spec.js` comprueba que no haya correos `@unizar.es` ni `sesskey` reales. Cualquier fixture nueva tiene que estar anonimizada igual.
+
+### Publicar una versión
+
+Sube `version` en `fextension/manifest.json` antes de ejecutar el workflow de release (`.github/workflows/deploy.yml`). El workflow firma `dist/extension` en AMO, sube el `.xpi` y el zip de Chrome a Releases y actualiza `updates.json`.
+
+El `@version` del userscript se genera como `2027.<versión del manifest>`. El prefijo hace que supere a la versión `2026-12-08` ya publicada. No debe bajar nunca.
+
+### Contribuir
+
+Los fallos y las ideas van en [GitHub Issues](https://github.com/carmoran0/MOOdleUnizarCSS/issues). Los pull requests son bienvenidos.
+
 ---
 
-## Contribuir
-
-¿Tienes ideas, bugs o mejoras? ¡Contribuye camarada!
-
-1. **Reporta issues:** [GitHub Issues](https://github.com/carmoran0/MOOdleUnizarCSS/issues)
-2. **Pull requests:** Siempre bienvenidos
-3. **Nuevos temas:** Sigue el flujo de trabajo de desarrollo
-
----
-
-## 🐛 Solución de Problemas
-
-### Extensión
+## Solución de problemas
 
 | Problema | Solución |
 |----------|----------|
-| El tema no se aplica | Recarga la extensión en `chrome://extensions` |
-| Auto-tema no funciona | Ejecuta `npm run build` y recarga `dist/extension/` (Firefox) o `dist/chrome/` (Chrome) |
-| Nuevo tema no aparece | Ejecuta `npm run build` y recarga la extensión |
-
-### Userscript
-
-| Problema | Solución |
-|----------|----------|
-| No se activa | Verifica que Tampermonkey esté habilitado |
-| Cambios no se aplican | Recarga con Ctrl+F5 |
-| Oneko no aparece | Actívalo desde el menú de Tampermonkey |
-| Temas desactualizados | Ejecuta `npm run build` y commitea el userscript |
+| Un cambio de opciones no se ve | Recarga la página de Moodle. |
+| Al guardar sale «Recarga Moodle para ver los cambios» | Alguna pestaña de Moodle no recibió la configuración nueva. Recárgala. |
+| La pestaña Novedades o la caja de búsqueda no aparecen | Actívalas en las opciones o en el menú de Tampermonkey. |
+| Novedades o el buscador dicen «Sesión caducada, recarga Moodle» | Recarga Moodle y vuelve a iniciar sesión si te lo pide. |
+| Un PDF no sale en el buscador | Puede que sea escaneado, que pese más de 25 MB o que esté dentro de una carpeta. |
+| El userscript no hace nada | Comprueba que Tampermonkey y el script están activados y recarga con Ctrl+F5. |
+| Tras editar `src/` no cambia nada | Ejecuta `npm run build` y recarga la extensión. |
 
 ---
 
 ## Licencia
 
-Este proyecto está bajo la licencia **Mozilla Public License 2.0** (ver [LICENSE](LICENSE)).
+Mozilla Public License 2.0 (ver [LICENSE](LICENSE)).
 
-**Activos de terceros:** Algunos recursos visuales (logos, iconos) pueden ser propiedad de terceros. Consulta:
-- [NOTICE](NOTICE)
-- [assets/THIRD-PARTY-NOTICE.txt](assets/THIRD-PARTY-NOTICE.txt)
-
----
-
-<p align="center">
-  <strong>Hecho con amor desde la EUPLA</strong><br>
-  <a href="https://github.com/carmoran0/MOOdleUnizarCSS/releases">Descargar última versión</a> • 
-</p>
-
+Algunos recursos visuales (logos, iconos) pueden ser de terceros. Consulta [NOTICE](NOTICE) y [assets/THIRD-PARTY-NOTICE.txt](assets/THIRD-PARTY-NOTICE.txt).

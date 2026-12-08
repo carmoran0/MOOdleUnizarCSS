@@ -23,6 +23,8 @@ test('manifest de Firefox: scripts de background, sin service_worker y con data_
   expect(m.page_action).toBeTruthy();
   expect(m.action).toBeTruthy();
   expect(m.version).toBe(base.version);
+  expect(m.name).toBe(base.name);
+  expect(m.description).toBe(base.description);
 });
 
 test('manifest de Chrome: service_worker, sin page_action ni ajustes de Firefox', () => {
@@ -32,7 +34,7 @@ test('manifest de Chrome: service_worker, sin page_action ni ajustes de Firefox'
   expect(m.page_action).toBeUndefined();
   expect(m.browser_specific_settings).toBeUndefined();
   expect(m.action).toEqual(base.action);
-  for (const k of ['version', 'permissions', 'host_permissions', 'content_scripts', 'web_accessible_resources', 'options_ui', 'action'])
+  for (const k of ['name', 'description', 'version', 'permissions', 'host_permissions', 'content_scripts', 'web_accessible_resources', 'options_ui', 'action'])
     expect(m[k], k).toEqual(base[k]);
 });
 
@@ -50,6 +52,10 @@ test('el userscript lleva la cabecera con la versión del manifest', () => {
   expect(header?.[1]).toBe(`2027.${version}`);
   const raw = 'https://raw.githubusercontent.com/carmoran0/MOOdleUnizarCSS/refs/heads/main/MOOdle-Unizar-Personalizado.user.js';
   for (const line of [
+    // @name y @namespace no cambian nunca: Tampermonkey identifica el script por ellos
+    '// @name         MOOdle Unizar Personalizado',
+    '// @namespace    http://tampermonkey.net/',
+    `// @description  ${JSON.parse(read('fextension/manifest.json')).description}`,
     '// @match        https://moodle.unizar.es/*',
     `// @updateURL    ${raw}`,
     `// @downloadURL  ${raw}`,

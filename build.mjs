@@ -32,7 +32,7 @@ const USERSCRIPT_HEADER = `// ==UserScript==
 // @name         MOOdle Unizar Personalizado
 // @namespace    http://tampermonkey.net/
 // @version      ${USERSCRIPT_VERSION}
-// @description  Personaliza el aspecto de Moodle Unizar con temas y opciones personalizables
+// @description  Temas, modo oscuro, novedades por asignatura y buscador dentro de los PDF del Moodle de la Universidad de Zaragoza (ADD Unizar).
 // @author       Calo
 // @match        https://moodle.unizar.es/*
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=unizar.es

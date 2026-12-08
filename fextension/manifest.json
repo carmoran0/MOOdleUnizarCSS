@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "MOOdle Unizar Personalizado",
+  "name": "Moodle Unizar 2: mejoras para el Moodle",
   "version": "2.0.0",
-  "description": "Personaliza el aspecto de Moodle Unizar automáticamente",
+  "description": "Temas, modo oscuro, novedades por asignatura y buscador dentro de los PDF del Moodle de la Universidad de Zaragoza (ADD Unizar).",
   "action": {
     "default_icon": {
       "16": "icon-16.png",
