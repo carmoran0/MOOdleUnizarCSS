@@ -1,7 +1,5 @@
 // Caja «Buscar en apuntes» en la barra superior: busca en el texto de los PDF indexados.
 // El store y pdf.js no se tocan hasta que el usuario enfoca la caja.
-import { openStore } from './store.js';
-import { runIndex, needsRefresh } from './indexer.js';
 import { isQuizPage, MoodleSessionError } from '../moodle/api.js';
 import { safeUrl } from '../core/sanitize.js';
 
@@ -16,6 +14,10 @@ const MIN_CHARS = 2;
 const state = { running: false, progress: null, message: '', count: null, autoTried: false };
 let searchSeq = 0;
 let outsideListener = false;
+
+// Carga diferida: el módulo de pdf.js (store -> pdftext) no se evalúa hasta el primer uso (foco en la caja).
+const getStore = async () => (await import('./store.js')).openStore();
+const getIndexer = () => import('./indexer.js');
 
 export const shouldRunSearch = (loc) => !isQuizPage(loc);
 
@@ -84,7 +86,7 @@ function renderFooter(box) {
 const rerender = () => { const box = document.querySelector(BOX); if (box) renderFooter(box); };
 
 async function loadCount() {
-    const files = await (await openStore()).listFiles();
+    const files = await (await getStore()).listFiles();
     state.count = files.filter((f) => f.status === 'ok').length;
 }
 
@@ -95,6 +97,7 @@ async function startIndex() {
     state.message = '';
     rerender();
     try {
+        const { runIndex } = await getIndexer();
         const report = await runIndex({ onProgress: (p) => { state.progress = p; rerender(); } });
         if (report.sessionExpired) state.message = 'Sesión caducada, recarga Moodle';
         else if (report.quotaExceeded) state.message = 'Sin espacio para el índice';
@@ -111,9 +114,10 @@ async function startIndex() {
 function renderResults(box, hits) {
     const list = box.querySelector('[data-mup-results]');
     list.replaceChildren();
+    box.querySelector('input').removeAttribute('aria-activedescendant');
     for (const hit of hits) {
         const { before, match, after } = hit.snippet;
-        const link = el('a', { href: `${hit.url}#page=${hit.page}`, target: '_blank', rel: 'noopener', role: 'option', 'aria-selected': 'false' },
+        const link = el('a', { id: `mup-search-opt-${hit.cmid}-${hit.page}`, href: `${hit.url}#page=${hit.page}`, target: '_blank', rel: 'noopener', role: 'option', 'aria-selected': 'false' },
             el('div', { class: 'mup-file' }, hit.fileName),
             el('div', { class: 'mup-meta' }, `${hit.courseName} · pág. ${hit.page}`),
             el('div', { class: 'mup-snippet' }, before, el('mark', {}, match), after));
@@ -127,61 +131,73 @@ async function runSearch(input) {
     const seq = ++searchSeq;
     if (query.length < MIN_CHARS) return renderResults(box, []);
     let hits = [];
-    try { hits = await (await openStore()).search(query, 20); } catch { /* sin resultados */ }
+    try { hits = await (await getStore()).search(query, 20); } catch { /* sin resultados */ }
     if (seq === searchSeq && box.isConnected) renderResults(box, hits);
 }
 
 function setActive(box, delta) {
+    const input = box.querySelector('input');
     const links = [...box.querySelectorAll('[data-mup-results] a')];
-    if (!links.length) return;
+    if (!links.length) { input.removeAttribute('aria-activedescendant'); return; }
     const current = links.findIndex((l) => l.getAttribute('aria-selected') === 'true');
     const next = current < 0 ? (delta > 0 ? 0 : links.length - 1) : (current + delta + links.length) % links.length;
     links.forEach((l, i) => l.setAttribute('aria-selected', String(i === next)));
+    input.setAttribute('aria-activedescendant', links[next].id);
     links[next].scrollIntoView({ block: 'nearest' });
 }
 
 function buildBox() {
-    const input = el('input', { type: 'search', class: 'form-control', placeholder: PLACEHOLDER, 'aria-label': PLACEHOLDER, autocomplete: 'off' });
-    const results = el('div', { 'data-mup-results': '', role: 'listbox' });
+    const input = el('input', { type: 'search', class: 'form-control', placeholder: PLACEHOLDER, 'aria-label': PLACEHOLDER, autocomplete: 'off',
+        role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'mup-search-results', 'aria-autocomplete': 'list' });
+    const results = el('div', { 'data-mup-results': '', id: 'mup-search-results', role: 'listbox' });
     const footer = el('div', { 'data-mup-footer': '' });
     const panel = el('div', { 'data-mup-panel': '', hidden: '' }, results, footer);
     const box = el('li', { class: 'nav-item', role: 'none', 'data-mup': 'search' }, input, panel);
 
+    const setOpen = (open) => {
+        panel.hidden = !open;
+        input.setAttribute('aria-expanded', String(open));
+    };
     let timer;
     input.addEventListener('focus', async () => {
-        panel.hidden = false;
+        setOpen(true);
         renderFooter(box);
         try {
             await loadCount();
             renderFooter(box);
             if (!state.running && !state.autoTried) {
                 state.autoTried = true;
-                if (await needsRefresh()) startIndex();
+                if ((await (await getIndexer()).needsRefresh())) startIndex();
             }
         } catch { /* sin almacenamiento disponible: la caja queda sin resultados */ }
     });
     input.addEventListener('input', () => {
-        panel.hidden = false;
+        setOpen(true);
         clearTimeout(timer);
         timer = setTimeout(() => runSearch(input), DEBOUNCE_MS);
     });
     input.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { e.preventDefault(); panel.hidden = true; return; } // sin preventDefault el navegador vacía la caja y el input la reabre
+        if (e.key === 'Escape') { e.preventDefault(); setOpen(false); e.stopPropagation(); return; } // sin preventDefault el navegador vacía la caja y el input la reabre
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
-            panel.hidden = false;
+            setOpen(true);
             setActive(box, e.key === 'ArrowDown' ? 1 : -1);
         } else if (e.key === 'Enter') {
             const link = box.querySelector('[data-mup-results] a[aria-selected=true]') ?? box.querySelector('[data-mup-results] a');
             if (link) { e.preventDefault(); link.click(); }
         }
+        // La caja vive dentro de ul[role=menubar]: su manejo de teclado no debe ver estas teclas
+        e.stopPropagation();
     });
 
     if (!outsideListener) {
         outsideListener = true;
         document.addEventListener('mousedown', (e) => {
             const current = document.querySelector(BOX);
-            if (current && !current.contains(e.target)) current.querySelector('[data-mup-panel]').hidden = true;
+            if (current && !current.contains(e.target)) {
+                current.querySelector('[data-mup-panel]').hidden = true;
+                current.querySelector('input').setAttribute('aria-expanded', 'false');
+            }
         });
     }
     return box;

@@ -110,11 +110,22 @@ for (const target of targets) {
       await input.fill('laplace');
       const panel = page.locator(`${BOX} [data-mup-panel]`);
       await expect(page.locator(`${BOX} [data-mup-results] a`)).toHaveCount(1);
+      await expect(input).toHaveAttribute('role', 'combobox');
+      await expect(input).toHaveAttribute('aria-autocomplete', 'list');
+      await expect(input).toHaveAttribute('aria-expanded', 'true');
       await input.press('Escape');
       await expect(panel).toBeHidden();
+      await expect(input).toHaveAttribute('aria-expanded', 'false');
       await input.press('ArrowDown');
       await expect(panel).toBeVisible();
+      await expect(input).toHaveAttribute('aria-expanded', 'true');
       await expect(page.locator(`${BOX} [data-mup-results] a[aria-selected=true]`)).toHaveCount(1);
+      const listId = await page.locator(`${BOX} [data-mup-results]`).getAttribute('id');
+      await expect(page.locator(`#${listId}`)).toHaveAttribute('role', 'listbox');
+      await expect(input).toHaveAttribute('aria-controls', listId);
+      const activeId = await page.locator(`${BOX} [data-mup-results] a[aria-selected=true]`).getAttribute('id');
+      expect(activeId).toBeTruthy();
+      await expect(input).toHaveAttribute('aria-activedescendant', activeId);
       const popup = page.waitForEvent('popup');
       await input.press('Enter');
       expect((await popup).url()).toMatch(/laplace\.pdf#page=1$/);
@@ -135,16 +146,49 @@ for (const target of targets) {
       expect(await page.evaluate(() => window.__xss)).toBeUndefined();
     });
 
-    test('cambio de tema y mutaciones mantienen una sola caja y no relanzan el indexado', async ({ page }) => {
+    test('mutaciones del DOM mantienen una sola caja, recreada tras «Mis cursos», sin relanzar el indexado', async ({ page }) => {
       await open(page, target);
-      await page.locator(`${BOX} input`).focus();
-      await page.evaluate(() => {
-        document.querySelector('.primary-navigation ul[role=menubar]').append(document.createElement('li'));
-        for (const fn of window.__extMessageListeners ?? []) fn({ action: 'updateConfig', config: { selectedTheme: 'dark', features: { enableSearch: true } } }, {}, () => {});
-      });
-      await page.waitForTimeout(700);
       await expect(page.locator(BOX)).toHaveCount(1);
+      await page.waitForTimeout(700); // el observer de mutaciones arranca 500 ms después del inicio
+      const rightAfterMyCourses = () => page.locator(BOX).evaluate((li) => li.previousElementSibling.querySelector('a')?.getAttribute('href'));
+      // (a) se quita la caja y se añade un .nav-link (relevante para el observer): se recrea una sola
+      await page.evaluate(() => {
+        document.querySelector('li[data-mup="search"]').remove();
+        document.querySelector('.primary-navigation ul[role=menubar]').append(Object.assign(document.createElement('a'), { className: 'nav-link' }));
+      });
+      await expect(page.locator(BOX)).toHaveCount(1);
+      expect(await rightAfterMyCourses()).toMatch(/\/add\/my\/courses\.php$/);
+      // (b) varias aplicaciones seguidas siguen dejando una sola
+      for (let i = 0; i < 3; i++) {
+        await page.evaluate(() => document.querySelector('.primary-navigation ul[role=menubar]').append(Object.assign(document.createElement('a'), { className: 'nav-link' })));
+        await page.waitForTimeout(150);
+      }
+      await expect(page.locator(BOX)).toHaveCount(1);
+      expect(await rightAfterMyCourses()).toMatch(/\/add\/my\/courses\.php$/);
       expect(await page.evaluate(() => window.__heads)).toBe(0);
+    });
+
+    test('el menubar no se come las teclas de la caja', async ({ page }) => {
+      await open(page, target);
+      // simula el manejo de teclado de ul[role=menubar] de Moodle/Boost
+      await page.evaluate(() => document.querySelector('.primary-navigation ul[role=menubar]').addEventListener('keydown', (e) => e.preventDefault()));
+      const input = page.locator(`${BOX} input`);
+      await input.click();
+      await page.keyboard.type('ab cd');
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('Home');
+      await page.keyboard.type('x');
+      await expect(input).toHaveValue('xab cd');
+    });
+
+    test('pdf.js no se evalúa hasta enfocar la caja', async ({ page }) => {
+      await open(page, target);
+      await expect(page.locator(BOX)).toHaveCount(1);
+      await page.waitForTimeout(500);
+      // pdf.js asigna globalThis.pdfjsLib al evaluarse su módulo
+      expect(await page.evaluate(() => typeof globalThis.pdfjsLib)).toBe('undefined');
+      await index(page);
+      expect(await page.evaluate(() => typeof globalThis.pdfjsLib)).toBe('object');
     });
 
     test('en un cuestionario no hay caja', async ({ page }) => {
@@ -160,6 +204,21 @@ for (const target of targets) {
     });
   });
 }
+
+test('cambio de tema (solo extensión: usa el listener de mensajes) mantiene una sola caja', async ({ page }) => {
+  await open(page, targets[0]);
+  await page.locator(`${BOX} input`).focus();
+  const listeners = await page.evaluate(() => window.__extMessageListeners.length);
+  expect(listeners).toBeGreaterThan(0);
+  for (const theme of ['dark', 'default']) {
+    await page.evaluate((theme) => {
+      for (const fn of window.__extMessageListeners) fn({ action: 'updateConfig', config: { selectedTheme: theme, features: { enableSearch: true } } }, {}, () => {});
+    }, theme);
+    await page.waitForTimeout(300);
+  }
+  await expect(page.locator(BOX)).toHaveCount(1);
+  expect(await page.evaluate(() => window.__heads)).toBe(0);
+});
 
 test('indexado con el último pasado hace más de 24 h: al enfocar se actualiza solo', async ({ page }) => {
   await open(page, targets[0], { config: undefined });
