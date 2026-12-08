@@ -135,6 +135,9 @@ function fillForm(config) {
         const checkbox = document.getElementById(key);
         if (checkbox) checkbox.checked = config.features[key];
     });
+    // Configuraciones guardadas antes de esta función (o temas) no traen la clave: cuenta como activada
+    const changeDetector = document.getElementById('enableChangeDetector');
+    if (changeDetector) changeDetector.checked = config.features.enableChangeDetector !== false;
 }
 
 // Obtener configuración del formulario

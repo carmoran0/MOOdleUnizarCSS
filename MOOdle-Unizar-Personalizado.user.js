@@ -346,13 +346,13 @@
   };
   function randomTheme() {
     const keys = Object.keys(PREDEFINED_THEMES).filter((k) => k !== "moodle");
-    const key = keys[Math.floor(Math.random() * keys.length)];
-    return { key, theme: PREDEFINED_THEMES[key] };
+    const key2 = keys[Math.floor(Math.random() * keys.length)];
+    return { key: key2, theme: PREDEFINED_THEMES[key2] };
   }
-  function withTheme(config, key, theme) {
+  function withTheme(config, key2, theme) {
     return {
       ...config,
-      selectedTheme: key,
+      selectedTheme: key2,
       images: { ...theme.images },
       fontFamily: theme.fontFamily,
       navbarColor: theme.navbarColor,
@@ -365,15 +365,15 @@
     return `https://cdn.jsdelivr.net/gh/carmoran0/MOOdleUnizarCSS@main/fextension/${path}`;
   }
   var storage = {
-    async get(key) {
-      const raw = GM_getValue(key, null);
+    async get(key2) {
+      const raw = GM_getValue(key2, null);
       return raw == null ? void 0 : JSON.parse(raw);
     },
-    async set(key, value) {
-      GM_setValue(key, JSON.stringify(value));
+    async set(key2, value) {
+      GM_setValue(key2, JSON.stringify(value));
     },
-    async remove(key) {
-      GM_deleteValue(key);
+    async remove(key2) {
+      GM_deleteValue(key2);
     }
   };
   async function loadConfig() {
@@ -415,7 +415,8 @@
       enableHideElements: true,
       enableCustomParagraph: true,
       enableCustomFont: true,
-      enableOneko: true
+      enableOneko: true,
+      enableChangeDetector: true
     },
     enableAutoTheme: false,
     selectors: {
@@ -759,9 +760,9 @@
   }
 
   // src/core/navbar-contrast.js
-  function renderedBackground(el) {
+  function renderedBackground(el2) {
     const layers = [];
-    for (let node = el; node; node = node.parentElement) {
+    for (let node = el2; node; node = node.parentElement) {
       const c = parseColor(getComputedStyle(node).backgroundColor);
       if (c && (c.a ?? 1) > 0) layers.push(c);
       if (c && (c.a ?? 1) === 1) break;
@@ -782,6 +783,332 @@
     root.style.setProperty("--mup-nav-active", light ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.18)");
   }
 
+  // src/moodle/session.js
+  var unescapeJson = (s) => s.replaceAll("\\/", "/");
+  function getSession(doc = document) {
+    let wwwroot = null;
+    let sesskey = null;
+    for (const script of doc.querySelectorAll("script:not([src])")) {
+      const text = script.textContent;
+      if (!text.includes("M.cfg")) continue;
+      wwwroot = wwwroot || text.match(/"wwwroot":"([^"]+)"/)?.[1] || null;
+      sesskey = sesskey || text.match(/"sesskey":"([^"]+)"/)?.[1] || null;
+    }
+    if (wwwroot) wwwroot = unescapeJson(wwwroot);
+    if (!sesskey || !wwwroot) {
+      const logout = doc.querySelector('a[href*="/login/logout.php"]');
+      if (logout) {
+        const href = logout.href || logout.getAttribute("href");
+        sesskey = sesskey || href.match(/[?&]sesskey=([^&#]+)/)?.[1] || null;
+        wwwroot = wwwroot || href.split("/login/logout.php")[0];
+      }
+    }
+    const courseClass = [...doc.body?.classList || []].find((c) => /^course-\d+$/.test(c));
+    return { wwwroot: wwwroot || "", sesskey, courseId: courseClass ? Number(courseClass.slice(7)) : null };
+  }
+
+  // src/moodle/api.js
+  var MoodleSessionError = class extends Error {
+    constructor(message) {
+      super(message);
+      this.name = "MoodleSessionError";
+    }
+  };
+  var SESSION_ERRORCODES = ["servicerequireslogin", "invalidsesskey", "requireloginerror"];
+  async function ajax(method, args = {}) {
+    const { wwwroot, sesskey } = getSession();
+    const url = `${wwwroot}/lib/ajax/service.php?sesskey=${encodeURIComponent(sesskey ?? "")}&info=${encodeURIComponent(method)}`;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify([{ index: 0, methodname: method, args }])
+    });
+    const text = await response.text();
+    let payload;
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      if (!response.ok) throw new Error(`${method}: HTTP ${response.status}`);
+      throw new MoodleSessionError(`${method}: respuesta no JSON (sesión caducada?)`);
+    }
+    const first = Array.isArray(payload) ? payload[0] : payload;
+    if (first?.error) {
+      const code = first.exception?.errorcode;
+      const message = `${method}: ${code || first.exception?.message || "error"}`;
+      throw SESSION_ERRORCODES.includes(code) ? new MoodleSessionError(message) : new Error(message);
+    }
+    if (!response.ok || !first) throw new Error(`${method}: HTTP ${response.status}`);
+    return first.data;
+  }
+  function itemsFromState(state) {
+    const sections = new Map(state.section.map((s) => [String(s.id), s.title]));
+    return state.cm.map((cm) => ({
+      cmid: Number(cm.id),
+      name: cm.name,
+      modname: cm.module,
+      url: cm.url || null,
+      section: sections.get(String(cm.sectionid)) ?? String(cm.sectionnumber)
+    }));
+  }
+  function itemsFromHtml(html) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    return [...doc.querySelectorAll("li.activity[data-id]")].map((li) => {
+      const nameEl = li.querySelector(".instancename")?.cloneNode(true);
+      nameEl?.querySelectorAll(".accesshide").forEach((e) => e.remove());
+      const type = [...li.classList].find((c) => c.startsWith("modtype_"));
+      return {
+        cmid: Number(li.dataset.id),
+        name: (nameEl?.textContent || "").trim(),
+        modname: type ? type.slice("modtype_".length) : "",
+        url: li.querySelector("a.aalink[href], .activityname a[href]")?.href || null,
+        section: li.closest("[data-sectionname]")?.dataset.sectionname || ""
+      };
+    });
+  }
+  async function fetchCourseItems(courseId) {
+    try {
+      const data = await ajax("core_courseformat_get_state", { courseid: courseId });
+      return { items: itemsFromState(typeof data === "string" ? JSON.parse(data) : data), complete: true };
+    } catch (err) {
+      if (err instanceof MoodleSessionError) throw err;
+    }
+    const { wwwroot } = getSession();
+    const response = await fetch(`${wwwroot}/course/view.php?id=${courseId}`);
+    if (!response.ok) throw new Error(`course/view.php: HTTP ${response.status}`);
+    return { items: itemsFromHtml(await response.text()), complete: false };
+  }
+  async function resolveResourceRevision(cmid) {
+    const { wwwroot } = getSession();
+    const response = await fetch(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, { method: "HEAD" });
+    const match = response.url.match(/mod_resource\/content\/(\d+)\/(.+)$/);
+    if (!match) return null;
+    const length = response.headers.get("content-length");
+    return {
+      url: response.url,
+      fileName: decodeURIComponent(match[2].split("?")[0]),
+      revision: Number(match[1]),
+      size: length ? Number(length) : null,
+      mime: response.headers.get("content-type")?.split(";")[0] || null
+    };
+  }
+  var isQuizPage = (loc = location) => loc.pathname.includes("/mod/quiz/");
+
+  // src/changes/snapshot.js
+  var THROTTLE_MS = 10 * 60 * 1e3;
+  var CONCURRENCY = 4;
+  var key = (courseId) => `mup:changes:${courseId}`;
+  var emptyChanges = () => ({ added: [], removed: [], renamed: [], updated: [] });
+  var toItem = (cmid, it) => ({ cmid: Number(cmid), ...it });
+  function diffSnapshots(base, current) {
+    const changes = emptyChanges();
+    for (const [cmid, cur] of Object.entries(current.items)) {
+      const old = base.items[cmid];
+      if (!old) {
+        changes.added.push(toItem(cmid, cur));
+        continue;
+      }
+      if (old.name !== cur.name) changes.renamed.push({ item: toItem(cmid, cur), oldName: old.name });
+      if (old.revision != null && cur.revision != null && old.revision !== cur.revision) {
+        changes.updated.push({ item: toItem(cmid, cur), oldRevision: old.revision });
+      }
+    }
+    for (const [cmid, old] of Object.entries(base.items)) {
+      if (!current.items[cmid]) changes.removed.push(toItem(cmid, old));
+    }
+    return changes;
+  }
+  var countChanges = (c) => c.added.length + c.removed.length + c.renamed.length + c.updated.length;
+  async function mapLimit(list, limit, fn) {
+    let next = 0;
+    let failed = false;
+    const worker = async () => {
+      while (!failed && next < list.length) {
+        try {
+          await fn(list[next++]);
+        } catch (err) {
+          failed = true;
+          throw err;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
+  }
+  async function takeSnapshot(courseId, prior, now) {
+    const { items, complete } = await fetchCourseItems(courseId);
+    const snap = { takenAt: now, items: {} };
+    for (const it of items) {
+      const { cmid, ...rest } = it;
+      const prev = prior?.items[cmid]?.revision;
+      snap.items[cmid] = prev != null ? { ...rest, revision: prev } : rest;
+    }
+    const resources = items.filter((i) => i.modname === "resource");
+    await mapLimit(resources, CONCURRENCY, async ({ cmid }) => {
+      try {
+        const res = await resolveResourceRevision(cmid);
+        if (res && res.revision != null) snap.items[cmid].revision = res.revision;
+      } catch (err) {
+        if (err instanceof MoodleSessionError) throw err;
+      }
+    });
+    if (!complete && prior) {
+      for (const [cmid, old] of Object.entries(prior.items)) snap.items[cmid] ??= old;
+    }
+    return { snap, complete };
+  }
+  async function checkCourse(courseId, now = Date.now()) {
+    const stored = await storage.get(key(courseId));
+    if (stored && now - stored.lastCheckedAt < THROTTLE_MS) {
+      return { changes: stored.lastResult, firstVisit: !stored.baseline };
+    }
+    const baseline = stored?.baseline ?? null;
+    const { snap, complete } = await takeSnapshot(courseId, stored?.current ?? baseline, now);
+    if (!baseline) {
+      if (!complete) {
+        await storage.set(key(courseId), { baseline: null, lastCheckedAt: now, lastResult: emptyChanges() });
+      } else {
+        await storage.set(key(courseId), { baseline: snap, current: snap, lastCheckedAt: now, lastResult: emptyChanges() });
+      }
+      return { changes: emptyChanges(), firstVisit: true };
+    }
+    const changes = diffSnapshots(baseline, snap);
+    if (!complete) changes.removed = [];
+    await storage.set(key(courseId), { baseline, current: snap, lastCheckedAt: now, lastResult: changes });
+    return { changes, firstVisit: false };
+  }
+  async function markSeen(courseId) {
+    const stored = await storage.get(key(courseId));
+    if (!stored?.current) return;
+    await storage.set(key(courseId), { ...stored, baseline: stored.current, lastResult: emptyChanges() });
+  }
+
+  // src/changes/ui.js
+  var SECTIONS = [
+    ["added", "Nuevos"],
+    ["updated", "Actualizados"],
+    ["renamed", "Renombrados"],
+    ["removed", "Eliminados"]
+  ];
+  var NAV = ".secondary-navigation ul.nav-tabs[role=menubar]";
+  var TAB = 'li[data-mup="changes-tab"]';
+  var PANEL = 'dialog[data-mup="changes-panel"]';
+  var states = /* @__PURE__ */ new Map();
+  var shouldRunChanges = (loc) => !isQuizPage(loc) && getSession().courseId != null && getSession().courseId !== 1;
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") node.className = v;
+      else node.setAttribute(k, v);
+    }
+    node.append(...children);
+    return node;
+  }
+  function startCheck(courseId) {
+    let state = states.get(courseId);
+    if (state) return state;
+    state = { changes: null, sessionError: false };
+    state.promise = checkCourse(courseId).then(({ changes }) => {
+      state.changes = changes;
+    }).catch((err) => {
+      if (err instanceof MoodleSessionError) state.sessionError = true;
+    }).then(() => refresh(courseId));
+    states.set(courseId, state);
+    return state;
+  }
+  function renderBadge(courseId) {
+    const link = document.querySelector(`${TAB} > a`);
+    if (!link) return;
+    const state = states.get(courseId);
+    const n = state?.changes ? countChanges(state.changes) : 0;
+    let badge = link.querySelector(".badge");
+    if (n > 0) {
+      if (!badge) {
+        badge = el("span", { class: "badge bg-secondary ms-1" });
+        link.append(badge);
+      }
+      if (badge.textContent !== String(n)) badge.textContent = String(n);
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+  function renderPanel(courseId, dialog) {
+    const state = states.get(courseId);
+    dialog.replaceChildren();
+    dialog.append(el("h2", { class: "h4" }, "Novedades"));
+    if (state.sessionError) {
+      dialog.append(el("p", { class: "text-danger" }, "Sesión caducada, recarga Moodle"));
+    } else if (!state.changes) {
+      dialog.append(el("p", {}, "Comprobando…"));
+    } else if (countChanges(state.changes) === 0) {
+      dialog.append(el("p", {}, "Sin novedades."));
+    }
+    if (state.changes) {
+      for (const [kind, title] of SECTIONS) {
+        const entries = state.changes[kind];
+        if (!entries.length) continue;
+        const list = el("ul", { class: "list-unstyled" });
+        for (const entry of entries) {
+          const item = kind === "renamed" || kind === "updated" ? entry.item : entry;
+          const label = kind === "renamed" ? `${item.name} (antes: ${entry.oldName})` : item.name;
+          const li = el("li", {});
+          if (kind !== "removed" && item.url) li.append(el("a", { href: item.url }, label));
+          else li.append(label);
+          list.append(li);
+        }
+        dialog.append(el("h3", { class: "h5 mt-3" }, title), list);
+      }
+    }
+    const markBtn = el("button", { type: "button", class: "btn btn-primary me-2" }, "Marcar como visto");
+    markBtn.addEventListener("click", async () => {
+      await markSeen(courseId);
+      state.changes = { added: [], removed: [], renamed: [], updated: [] };
+      renderBadge(courseId);
+      dialog.close();
+    });
+    const closeBtn = el("button", { type: "button", class: "btn btn-secondary" }, "Cerrar");
+    closeBtn.addEventListener("click", () => dialog.close());
+    dialog.append(el("div", { class: "mt-3" }, markBtn, closeBtn));
+  }
+  function openPanel(courseId) {
+    let dialog = document.querySelector(PANEL);
+    if (!dialog) {
+      dialog = el("dialog", { "data-mup": "changes-panel" });
+      document.body.append(dialog);
+    }
+    renderPanel(courseId, dialog);
+    if (!dialog.open) dialog.showModal();
+  }
+  function refresh(courseId) {
+    renderBadge(courseId);
+    const dialog = document.querySelector(PANEL);
+    if (dialog?.open) renderPanel(courseId, dialog);
+  }
+  function ensureTab(courseId) {
+    if (document.querySelector(TAB)) return;
+    const nav = document.querySelector(NAV);
+    if (!nav) return;
+    const link = el("a", { class: "nav-link", role: "menuitem", href: "#", tabindex: "-1" }, "Novedades");
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      openPanel(courseId);
+    });
+    const tab = el("li", { class: "nav-item", role: "none", "data-mup": "changes-tab" }, link);
+    const more = nav.querySelector(':scope > li[data-region="morebutton"]');
+    if (more) more.before(tab);
+    else nav.append(tab);
+  }
+  function applyChanges(config) {
+    if (config?.features?.enableChangeDetector === false) {
+      document.querySelector(TAB)?.remove();
+      document.querySelector(PANEL)?.remove();
+      return;
+    }
+    const { courseId } = getSession();
+    if (courseId == null || courseId === 1) return;
+    startCheck(courseId);
+    ensureTab(courseId);
+    renderBadge(courseId);
+  }
+
   // src/core/index.js
   var features = [];
   function registerFeature({ id, apply, shouldRun = () => true }) {
@@ -793,6 +1120,7 @@
   registerFeature({ id: "hide", apply: hideNavbarElements });
   registerFeature({ id: "paragraph", apply: addCustomParagraph });
   registerFeature({ id: "oneko", apply: loadOnekoScript });
+  registerFeature({ id: "changes", apply: applyChanges, shouldRun: shouldRunChanges });
   function applyAllModifications(config) {
     requestAnimationFrame(() => {
       for (const feature of features) {
@@ -826,7 +1154,7 @@
   function setupConfigMenu() {
     GM_registerMenuCommand("⚙️ Seleccionar Tema", async () => {
       const themeName = prompt(
-        "Temas disponibles:\n" + Object.entries(PREDEFINED_THEMES).map(([key, theme]) => `- ${key}: ${theme.name}`).join("\n") + "\n\nEscribe el nombre del tema:",
+        "Temas disponibles:\n" + Object.entries(PREDEFINED_THEMES).map(([key2, theme]) => `- ${key2}: ${theme.name}`).join("\n") + "\n\nEscribe el nombre del tema:",
         currentConfig.selectedTheme
       );
       if (themeName && PREDEFINED_THEMES[themeName]) {
@@ -864,9 +1192,9 @@
       savedUserConfig = { ...DEFAULT_CONFIG, ...savedConfig };
       savedUserConfig.features = { ...savedUserConfig.features };
       if (savedConfig.enableAutoTheme) {
-        const { key, theme } = await getRandomTheme();
-        console.log("Auto-tema activado. Aplicando tema:", key);
-        savedConfig = withTheme(savedConfig, key, theme);
+        const { key: key2, theme } = await getRandomTheme();
+        console.log("Auto-tema activado. Aplicando tema:", key2);
+        savedConfig = withTheme(savedConfig, key2, theme);
       }
       currentConfig = { ...DEFAULT_CONFIG, ...savedConfig };
       console.log("Configuración cargada:", currentConfig);

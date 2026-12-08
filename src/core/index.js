@@ -8,6 +8,7 @@ import { loadOnekoScript } from './oneko.js';
 import { observeRelevantMutations } from './observer.js';
 import { applyNavbarContrast } from './navbar-contrast.js';
 import { resetProcessed } from './processed.js';
+import { applyChanges, shouldRunChanges } from '../changes/ui.js';
 
 const features = [];
 
@@ -26,6 +27,7 @@ registerFeature({ id: 'backgrounds', apply: applyCustomBackgrounds });
 registerFeature({ id: 'hide', apply: hideNavbarElements });
 registerFeature({ id: 'paragraph', apply: addCustomParagraph });
 registerFeature({ id: 'oneko', apply: loadOnekoScript });
+registerFeature({ id: 'changes', apply: applyChanges, shouldRun: shouldRunChanges });
 
 // Función para aplicar todas las modificaciones de una vez
 export function applyAllModifications(config) {
