@@ -167,17 +167,14 @@ Los temas se definen en `fextension/options.js` dentro del objeto `PREDEFINED_TH
    - `options.js` → `userscript` (URLs transformadas a GitHub)
    - `content.js` (bloque SHARED) → `userscript`
 
-3. **Actualiza `content.js`** (si es tema nuevo)
-   ```javascript
-   const AVAILABLE_THEMES = [
-       'default', 'dark', 'mi-tema', // ← Añade aquí
-   ];
-   ```
-
-4. **Prueba la extensión**
+3. **Prueba la extensión**
    - Recarga la extensión en el navegador
    - Verifica el nuevo tema en opciones
    - Prueba el auto-tema
+
+### Publicar una versión
+
+Sube `version` en `fextension/manifest.json` antes de ejecutar el workflow de release.
 
 ### Estructura de un Tema
 
@@ -227,7 +224,7 @@ Los temas se definen en `fextension/options.js` dentro del objeto `PREDEFINED_TH
 |----------|----------|
 | El tema no se aplica | Recarga la extensión en `chrome://extensions` |
 | Auto-tema no funciona | Ejecuta `node sync-themes.js` y recarga |
-| Nuevo tema no aparece | Añádelo a `AVAILABLE_THEMES` en `content.js` |
+| Nuevo tema no aparece | Ejecuta `node sync-themes.js` y recarga la extensión |
 
 ### Userscript
 

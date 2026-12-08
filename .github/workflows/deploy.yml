@@ -41,7 +41,7 @@ jobs:
             git config user.name "github-actions"
             git config user.email "actions@github.com"
             git add fextension/background.js MOOdle-Unizar-Personalizado.user.js
-            git commit -m "chore: sync PREDEFINED_THEMES from options.js"
+            git commit -m "chore: sync generated theme and shared blocks"
             git push
           else
             echo "No changes after theme sync"

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MOOdle Unizar Personalizado
 // @namespace    http://tampermonkey.net/
-// @version      2025-10-16
+// @version      2026-12-08
 // @description  Personaliza el aspecto de Moodle Unizar con temas y opciones personalizables
 // @author       Calo
 // @match        https://moodle.unizar.es/*
@@ -386,6 +386,7 @@
 
     // Configuración actual
     let currentConfig = { ...DEFAULT_CONFIG };
+    let savedUserConfig = null;
 
     // Cache para elementos ya procesados
     let processedElements = new WeakSet();
@@ -463,13 +464,14 @@
     }
 
     function safeFont(value) {
-        return typeof value === 'string' && /^(?:[\w ,-]|'[\w -]*')*$/.test(value) ? value.trim() : '';
+        return typeof value === 'string' && /^(?:[\w ,-]|'[\w -]*'|"[\w -]*")*$/.test(value) ? value.trim() : '';
     }
 
     function safeUrl(value) {
         if (typeof value !== 'string') return '';
         const url = value.trim();
-        return /^(https:|moz-extension:|chrome-extension:|data:image\/)/i.test(url) && !/["'\\()\s]/.test(url) ? url : '';
+        if (!/^(https?:|moz-extension:|chrome-extension:|data:image\/)/i.test(url)) return '';
+        return url.replace(/["'()\\\s]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'));
     }
 
     // Aplicar estilos CSS personalizados
@@ -681,23 +683,26 @@
 
         const replacements = [
             {
-                selector: config.selectors.pdfIcons,
+                selector: `${config.selectors.pdfIcons}, img[data-mup-role="pdf"]`,
                 newSrc: config.images.iconoPDF,
+                role: 'pdf',
                 condition: null
             },
             {
-                selector: config.selectors.userPictures,
+                selector: `${config.selectors.userPictures}, img[data-mup-role="user"]`,
                 newSrc: config.images.userProfile,
-                condition: (img) => img.src.includes('moodle.unizar.es/add/pluginfile.php')
+                role: 'user',
+                condition: (img) => img.dataset.mupRole === 'user' || img.src.includes('moodle.unizar.es/add/pluginfile.php')
             },
             {
-                selector: config.selectors.logo,
+                selector: `${config.selectors.logo}, img[data-mup-role="logo"]`,
                 newSrc: config.images.logo,
+                role: 'logo',
                 condition: null
             }
         ];
 
-        replacements.forEach(({ selector, newSrc, condition }) => {
+        replacements.forEach(({ selector, newSrc, role, condition }) => {
             // Solo aplicar reemplazo si la URL no está vacía
             if (!newSrc || !newSrc.trim()) return;
             
@@ -707,6 +712,7 @@
 
                 if (!condition || condition(img)) {
                     img.src = newSrc;
+                    img.dataset.mupRole = role;
                     processedElements.add(img);
                 }
             }
@@ -847,9 +853,11 @@
         });
 
         GM_registerMenuCommand('🎲 Activar/Desactivar Tema Aleatorio', () => {
-            currentConfig.enableAutoTheme = !currentConfig.enableAutoTheme;
-            saveConfig(currentConfig);
-            alert(`Tema aleatorio ${currentConfig.enableAutoTheme ? 'activado' : 'desactivado'}. Recarga la página para aplicar cambios.`);
+            const saved = savedUserConfig || currentConfig;
+            saved.enableAutoTheme = !saved.enableAutoTheme;
+            currentConfig.enableAutoTheme = saved.enableAutoTheme;
+            saveConfig(saved);
+            alert(`Tema aleatorio ${saved.enableAutoTheme ? 'activado' : 'desactivado'}. Recarga la página para aplicar cambios.`);
         });
 
         GM_registerMenuCommand('🔄 Restaurar Configuración', () => {
@@ -861,9 +869,11 @@
         });
 
         GM_registerMenuCommand('🐱 Activar/Desactivar Oneko', () => {
-            currentConfig.features.enableOneko = !currentConfig.features.enableOneko;
-            saveConfig(currentConfig);
-            alert(`Oneko ${currentConfig.features.enableOneko ? 'activado' : 'desactivado'}. Recarga la página para aplicar cambios.`);
+            const saved = savedUserConfig || currentConfig;
+            saved.features.enableOneko = !saved.features.enableOneko;
+            currentConfig.features.enableOneko = saved.features.enableOneko;
+            saveConfig(saved);
+            alert(`Oneko ${saved.features.enableOneko ? 'activado' : 'desactivado'}. Recarga la página para aplicar cambios.`);
         });
     }
 
@@ -876,6 +886,9 @@
 
         try {
             let savedConfig = await loadConfig();
+            // Config guardada sin aleatorizar: es la que persisten los comandos del menu
+            savedUserConfig = { ...DEFAULT_CONFIG, ...savedConfig };
+            savedUserConfig.features = { ...savedUserConfig.features };
             
             // Si auto-tema está activado, seleccionar tema aleatorio
             if (savedConfig.enableAutoTheme) {
