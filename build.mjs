@@ -1,4 +1,4 @@
-// Build único: src/ -> dist/extension/ (extensión firmable) y userscript en la raíz.
+// Build único: src/ -> dist/extension/ (Firefox, firmable) y dist/chrome/ y userscript en la raíz.
 // Uso: node build.mjs  (o npm run build)
 import * as esbuild from 'esbuild';
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -59,6 +59,24 @@ await esbuild.build({
     outdir: 'dist/extension',
 });
 
+// 1b. Manifests por navegador, derivados de fextension/manifest.json (base común).
+// Firefox (dist/extension, lo que firma deploy.yml): background con scripts, sin service_worker
+// (Firefox lo ignora y avisa) y data_collection_permissions obligatorio en gecko.
+const firefox = structuredClone(manifest);
+firefox.background = { scripts: ['background.js'] };
+firefox.browser_specific_settings.gecko.data_collection_permissions = { required: ['none'] };
+writeFileSync(path.join(DIST, 'manifest.json'), JSON.stringify(firefox, null, 2) + '\n');
+
+// Chrome (dist/chrome): service_worker, sin page_action ni browser_specific_settings (solo Firefox).
+const chrome = structuredClone(manifest);
+chrome.background = { service_worker: 'background.js' };
+delete chrome.page_action;
+delete chrome.browser_specific_settings;
+const CHROME_DIST = at('dist', 'chrome');
+rmSync(CHROME_DIST, { recursive: true, force: true });
+cpSync(DIST, CHROME_DIST, { recursive: true });
+writeFileSync(path.join(CHROME_DIST, 'manifest.json'), JSON.stringify(chrome, null, 2) + '\n');
+
 // 2. Userscript (commiteado en la raíz; @updateURL apunta a él). Siempre con \n.
 const { outputFiles } = await esbuild.build({
     ...common('userscript'),
@@ -68,4 +86,4 @@ const { outputFiles } = await esbuild.build({
 const body = outputFiles[0].text.replace(/\r\n/g, '\n');
 writeFileSync(at('MOOdle-Unizar-Personalizado.user.js'), USERSCRIPT_HEADER + '\n' + body);
 
-console.log(`build ok: dist/extension/ y MOOdle-Unizar-Personalizado.user.js (v${USERSCRIPT_VERSION})`);
+console.log(`build ok: dist/extension/ (Firefox), dist/chrome/ y MOOdle-Unizar-Personalizado.user.js (v${USERSCRIPT_VERSION})`);

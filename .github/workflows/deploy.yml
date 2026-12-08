@@ -43,6 +43,10 @@ jobs:
             --api-secret ${{ secrets.AMO_JWT_SECRET }} \
             --channel unlisted
 
+      - name: Zip Chrome build
+        run: |
+          (cd dist/chrome && zip -r "$GITHUB_WORKSPACE/moodle-unizar-chrome-${{ steps.manifest.outputs.version }}.zip" .)
+
       - name: Get signed XPI filename
         id: xpi
         run: echo "file=$(ls signed/*.xpi)" >> $GITHUB_OUTPUT
@@ -70,4 +74,5 @@ jobs:
           tag_name: ${{ steps.manifest.outputs.version }}
           files: |
             ${{ steps.xpi.outputs.file }}
+            moodle-unizar-chrome-${{ steps.manifest.outputs.version }}.zip
             updates.json

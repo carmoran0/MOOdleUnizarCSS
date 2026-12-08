@@ -163,7 +163,7 @@ Todo el código está en `src/` y se empaqueta con esbuild tanto para la extensi
    npm ci          # la primera vez
    npm run build
    ```
-   Genera `dist/extension/` (la extensión que se carga en el navegador y se firma) y `MOOdle-Unizar-Personalizado.user.js`.
+   Genera `dist/extension/` (Firefox: es lo que se firma), `dist/chrome/` (Chrome/Edge) y `MOOdle-Unizar-Personalizado.user.js`. Los dos manifests se derivan en `build.mjs` de `fextension/manifest.json` (base común): Firefox usa `background.scripts` y `data_collection_permissions`; Chrome usa `background.service_worker` y no lleva `page_action` ni `browser_specific_settings`.
 
 3. **Commitea también el userscript generado** (`MOOdle-Unizar-Personalizado.user.js`): Tampermonkey lo descarga del repo y el CI falla si no está al día. No lo edites a mano.
 
@@ -172,7 +172,9 @@ Todo el código está en `src/` y se empaqueta con esbuild tanto para la extensi
    npx playwright install chromium   # la primera vez
    npm test
    ```
-   y carga `dist/extension/` en el navegador (Firefox: `about:debugging` → Cargar complemento temporal → `dist/extension/manifest.json`).
+   y carga la extensión en el navegador:
+   - Firefox: `about:debugging` → Este Firefox → Cargar complemento temporal → `dist/extension/manifest.json`.
+   - Chrome/Edge: `chrome://extensions` → activa el modo desarrollador → Cargar descomprimida → carpeta `dist/chrome`.
 
 ### Publicar una versión
 
@@ -227,7 +229,7 @@ Sube `version` en `fextension/manifest.json` antes de ejecutar el workflow de re
 | Problema | Solución |
 |----------|----------|
 | El tema no se aplica | Recarga la extensión en `chrome://extensions` |
-| Auto-tema no funciona | Ejecuta `npm run build` y recarga `dist/extension/` |
+| Auto-tema no funciona | Ejecuta `npm run build` y recarga `dist/extension/` (Firefox) o `dist/chrome/` (Chrome) |
 | Nuevo tema no aparece | Ejecuta `npm run build` y recarga la extensión |
 
 ### Userscript
