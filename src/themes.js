@@ -336,7 +336,8 @@ export function randomTheme() {
     return { key, theme: PREDEFINED_THEMES[key] };
 }
 
-// Config con el tema aplicado (solo en memoria)
+// Config con el tema aplicado (solo en memoria). Los temas solo traen los interruptores visuales:
+// esos mandan; los demás (Novedades, Buscador) se conservan.
 export function withTheme(config, key, theme) {
     return {
         ...config,
@@ -344,6 +345,6 @@ export function withTheme(config, key, theme) {
         images: { ...theme.images },
         fontFamily: theme.fontFamily,
         navbarColor: theme.navbarColor,
-        features: { ...theme.features }
+        features: { ...config.features, ...theme.features }
     };
 }

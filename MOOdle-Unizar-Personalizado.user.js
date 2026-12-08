@@ -46,7 +46,7 @@
       images: { ...theme.images },
       fontFamily: theme.fontFamily,
       navbarColor: theme.navbarColor,
-      features: { ...theme.features }
+      features: { ...config.features, ...theme.features }
     };
   }
   var asset, PREDEFINED_THEMES;
