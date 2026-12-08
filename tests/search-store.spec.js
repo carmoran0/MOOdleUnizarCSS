@@ -127,6 +127,19 @@ test.describe('extractPdfPages', () => {
     expect(pages[1]).toContain('Series de Fourier');
   });
 
+  test('acepta un ArrayBuffer de otro contexto (fetch en un content script de Firefox)', async ({ page }) => {
+    await open(page);
+    const pages = await page.evaluate(async (path) => {
+      const data = await (await fetch('/add/' + path)).arrayBuffer();
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      const foreign = new frame.contentWindow.Uint8Array(new Uint8Array(data)).buffer;
+      if (foreign instanceof ArrayBuffer) throw new Error('el ArrayBuffer debería ser de otro contexto');
+      return Search.extractPdfPages(foreign);
+    }, PDF_PATH);
+    expect(pages).toHaveLength(2);
+    expect(pages[0]).toContain('transformación de Laplace');
+  });
+
   test("con la CSP bloqueando Workers cae al hilo principal", async ({ page }) => {
     await open(page, { headers: { 'content-security-policy': "worker-src 'none'" } });
     const pages = await extract(page);

@@ -37836,6 +37836,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
   }
   function extractPdfPages(data) {
+    if (!(data instanceof Uint8Array)) data = new Uint8Array(data);
     const run = queue.then(() => extract(data));
     queue = run.catch(() => {
     });

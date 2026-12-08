@@ -117,6 +117,9 @@ let queue = Promise.resolve();
 
 /** Un string por página. `data` se transfiere al worker (queda vacío tras la llamada). */
 export function extractPdfPages(data) {
+    // En un content script de Firefox el ArrayBuffer de fetch() es de otro contexto: pdf.js no lo
+    // reconoce (instanceof ArrayBuffer falla) y rechaza todos los PDF. Un Uint8Array de aquí sí.
+    if (!(data instanceof Uint8Array)) data = new Uint8Array(data);
     const run = queue.then(() => extract(data));
     queue = run.catch(() => {});
     return run;
