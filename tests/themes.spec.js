@@ -64,6 +64,7 @@ for (const on of [true, false]) {
     await expect.poll(() => page.evaluate(() => window.chrome.storage.sync.get('moodleConfig').then((r) => r.moodleConfig?.selectedTheme))).toBe('dark');
     const features = await page.evaluate(() => window.chrome.storage.sync.get('moodleConfig').then((r) => r.moodleConfig.features));
     expect(features).toMatchObject({ enableSearch: on, enableChangeDetector: on, ...PREDEFINED_THEMES.dark.features });
+    expect(await page.evaluate(() => Object.keys(window.__extStorage))).toEqual([]); // la configuración va a sync, no a local
     expect(errors).toEqual([]);
   });
 

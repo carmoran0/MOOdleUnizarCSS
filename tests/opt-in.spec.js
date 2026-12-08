@@ -65,6 +65,11 @@ for (const target of targets) {
       await expect(page.locator(TAB)).toHaveCount(1);
       await expect(page.locator(BOX)).toHaveCount(1);
       await expect.poll(() => page.moodleHits.some((u) => u.includes('/lib/ajax/service.php'))).toBe(true);
+      if (target.name === 'extension') {
+        // Los datos de las funciones van a storage.local; storage.sync solo guarda la configuración
+        await expect.poll(() => page.evaluate(() => Object.keys(window.__extStorage))).toContain('mup:changes:900006');
+        expect(await page.evaluate(() => Object.keys(window.__extSyncStorage))).toEqual(['moodleConfig']);
+      }
     });
   });
 }

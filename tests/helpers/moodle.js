@@ -70,12 +70,15 @@ export async function routeMoodle(page, { pages = {}, ajax = {}, files = {} } = 
   });
 }
 
-/** chrome falso (storage.sync/local en memoria, runtime.*) para dist/extension/content.js. */
+/**
+ * chrome falso (runtime.* y storage en memoria) para dist/extension/. Como en el navegador, sync y local
+ * son áreas separadas: `config` va a sync (moodleConfig) y `storage` a local (datos de las funciones).
+ */
 export async function stubExtension(page, { config, storage = {} } = {}) {
   await page.addInitScript(({ config, storage }) => {
-    const data = { ...storage };
-    if (config) data.moodleConfig = config;
-    const makeArea = () => ({
+    const local = { ...storage };
+    const sync = config ? { moodleConfig: config } : {};
+    const makeArea = (data) => ({
       get(keys, cb) {
         const list = keys == null ? Object.keys(data) : Array.isArray(keys) ? keys : [keys];
         const out = {};
@@ -96,14 +99,15 @@ export async function stubExtension(page, { config, storage = {} } = {}) {
     });
     const listeners = [];
     window.chrome = {
-      storage: { sync: makeArea(), local: makeArea() },
+      storage: { sync: makeArea(sync), local: makeArea(local) },
       runtime: {
         getURL: (p) => 'https://ext.invalid/' + p,
         sendMessage: async () => ({}),
         onMessage: { addListener: (fn) => listeners.push(fn) },
       },
     };
-    window.__extStorage = data;
+    window.__extStorage = local;
+    window.__extSyncStorage = sync;
     window.__extMessageListeners = listeners;
   }, { config, storage });
 }
