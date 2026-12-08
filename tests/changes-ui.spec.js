@@ -164,6 +164,33 @@ for (const target of targets) {
       await page.locator('li[data-mup="changes-tab"] a').click();
       await expect(page.locator('dialog[data-mup="changes-panel"]')).toContainText('Sesión caducada, recarga Moodle');
     });
+
+    // Sesión caducada de verdad: get_state aún responde, pero view.php redirige al login (y de ahí al SSO).
+    for (const [label, mode] of [['el HEAD acaba en el login', 'login'], ['la redirección al SSO falla (TypeError)', 'cors']]) {
+      test(`sesión caducada real (${label}): mensaje en el panel y la instantánea no cambia`, async ({ page }) => {
+        await routeMoodle(page);
+        await target.stub(page, ON);
+        await fakeHead(page);
+        await page.addInitScript((mode) => {
+          const prev = window.fetch;
+          window.fetch = async (input, init) => {
+            if (init?.method !== 'HEAD') return prev(input, init);
+            if (mode === 'cors') throw new TypeError('Failed to fetch');
+            const res = new Response('<html>login</html>', { headers: { 'content-type': 'text/html' } });
+            Object.defineProperty(res, 'url', { value: 'https://moodle.unizar.es/add/login/index.php' });
+            return res;
+          };
+        }, mode);
+        await page.goto(COURSE);
+        const before = await page.evaluate((key) => (window.__extStorage ? JSON.stringify(window.__extStorage[key]) : window.__gmStore[key]), KEY);
+        await loadContentScript(page, target.file);
+        await page.locator('li[data-mup="changes-tab"] a').click();
+        await expect(page.locator('dialog[data-mup="changes-panel"]')).toContainText('Sesión caducada, recarga Moodle');
+        await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveCount(0);
+        const after = await page.evaluate((key) => (window.__extStorage ? JSON.stringify(window.__extStorage[key]) : window.__gmStore[key]), KEY);
+        expect(after).toBe(before);
+      });
+    }
   });
 }
 

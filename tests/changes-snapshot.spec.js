@@ -25,7 +25,7 @@ const { text: bundle } = (await esbuild.build({
 })).outputFiles[0];
 
 // `world` (lado Node) controla lo que devuelve get_state; las revisiones se controlan en la pagina
-// (window.__revs: cmid -> numero | null | 'err'; por defecto 1). Playwright no enruta el destino de
+// (window.__revs: cmid -> numero | null | 'err' (HTTP 500); por defecto 1). Playwright no enruta el destino de
 // redirecciones, asi que el HEAD de recursos se simula con un wrapper de fetch (como en moodle-api.spec).
 async function open(page, world) {
   await routeMoodle(page, {
@@ -54,7 +54,7 @@ async function open(page, world) {
       await new Promise((r) => setTimeout(r, 5));
       c.active--;
       const rev = window.__revs[m[1]] ?? 1;
-      if (rev === 'err') throw new TypeError('network');
+      if (rev === 'err') return new Response(null, { status: 500 });
       const res = new Response(null, { status: 200 });
       Object.defineProperty(res, 'url', { value: rev === null ? 'https://moodle.unizar.es/add/x.html' : `https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/${rev}/f${m[1]}.pdf` });
       return res;
@@ -154,18 +154,31 @@ test.describe('instantaneas y diff', () => {
     expect(await stored(page)).toBe(before);
   });
 
-  test('error de sesion al resolver una revision tambien deja el storage intacto', async ({ page }) => {
-    await open(page, {});
-    await check(page, T0);
-    const before = await stored(page);
-    await page.evaluate(() => {
-      const f = window.fetch;
-      window.fetch = (u, i) => (i?.method === 'HEAD' ? Promise.reject(new Snap.MoodleSessionError('x')) : f(u, i));
+  // Sesión caducada de verdad: view.php redirige a /add/login/index.php, y de ahí al SSO de otro host
+  // (CORS corta esa redirección y fetch lanza TypeError).
+  for (const [label, mode] of [['el HEAD acaba en el login', 'login'], ['la redireccion al SSO falla (TypeError)', 'cors']]) {
+    test(`error de sesion al resolver una revision (${label}) deja el storage intacto`, async ({ page }) => {
+      await open(page, {});
+      await check(page, T0);
+      const before = await stored(page);
+      await page.evaluate((mode) => {
+        const f = window.fetch;
+        const login = () => {
+          const r = new Response('<html>login</html>', { headers: { 'content-type': 'text/html' } });
+          Object.defineProperty(r, 'url', { value: 'https://moodle.unizar.es/add/login/index.php' });
+          return r;
+        };
+        window.fetch = async (u, i) => {
+          if (i?.method !== 'HEAD') return f(u, i);
+          if (mode === 'cors') throw new TypeError('Failed to fetch');
+          return login();
+        };
+      }, mode);
+      const name = await page.evaluate(() => Snap.checkCourse(900006, 1_000_000_000_000 + 11 * 60000).then(() => 'ok', (e) => e.name));
+      expect(name).toBe('MoodleSessionError');
+      expect(await stored(page)).toBe(before);
     });
-    const name = await page.evaluate(() => Snap.checkCourse(900006, 1_000_000_000_000 + 11 * 60000).then(() => 'ok', (e) => e.name));
-    expect(name).toBe('MoodleSessionError');
-    expect(await stored(page)).toBe(before);
-  });
+  }
 
   test('revision no resoluble (null o error) conserva la anterior y no cuenta como actualizada', async ({ page }) => {
     await open(page, {});
@@ -208,7 +221,7 @@ test.describe('instantaneas y diff', () => {
     await open(page, {});
     await page.evaluate(() => {
       const f = window.fetch;
-      window.fetch = (u, i) => (i?.method === 'HEAD' ? new Promise((_, rej) => setTimeout(() => rej(new Snap.MoodleSessionError('x')), 20)).finally(() => window.__calls.head++) : f(u, i));
+      window.fetch = (u, i) => (i?.method === 'HEAD' ? new Promise((_, rej) => setTimeout(() => rej(new TypeError('Failed to fetch')), 20)).finally(() => window.__calls.head++) : f(u, i));
     });
     const name = await page.evaluate(() => Snap.checkCourse(900006, 1_000_000_000_000).then(() => 'ok', (e) => e.name));
     expect(name).toBe('MoodleSessionError');

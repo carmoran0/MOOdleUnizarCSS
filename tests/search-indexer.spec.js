@@ -26,8 +26,10 @@ const { text: bundle } = (await esbuild.build({
 })).outputFiles[0];
 
 // `world.ids`: cmids de recurso que devuelve get_state para la primera asignatura (el resto, vacías).
-// En la página: window.__revs (cmid -> revisión, por defecto 1), __sizes, __corrupt, __sessionDown (cmid)
-// y contadores de HEAD/GET. Playwright no enruta el destino de redirecciones: el HEAD se simula con un
+// En la página: window.__revs (cmid -> revisión, por defecto 1), __sizes, __corrupt, __sessionDown
+// (cmid -> 'login': el HEAD acaba en la página de login; 'cors': la redirección al SSO de otro host
+// hace fallar fetch con TypeError), __getLogin (cmid -> 'login' | 'html': el GET del PDF acaba en el
+// login o devuelve HTML) y contadores de HEAD/GET. Playwright no enruta el destino de redirecciones: el HEAD se simula con un
 // wrapper de fetch y el GET del pluginfile se sirve con el PDF de prueba.
 async function open(page, world) {
   let firstCourse;
@@ -44,7 +46,13 @@ async function open(page, world) {
   await page.goto(MY);
   await page.addScriptTag({ content: bundle });
   await page.evaluate((path) => {
-    Object.assign(window, { __revs: {}, __sizes: {}, __corrupt: [], __sessionDown: [], __calls: { head: 0, get: 0, getUrls: [] } });
+    Object.assign(window, { __revs: {}, __sizes: {}, __corrupt: [], __sessionDown: {}, __getLogin: {}, __calls: { head: 0, get: 0, getUrls: [] } });
+    const LOGIN = 'https://moodle.unizar.es/add/login/index.php';
+    const html = (url) => {
+      const res = new Response('<html>login</html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+      if (url) Object.defineProperty(res, 'url', { value: url });
+      return res;
+    };
     const realFetch = window.fetch;
     window.fetch = async (input, init) => {
       const url = String(input);
@@ -52,7 +60,8 @@ async function open(page, world) {
       if (m) {
         const id = Number(m[1]);
         window.__calls.head++;
-        if (window.__sessionDown.includes(id)) throw new Idx.MoodleSessionError('login');
+        if (window.__sessionDown[id] === 'cors') throw new TypeError('Failed to fetch');
+        if (window.__sessionDown[id] === 'login') return html(LOGIN);
         const headers = { 'content-type': 'application/pdf' };
         if (window.__sizes[id]) headers['content-length'] = String(window.__sizes[id]);
         const res = new Response(null, { status: 200, headers });
@@ -63,6 +72,8 @@ async function open(page, world) {
         window.__calls.get++;
         window.__calls.getUrls.push(url);
         const id = Number(url.match(/\/f(\d+)\.pdf/)[1]);
+        if (window.__getLogin[id] === 'login') return html(LOGIN);
+        if (window.__getLogin[id] === 'html') return html();
         return window.__corrupt.includes(id) ? new Response('esto no es un pdf') : realFetch('/add/' + path);
       }
       return realFetch(input, init);
@@ -129,16 +140,36 @@ test.describe('indexador incremental', () => {
     expect((await files(page))[0].revision).toBe(8);
   });
 
-  test('sesión caducada a mitad: se para, lo indexado sigue buscable y no se borra nada', async ({ page }) => {
-    const world = { ids: [R1] };
-    await open(page, world);
-    await run(page);
-    world.ids = [R2]; // R1 "desaparece", pero la ejecución no debe borrarlo
-    await page.evaluate((id) => { window.__sessionDown.push(id); }, R2);
-    expect(await run(page)).toEqual({ ...REPORT, sessionExpired: true });
-    expect(await search(page, 'laplace')).toHaveLength(1);
-    expect((await files(page)).map((f) => f.cmid)).toEqual([R1]);
-  });
+  // Sesión caducada de verdad: view.php redirige a /add/login/index.php (y de ahí al SSO de otro host).
+  for (const [label, mode] of [['el HEAD acaba en la página de login', 'login'], ['la redirección al SSO falla por CORS (TypeError)', 'cors']]) {
+    test(`sesión caducada a mitad (${label}): se para, lo indexado sigue buscable, no se borra nada ni se guarda lastRun`, async ({ page }) => {
+      const world = { ids: [R1] };
+      await open(page, world);
+      await run(page);
+      const lastRun = await page.evaluate(() => window.__stubStorage['mup:search:lastRun']);
+      expect(lastRun).toBeTruthy();
+      world.ids = [R2]; // R1 "desaparece", pero la ejecución no debe borrarlo
+      await page.evaluate(([id, mode]) => { window.__sessionDown[id] = mode; }, [R2, mode]);
+      await page.evaluate(() => { window.__stubStorage['mup:search:lastRun'] = JSON.stringify(1); });
+      expect(await run(page)).toEqual({ ...REPORT, sessionExpired: true });
+      expect(await search(page, 'laplace')).toHaveLength(1);
+      expect((await files(page)).map((f) => f.cmid)).toEqual([R1]);
+      expect(await page.evaluate(() => window.__stubStorage['mup:search:lastRun'])).toBe(JSON.stringify(1));
+    });
+  }
+
+  for (const [label, mode] of [['redirige al login', 'login'], ['devuelve HTML en vez del PDF', 'html']]) {
+    test(`sesión caducada al descargar el PDF (${label}): sessionExpired, sin registro de error ni lastRun`, async ({ page }) => {
+      const world = { ids: [R1] };
+      await open(page, world);
+      await run(page);
+      world.ids = [R2];
+      await page.evaluate(([id, mode]) => { window.__getLogin[id] = mode; window.__stubStorage['mup:search:lastRun'] = JSON.stringify(1); }, [R2, mode]);
+      expect(await run(page)).toEqual({ ...REPORT, sessionExpired: true });
+      expect((await files(page)).map((f) => f.cmid)).toEqual([R1]); // ni R2 como 'error' ni R1 borrado
+      expect(await page.evaluate(() => window.__stubStorage['mup:search:lastRun'])).toBe(JSON.stringify(1));
+    });
+  }
 
   test('un recurso desaparecido se borra del índice', async ({ page }) => {
     const world = { ids: [R1, R2] };

@@ -32,7 +32,8 @@ const targets = [
 ];
 
 // Playwright no enruta el destino de redirecciones: el HEAD se simula con un wrapper de fetch
-// y el GET del pluginfile se sirve con el PDF de prueba. window.__fileName fija el nombre del archivo.
+// y el GET del pluginfile se sirve con el PDF de prueba. window.__fileName fija el nombre del archivo;
+// window.__headMode = 'cors' simula la sesión caducada (redirección al SSO cortada: TypeError).
 async function fakeFiles(page) {
   await page.addInitScript((path) => {
     window.__fileName = 'laplace.pdf';
@@ -43,6 +44,7 @@ async function fakeFiles(page) {
       const m = init?.method === 'HEAD' && url.match(/mod\/resource\/view\.php\?id=(\d+)&redirect=1/);
       if (m) {
         window.__heads++;
+        if (window.__headMode === 'cors') throw new TypeError('Failed to fetch');
         const res = new Response(null, { status: 200, headers: { 'content-type': 'application/pdf' } });
         Object.defineProperty(res, 'url', { value: `https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/1/${encodeURIComponent(window.__fileName)}` });
         return res;
@@ -191,6 +193,14 @@ for (const target of targets) {
       expect(await page.evaluate(() => typeof globalThis.pdfjsLib)).toBe('undefined');
       await index(page);
       expect(await page.evaluate(() => typeof globalThis.pdfjsLib)).toBe('object');
+    });
+
+    test('sesión caducada al indexar: «Sesión caducada, recarga Moodle» en el pie', async ({ page }) => {
+      await open(page, target);
+      await page.evaluate(() => { window.__headMode = 'cors'; });
+      await page.locator(`${BOX} input`).focus();
+      await page.getByRole('button', { name: 'Indexar mis asignaturas' }).click();
+      await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('Sesión caducada, recarga Moodle', { timeout: 15000 });
     });
 
     test('en un cuestionario no hay caja', async ({ page }) => {

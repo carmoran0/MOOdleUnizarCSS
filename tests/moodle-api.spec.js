@@ -134,6 +134,34 @@ test.describe('cliente de Moodle', () => {
     expect(await page.evaluate(() => MoodleClient.resolveResourceRevision(5))).toBeNull();
   });
 
+  // Sesión caducada en Unizar: view.php -> /add/login/index.php -> SSO (sir.unizar.es, otro host).
+  const resolveWith = (page, mode) => page.evaluate(async (mode) => {
+    window.fetch = async () => {
+      if (mode === 'cors') throw new TypeError('Failed to fetch');
+      const res = new Response(mode === '500' ? 'boom' : '<html>login</html>', { status: mode === '500' ? 500 : 200, headers: { 'content-type': 'text/html' } });
+      const url = { login: 'https://moodle.unizar.es/add/login/index.php', foreign: 'https://sir.unizar.es/login/x', '500': 'https://moodle.unizar.es/add/mod/resource/view.php?id=5&redirect=1' }[mode];
+      Object.defineProperty(res, 'url', { value: url });
+      return res;
+    };
+    return MoodleClient.resolveResourceRevision(5).then((r) => r, (e) => `${e.name}:${e instanceof MoodleClient.MoodleSessionError}`);
+  }, mode);
+
+  test('resolveResourceRevision: acabar en el login de Moodle es sesión caducada', async ({ page }) => {
+    await open(page);
+    expect(await resolveWith(page, 'login')).toBe('MoodleSessionError:true');
+  });
+
+  test('resolveResourceRevision: fetch rechazado (redirección al SSO cortada por CORS) es sesión caducada', async ({ page }) => {
+    await open(page);
+    expect(await resolveWith(page, 'cors')).toBe('MoodleSessionError:true');
+  });
+
+  test('resolveResourceRevision: HTTP 500 o un /login/ de otro origen devuelven null', async ({ page }) => {
+    await open(page);
+    expect(await resolveWith(page, '500')).toBeNull();
+    expect(await resolveWith(page, 'foreign')).toBeNull();
+  });
+
   test('fetchInProgressCourses', async ({ page }) => {
     await open(page);
     const courses = await page.evaluate(() => MoodleClient.fetchInProgressCourses());

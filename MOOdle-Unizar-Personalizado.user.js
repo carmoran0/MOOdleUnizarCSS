@@ -558,9 +558,25 @@
     if (!response.ok) throw new Error(`course/view.php: HTTP ${response.status}`);
     return { items: itemsFromHtml(await response.text()), complete: false };
   }
+  function isLoginUrl(url) {
+    try {
+      const u = new URL(url);
+      return u.origin === location.origin && u.pathname.includes("/login/");
+    } catch {
+      return false;
+    }
+  }
   async function resolveResourceRevision(cmid) {
     const { wwwroot } = getSession();
-    const response = await fetch(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, { method: "HEAD" });
+    let response;
+    try {
+      response = await fetch(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, { method: "HEAD" });
+    } catch (err) {
+      if (err instanceof TypeError) throw new MoodleSessionError(`mod/resource/view.php: ${err.message} (sesión caducada?)`);
+      throw err;
+    }
+    if (isLoginUrl(response.url)) throw new MoodleSessionError("mod/resource/view.php: redirige al login (sesión caducada)");
+    if (!response.ok) return null;
     const match = response.url.match(/mod_resource\/content\/(\d+)\/(.+)$/);
     if (!match) return null;
     const length = response.headers.get("content-length");
@@ -35738,7 +35754,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       let pages;
       try {
         const response = await fetch(resolved.url);
+        if (isLoginUrl(response.url)) throw new MoodleSessionError("pluginfile: redirige al login (sesión caducada)");
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (/^text\/html\b/i.test(response.headers.get("content-type") || "")) {
+          throw new MoodleSessionError("pluginfile: HTML en vez del archivo (sesión caducada?)");
+        }
         pages = await extractPdfPages(await response.arrayBuffer());
       } catch (e) {
         if (e instanceof MoodleSessionError) throw e;

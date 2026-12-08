@@ -77,9 +77,29 @@ export async function fetchCourseItems(courseId) {
   return { items: itemsFromHtml(await response.text()), complete: false };
 }
 
+/** `true` si `url` es una página de login de este mismo Moodle (adonde redirige una sesión caducada). */
+export function isLoginUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.origin === location.origin && u.pathname.includes('/login/');
+  } catch {
+    return false;
+  }
+}
+
 export async function resolveResourceRevision(cmid) {
   const { wwwroot } = getSession();
-  const response = await fetch(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, { method: 'HEAD' });
+  let response;
+  try {
+    response = await fetch(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, { method: 'HEAD' });
+  } catch (err) {
+    // Sesión caducada en Unizar: view.php -> login/index.php -> SSO en otro host, y CORS corta esa
+    // redirección con un TypeError. (Sin red también acaba aquí: se trata igual, sin borrar nada.)
+    if (err instanceof TypeError) throw new MoodleSessionError(`mod/resource/view.php: ${err.message} (sesión caducada?)`);
+    throw err;
+  }
+  if (isLoginUrl(response.url)) throw new MoodleSessionError('mod/resource/view.php: redirige al login (sesión caducada)');
+  if (!response.ok) return null;
   const match = response.url.match(/mod_resource\/content\/(\d+)\/(.+)$/);
   if (!match) return null;
   const length = response.headers.get('content-length');

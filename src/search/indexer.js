@@ -1,6 +1,6 @@
 // Indexado incremental de los PDF de las asignaturas en curso (texto -> store local).
 import { storage } from '#platform';
-import { fetchInProgressCourses, fetchCourseItems, resolveResourceRevision, MoodleSessionError } from '../moodle/api.js';
+import { fetchInProgressCourses, fetchCourseItems, resolveResourceRevision, isLoginUrl, MoodleSessionError } from '../moodle/api.js';
 import { extractPdfPages } from './pdftext.js';
 import { openStore } from './store.js';
 
@@ -86,7 +86,12 @@ export async function runIndex({ onProgress, signal } = {}) {
         let pages;
         try {
             const response = await fetch(resolved.url);
+            // Sesión caducada: pluginfile redirige al login, o sirve su HTML en vez del archivo
+            if (isLoginUrl(response.url)) throw new MoodleSessionError('pluginfile: redirige al login (sesión caducada)');
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (/^text\/html\b/i.test(response.headers.get('content-type') || '')) {
+                throw new MoodleSessionError('pluginfile: HTML en vez del archivo (sesión caducada?)');
+            }
             pages = await extractPdfPages(await response.arrayBuffer());
         } catch (e) {
             if (e instanceof MoodleSessionError) throw e;
