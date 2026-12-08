@@ -100,6 +100,7 @@ export async function runIndex({ onProgress, signal } = {}) {
             pages = await extractPdfPages(await response.arrayBuffer());
         } catch (e) {
             if (e instanceof MoodleSessionError) throw e;
+            console.warn(`MOOdle Personalizado: buscador: no se pudo leer «${fileName}»:`, e);
             // Con un registro previo se conserva (su texto sigue buscable y, al diferir la revisión, se reintenta).
             if (!existing) await store.putFile({ ...file, status: 'error' }, []);
             report.errors++;
@@ -121,7 +122,10 @@ export async function runIndex({ onProgress, signal } = {}) {
             try {
                 await process(task);
             } catch (e) {
-                if (!stopOn(e)) report.errors++;
+                if (!stopOn(e)) {
+                    report.errors++;
+                    console.warn(`MOOdle Personalizado: buscador: falló «${task.item.name}»:`, e);
+                }
             }
             onProgress?.({ done: ++done, total, current: task.item.name });
         }
