@@ -31,26 +31,13 @@ jobs:
           VERSION=$(jq -r .version fextension/manifest.json)
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
-      - name: Sync themes from options.js
-        run: |
-          # Ejecuta el script de sincronización que copia PREDEFINED_THEMES de options.js a background.js y al userscript
-          node sync-themes.js
-
-          # Si background.js o el userscript cambiaron, commitea y haz push para que la release incluya los temas sincronizados
-          if ! git diff --quiet -- fextension/background.js MOOdle-Unizar-Personalizado.user.js; then
-            git config user.name "github-actions"
-            git config user.email "actions@github.com"
-            git add fextension/background.js MOOdle-Unizar-Personalizado.user.js
-            git commit -m "chore: sync generated theme and shared blocks"
-            git push
-          else
-            echo "No changes after theme sync"
-          fi
+      - name: Build extension (src/ -> dist/extension)
+        run: npm ci && npm run build
 
       - name: Sign extension on AMO (unlisted)
         run: |
           web-ext sign \
-            --source-dir fextension \
+            --source-dir dist/extension \
             --artifacts-dir signed \
             --api-key ${{ secrets.AMO_JWT_ISSUER }} \
             --api-secret ${{ secrets.AMO_JWT_SECRET }} \

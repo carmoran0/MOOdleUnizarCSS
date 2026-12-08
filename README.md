@@ -26,7 +26,6 @@
   - [Configuración Userscript](#configuración-userscript)
 - [Estructura del Proyecto](#️-estructura-del-proyecto)
 - [Desarrollo](#-desarrollo)
-  - [Añadir o Modificar Temas](#añadir-o-modificar-temas)
   - [Flujo de Trabajo](#flujo-de-trabajo)
 - [Contribuir](#-contribuir)
 - [Solución de Problemas](#-solución-de-problemas)
@@ -108,16 +107,21 @@
 ##  Estructura del Proyecto
 
 ```
-├── fextension/                           # Extensión Firefox/Chrome
+├── src/                                  # Código fuente (único para extensión y userscript)
+│   ├── themes.js                         # PREDEFINED_THEMES
+│   ├── defaults.js                       # Configuración por defecto
+│   ├── platform/                         # extension.js (chrome.*) / userscript.js (GM_*)
+│   ├── core/                             # Estilos, imágenes, ocultar enlaces, observer, oneko
+│   └── entries/                          # content, background, options, userscript
+├── fextension/                           # Estáticos de la extensión
 │   ├── manifest.json                     # Manifest V3
-│   ├── content.js                        # Script principal
-│   ├── background.js                     # Service worker (auto-tema)
-│   ├── options.html/css/js               # Panel de configuración
+│   ├── options.html/css                  # Panel de configuración
 │   ├── acorn-tokens.css                  # Design system Acorn
 │   ├── oneko.js                          # Gato animado
 │   └── assets/                           # Recursos de temas (imágenes)
-├── MOOdle-Unizar-Personalizado.user.js   # Userscript Tampermonkey
-├── sync-themes.js                        # Script de sincronización
+├── build.mjs                             # Build con esbuild → dist/extension/ + userscript
+├── MOOdle-Unizar-Personalizado.user.js   # Userscript Tampermonkey (generado)
+├── tests/                                # Tests Playwright
 ├── assets/                               # Recursos generales
 ├── updates.json                          # Control de versiones
 └── README.md                             # Este archivo
@@ -127,28 +131,18 @@
 
 ##  Desarrollo
 
-### Añadir o Modificar Temas
-
-Los temas se definen en `fextension/options.js` dentro del objeto `PREDEFINED_THEMES`.
-
-
-> [!IMPORTANT]   
-> Debido a la arquitectura de extensiones y userscripts:
->- `options.js` es la **fuente única de verdad**
->- `background.js` necesita una copia para el auto-tema
->- El userscript necesita una copia con URLs de GitHub
->- **NO edites manualmente** `background.js` ni el userscript
-
 ### Flujo de Trabajo
 
-1. **Edita SOLO `fextension/options.js`**
+Todo el código está en `src/` y se empaqueta con esbuild tanto para la extensión como para el userscript:
+
+1. **Edita `src/`** (los temas están en `src/themes.js`; las imágenes van en `fextension/assets/`)
    ```javascript
-   const PREDEFINED_THEMES = {
+   export const PREDEFINED_THEMES = {
        'mi-tema': {
            name: 'Mi Tema',
            images: {
-               background: chrome.runtime.getURL("assets/mi-tema/fondo.png"),
-               navbarBg: chrome.runtime.getURL("assets/mi-tema/navbar.png"),
+               background: asset('mi-tema/fondo.png'),
+               navbarBg: asset('mi-tema/navbar.png'),
                // ... más imágenes
            },
            fontFamily: 'Arial',
@@ -157,20 +151,23 @@ Los temas se definen en `fextension/options.js` dentro del objeto `PREDEFINED_TH
        }
    };
    ```
+   `asset('ruta')` se resuelve a `fextension/assets/ruta` en la extensión y a jsDelivr en el userscript.
 
-2. **Ejecuta el script de sincronización**
+2. **Ejecuta el build**
    ```bash
-   node sync-themes.js
+   npm ci          # la primera vez
+   npm run build
    ```
-   Este script sincroniza automáticamente:
-   - `options.js` → `background.js` (copia exacta)
-   - `options.js` → `userscript` (URLs transformadas a GitHub)
-   - `content.js` (bloque SHARED) → `userscript`
+   Genera `dist/extension/` (la extensión que se carga en el navegador y se firma) y `MOOdle-Unizar-Personalizado.user.js`.
 
-3. **Prueba la extensión**
-   - Recarga la extensión en el navegador
-   - Verifica el nuevo tema en opciones
-   - Prueba el auto-tema
+3. **Commitea también el userscript generado** (`MOOdle-Unizar-Personalizado.user.js`): Tampermonkey lo descarga del repo y el CI falla si no está al día. No lo edites a mano.
+
+4. **Prueba**
+   ```bash
+   npx playwright install chromium   # la primera vez
+   npm test
+   ```
+   y carga `dist/extension/` en el navegador (Firefox: `about:debugging` → Cargar complemento temporal → `dist/extension/manifest.json`).
 
 ### Publicar una versión
 
@@ -223,8 +220,8 @@ Sube `version` en `fextension/manifest.json` antes de ejecutar el workflow de re
 | Problema | Solución |
 |----------|----------|
 | El tema no se aplica | Recarga la extensión en `chrome://extensions` |
-| Auto-tema no funciona | Ejecuta `node sync-themes.js` y recarga |
-| Nuevo tema no aparece | Ejecuta `node sync-themes.js` y recarga la extensión |
+| Auto-tema no funciona | Ejecuta `npm run build` y recarga `dist/extension/` |
+| Nuevo tema no aparece | Ejecuta `npm run build` y recarga la extensión |
 
 ### Userscript
 
@@ -233,7 +230,7 @@ Sube `version` en `fextension/manifest.json` antes de ejecutar el workflow de re
 | No se activa | Verifica que Tampermonkey esté habilitado |
 | Cambios no se aplican | Recarga con Ctrl+F5 |
 | Oneko no aparece | Actívalo desde el menú de Tampermonkey |
-| Temas desactualizados | Ejecuta `node sync-themes.js` |
+| Temas desactualizados | Ejecuta `npm run build` y commitea el userscript |
 
 ---
 

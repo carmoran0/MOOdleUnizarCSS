@@ -1,0 +1,82 @@
+// Userscript (Tampermonkey): mismo núcleo que la extensión, configuración por menú
+import { DEFAULT_CONFIG } from '../defaults.js';
+import { PREDEFINED_THEMES, withTheme } from '../themes.js';
+import { loadConfig, saveConfig, getRandomTheme } from '#platform';
+import { start } from '../core/index.js';
+
+// Configuración actual
+let currentConfig = { ...DEFAULT_CONFIG };
+// Config guardada sin aleatorizar: es la que persisten los comandos del menú
+let savedUserConfig = null;
+
+// Menú de configuración de Tampermonkey
+function setupConfigMenu() {
+    GM_registerMenuCommand('⚙️ Seleccionar Tema', async () => {
+        const themeName = prompt(
+            'Temas disponibles:\n' +
+            Object.entries(PREDEFINED_THEMES).map(([key, theme]) => `- ${key}: ${theme.name}`).join('\n') +
+            '\n\nEscribe el nombre del tema:',
+            currentConfig.selectedTheme
+        );
+
+        if (themeName && PREDEFINED_THEMES[themeName]) {
+            currentConfig = withTheme(currentConfig, themeName, PREDEFINED_THEMES[themeName]);
+            await saveConfig(currentConfig);
+            location.reload();
+        }
+    });
+
+    GM_registerMenuCommand('🎲 Activar/Desactivar Tema Aleatorio', async () => {
+        const saved = savedUserConfig || currentConfig;
+        saved.enableAutoTheme = !saved.enableAutoTheme;
+        currentConfig.enableAutoTheme = saved.enableAutoTheme;
+        await saveConfig(saved);
+        alert(`Tema aleatorio ${saved.enableAutoTheme ? 'activado' : 'desactivado'}. Recarga la página para aplicar cambios.`);
+    });
+
+    GM_registerMenuCommand('🔄 Restaurar Configuración', async () => {
+        if (confirm('¿Estás seguro de que quieres restaurar la configuración por defecto?')) {
+            currentConfig = { ...DEFAULT_CONFIG };
+            await saveConfig(currentConfig);
+            location.reload();
+        }
+    });
+
+    GM_registerMenuCommand('🐱 Activar/Desactivar Oneko', async () => {
+        const saved = savedUserConfig || currentConfig;
+        saved.features.enableOneko = !saved.features.enableOneko;
+        currentConfig.features.enableOneko = saved.features.enableOneko;
+        await saveConfig(saved);
+        alert(`Oneko ${saved.features.enableOneko ? 'activado' : 'desactivado'}. Recarga la página para aplicar cambios.`);
+    });
+}
+
+async function init() {
+    console.log('Inicializando MOOdle Unizar Personalizado...');
+
+    try {
+        let savedConfig = await loadConfig();
+        savedUserConfig = { ...DEFAULT_CONFIG, ...savedConfig };
+        savedUserConfig.features = { ...savedUserConfig.features };
+
+        // Si auto-tema está activado, seleccionar tema aleatorio (solo en memoria)
+        if (savedConfig.enableAutoTheme) {
+            const { key, theme } = await getRandomTheme();
+            console.log('Auto-tema activado. Aplicando tema:', key);
+            savedConfig = withTheme(savedConfig, key, theme);
+        }
+
+        currentConfig = { ...DEFAULT_CONFIG, ...savedConfig };
+        console.log('Configuración cargada:', currentConfig);
+    } catch (error) {
+        console.error('Error al cargar configuración:', error);
+        currentConfig = DEFAULT_CONFIG;
+    }
+
+    setupConfigMenu();
+    start(() => currentConfig);
+
+    console.log('MOOdle Unizar Personalizado inicializado correctamente');
+}
+
+init();

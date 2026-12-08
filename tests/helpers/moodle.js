@@ -70,7 +70,7 @@ export async function routeMoodle(page, { pages = {}, ajax = {}, files = {} } = 
   });
 }
 
-/** chrome falso (storage.sync/local en memoria, runtime.*) para fextension/content.js. */
+/** chrome falso (storage.sync/local en memoria, runtime.*) para dist/extension/content.js. */
 export async function stubExtension(page, { config, storage = {} } = {}) {
   await page.addInitScript(({ config, storage }) => {
     const data = { ...storage };
@@ -85,6 +85,11 @@ export async function stubExtension(page, { config, storage = {} } = {}) {
       },
       set(items, cb) {
         Object.assign(data, items);
+        if (cb) { cb(); return undefined; }
+        return Promise.resolve();
+      },
+      remove(keys, cb) {
+        for (const k of Array.isArray(keys) ? keys : [keys]) delete data[k];
         if (cb) { cb(); return undefined; }
         return Promise.resolve();
       },
@@ -111,6 +116,7 @@ export async function stubUserscript(page, { values = {} } = {}) {
     window.__gmMenu = [];
     window.GM_getValue = (key, def) => (key in store ? store[key] : def);
     window.GM_setValue = (key, value) => { store[key] = value; };
+    window.GM_deleteValue = (key) => { delete store[key]; };
     window.GM_registerMenuCommand = (name, fn) => { window.__gmMenu.push({ name, fn }); };
   }, values);
 }

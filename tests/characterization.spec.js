@@ -3,9 +3,10 @@ import { routeMoodle, stubExtension, stubUserscript, loadContentScript } from '.
 
 const COURSE = 'https://moodle.unizar.es/add/course/view.php?id=900006';
 
-// Caracteriza el comportamiento actual con el tema `default` (config por defecto).
+// Caracteriza el comportamiento con el tema `default` (config por defecto),
+// sobre los bundles que genera build.mjs (tests/global-setup.js lo ejecuta antes).
 const targets = [
-  { name: 'extension', file: 'fextension/content.js', stub: (page) => stubExtension(page) },
+  { name: 'extension', file: 'dist/extension/content.js', stub: (page) => stubExtension(page) },
   { name: 'userscript', file: 'MOOdle-Unizar-Personalizado.user.js', stub: (page) => stubUserscript(page) },
 ];
 
