@@ -29,16 +29,22 @@ export const countChanges = (c) => c.added.length + c.removed.length + c.renamed
 
 async function mapLimit(list, limit, fn) {
   let next = 0;
-  const worker = async () => { while (next < list.length) await fn(list[next++]); };
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next < list.length) {
+      try { await fn(list[next++]); } catch (err) { failed = true; throw err; }
+    }
+  };
   await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
 }
 
-async function takeSnapshot(courseId, baseline, now) {
+// `prior`: ultima instantanea conocida (current ?? baseline); de ella salen revisiones y huecos de listas parciales.
+async function takeSnapshot(courseId, prior, now) {
   const { items, complete } = await fetchCourseItems(courseId);
   const snap = { takenAt: now, items: {} };
   for (const it of items) {
     const { cmid, ...rest } = it;
-    const prev = baseline?.items[cmid]?.revision;
+    const prev = prior?.items[cmid]?.revision;
     snap.items[cmid] = prev != null ? { ...rest, revision: prev } : rest;
   }
   const resources = items.filter((i) => i.modname === 'resource');
@@ -51,8 +57,8 @@ async function takeSnapshot(courseId, baseline, now) {
     }
   });
   // Lista parcial: lo no visto conserva la línea base (ni eliminado ni "añadido" más tarde).
-  if (!complete && baseline) {
-    for (const [cmid, old] of Object.entries(baseline.items)) snap.items[cmid] ??= old;
+  if (!complete && prior) {
+    for (const [cmid, old] of Object.entries(prior.items)) snap.items[cmid] ??= old;
   }
   return { snap, complete };
 }
@@ -63,7 +69,7 @@ export async function checkCourse(courseId, now = Date.now()) {
     return { changes: stored.lastResult, firstVisit: !stored.baseline };
   }
   const baseline = stored?.baseline ?? null;
-  const { snap, complete } = await takeSnapshot(courseId, baseline, now);
+  const { snap, complete } = await takeSnapshot(courseId, stored?.current ?? baseline, now);
 
   if (!baseline) {
     if (!complete) {

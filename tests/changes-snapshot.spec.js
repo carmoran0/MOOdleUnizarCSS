@@ -178,6 +178,44 @@ test.describe('instantaneas y diff', () => {
     expect(s.current.items[R2].revision).toBe(1);
   });
 
+  test('update detectado se conserva si la revision falla despues; tras markSeen no se re-reporta', async ({ page }) => {
+    await open(page, {});
+    await check(page, T0);
+    await page.evaluate((id) => { window.__revs[id] = 5; }, R1);
+    const c2 = await check(page, T0 + 11 * MIN);
+    expect(c2.changes.updated.map((x) => x.item.cmid)).toEqual([R1]);
+    await page.evaluate((id) => { window.__revs[id] = 'err'; }, R1);
+    const c3 = await check(page, T0 + 22 * MIN);
+    expect(c3.changes.updated.map((x) => [x.item.cmid, x.oldRevision, x.item.revision])).toEqual([[R1, 1, 5]]);
+    await page.evaluate(() => Snap.markSeen(900006));
+    await page.evaluate((id) => { window.__revs[id] = 5; }, R1);
+    const c4 = await check(page, T0 + 33 * MIN);
+    expect(await page.evaluate((c) => Snap.countChanges(c), c4.changes)).toBe(0);
+  });
+
+  test('item anadido sigue reportado si un chequeo parcial no lo ve', async ({ page }) => {
+    const world = {};
+    await open(page, world);
+    await check(page, T0);
+    world.extra = [NEW_CM];
+    await check(page, T0 + 11 * MIN);
+    world.fail = true;
+    const c3 = await check(page, T0 + 22 * MIN);
+    expect(c3.changes.added.map((i) => i.cmid)).toEqual([99990001]);
+  });
+
+  test('un error de sesion detiene nuevas busquedas de revision', async ({ page }) => {
+    await open(page, {});
+    await page.evaluate(() => {
+      const f = window.fetch;
+      window.fetch = (u, i) => (i?.method === 'HEAD' ? new Promise((_, rej) => setTimeout(() => rej(new Snap.MoodleSessionError('x')), 20)).finally(() => window.__calls.head++) : f(u, i));
+    });
+    const name = await page.evaluate(() => Snap.checkCourse(900006, 1_000_000_000_000).then(() => 'ok', (e) => e.name));
+    expect(name).toBe('MoodleSessionError');
+    await page.waitForTimeout(200);
+    expect((await calls(page)).head).toBeLessThan(resources.length);
+  });
+
   test.describe('lista incompleta (fallback HTML)', () => {
     test('primera visita: no guarda linea base, si lastCheckedAt (throttle)', async ({ page }) => {
       const world = { fail: true };
@@ -208,6 +246,7 @@ test.describe('instantaneas y diff', () => {
       expect(partial.changes.removed).toEqual([]);
       expect(partial.changes.added).toEqual([]);
       const cur = JSON.parse(await stored(page)).current;
+      expect((await calls(page)).head).toBeLessThan(2 * resources.length); // la lista HTML es un subconjunto
       expect(Object.keys(cur.items)).toHaveLength(state.cm.length);
       await page.evaluate(() => Snap.markSeen(900006));
       world.fail = false;
