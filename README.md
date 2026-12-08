@@ -171,7 +171,7 @@ Todo el código está en `src/` y se empaqueta con esbuild tanto para la extensi
 
 ### Publicar una versión
 
-Sube `version` en `fextension/manifest.json` antes de ejecutar el workflow de release.
+Sube `version` en `fextension/manifest.json` antes de ejecutar el workflow de release. El `@version` del userscript se genera como `2027.<version del manifest>` (el prefijo hace que supere a la versión `2026-12-08` ya publicada; no debe bajar nunca).
 
 ### Estructura de un Tema
 

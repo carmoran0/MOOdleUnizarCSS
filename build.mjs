@@ -10,6 +10,12 @@ const at = (...p) => path.join(ROOT, ...p);
 
 const manifest = JSON.parse(readFileSync(at('fextension', 'manifest.json'), 'utf8'));
 
+// @version del userscript = "2027." + versión del manifest. El prefijo existe porque ya se
+// publicó @version 2026-12-08: Tampermonkey solo actualiza si la versión nueva es mayor,
+// y 2027.x lo es (comparación numérica y de texto). NUNCA debe bajar: no quitar ni
+// reducir el prefijo.
+const USERSCRIPT_VERSION = `2027.${manifest.version}`;
+
 // La plataforma se elige al empaquetar: `import ... from '#platform'`
 const common = (platform) => ({
     absWorkingDir: ROOT,
@@ -25,7 +31,7 @@ const common = (platform) => ({
 const USERSCRIPT_HEADER = `// ==UserScript==
 // @name         MOOdle Unizar Personalizado
 // @namespace    http://tampermonkey.net/
-// @version      ${manifest.version}
+// @version      ${USERSCRIPT_VERSION}
 // @description  Personaliza el aspecto de Moodle Unizar con temas y opciones personalizables
 // @author       Calo
 // @match        https://moodle.unizar.es/*
@@ -62,4 +68,4 @@ const { outputFiles } = await esbuild.build({
 const body = outputFiles[0].text.replace(/\r\n/g, '\n');
 writeFileSync(at('MOOdle-Unizar-Personalizado.user.js'), USERSCRIPT_HEADER + '\n' + body);
 
-console.log(`build ok: dist/extension/ y MOOdle-Unizar-Personalizado.user.js (v${manifest.version})`);
+console.log(`build ok: dist/extension/ y MOOdle-Unizar-Personalizado.user.js (v${USERSCRIPT_VERSION})`);

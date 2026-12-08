@@ -19,7 +19,9 @@ test('el userscript lleva la cabecera con la versión del manifest', () => {
   const us = read(USERSCRIPT);
   const { version } = JSON.parse(read('fextension/manifest.json'));
   expect(us.startsWith('// ==UserScript==\n')).toBe(true);
-  expect(us).toMatch(new RegExp(`^// @version +${version.replace(/\./g, '\.')}$`, 'm'));
+  // Prefijo 2027.: debe superar a la @version 2026-12-08 ya publicada (ver build.mjs)
+  const header = us.match(/^\/\/ @version +(\S+)$/m);
+  expect(header?.[1]).toBe(`2027.${version}`);
   const raw = 'https://raw.githubusercontent.com/carmoran0/MOOdleUnizarCSS/refs/heads/main/MOOdle-Unizar-Personalizado.user.js';
   for (const line of [
     '// @match        https://moodle.unizar.es/*',
