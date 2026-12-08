@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MOOdle Unizar Personalizado
 // @namespace    http://tampermonkey.net/
-// @version      2027.1.9.5
+// @version      2027.2.0.0
 // @description  Personaliza el aspecto de Moodle Unizar con temas y opciones personalizables
 // @author       Calo
 // @match        https://moodle.unizar.es/*
