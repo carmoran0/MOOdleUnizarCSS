@@ -13,7 +13,12 @@ body {
     line-height: var(--line-height-default);
     color: var(--color-text-primary);
     background: var(--color-background-primary);
-    max-width: 350px;
+    /* Chrome ajusta el popup al ancho preferido del contenido (con solo max-width: 350px se quedaba estrecho).
+       max-width: 100% evita la barra horizontal si la vertical quita sitio; en la pestaña de opciones
+       (options_ui open_in_tab) la columna queda centrada. */
+    width: 400px;
+    max-width: 100%;
+    margin: 0 auto;
 }
 
 .container {

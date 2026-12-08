@@ -71,11 +71,14 @@ export async function routeMoodle(page, { pages = {}, ajax = {}, files = {} } = 
 }
 
 /**
- * chrome falso (runtime.* y storage en memoria) para dist/extension/. Como en el navegador, sync y local
- * son áreas separadas: `config` va a sync (moodleConfig) y `storage` a local (datos de las funciones).
+ * chrome falso (runtime.*, tabs.* y storage en memoria) para dist/extension/ y dist/chrome/. Solo define
+ * `chrome`, nunca `browser`: es lo que ve una página o un content script de la extensión en Chrome. Como en
+ * el navegador, sync y local son áreas separadas: `config` va a sync (moodleConfig) y `storage` a local.
+ * `tabs`: pestañas abiertas ({ id, url }) para tabs.query. tabs.sendMessage falla como en Chrome cuando la
+ * pestaña no tiene content script que escuche, salvo que connectTab() la una a una página real.
  */
-export async function stubExtension(page, { config, storage = {} } = {}) {
-  await page.addInitScript(({ config, storage }) => {
+export async function stubExtension(page, { config, storage = {}, tabs = [] } = {}) {
+  await page.addInitScript(({ config, storage, tabs }) => {
     const local = { ...storage };
     const sync = config ? { moodleConfig: config } : {};
     const makeArea = (data) => ({
@@ -98,6 +101,17 @@ export async function stubExtension(page, { config, storage = {} } = {}) {
       },
     });
     const listeners = [];
+    // Como Chrome MV3: sin callback devuelve una promesa; con callback no, y el error va en runtime.lastError
+    const reply = (promise, cb) => {
+      if (!cb) return promise;
+      promise.then(cb, (error) => {
+        window.chrome.runtime.lastError = { message: error.message };
+        try { cb(undefined); } finally { delete window.chrome.runtime.lastError; }
+      });
+      return undefined;
+    };
+    const matches = (pattern, url) => new RegExp('^' + pattern.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(url);
+    const tabMessages = [];
     window.chrome = {
       storage: { sync: makeArea(sync), local: makeArea(local) },
       runtime: {
@@ -105,11 +119,62 @@ export async function stubExtension(page, { config, storage = {} } = {}) {
         sendMessage: async () => ({}),
         onMessage: { addListener: (fn) => listeners.push(fn) },
       },
+      tabs: {
+        query(query = {}, cb) {
+          const patterns = query.url == null ? null : [].concat(query.url);
+          const found = tabs.filter((t) => !patterns || patterns.some((p) => matches(p, t.url)));
+          return reply(Promise.resolve(found.map((t) => ({ ...t }))), cb);
+        },
+        sendMessage(tabId, message, cb) {
+          tabMessages.push({ tabId, message });
+          const delivered = window.__extDeliverToTab
+            ? window.__extDeliverToTab(tabId, message)
+            : Promise.reject(new Error('Could not establish connection. Receiving end does not exist.'));
+          return reply(delivered, cb);
+        },
+      },
     };
     window.__extStorage = local;
     window.__extSyncStorage = sync;
     window.__extMessageListeners = listeners;
-  }, { config, storage });
+    window.__extTabMessages = tabMessages;
+  }, { config, storage, tabs });
+}
+
+/**
+ * Une la pestaña `tabId` de `extPage` (que llama a chrome.tabs.sendMessage) con `tabPage`, donde corre el
+ * content script con stubExtension: el mensaje llega a sus runtime.onMessage y vuelve su sendResponse.
+ * Sin oyente que responda, falla como en Chrome.
+ */
+export async function connectTab(extPage, tabPage, tabId) {
+  await extPage.exposeFunction('__extDeliverToTab', async (id, message) => {
+    if (id !== tabId) throw new Error('Could not establish connection. Receiving end does not exist.');
+    const { ok, response } = await tabPage.evaluate((message) => new Promise((resolve) => {
+      let async = false;
+      for (const listener of window.__extMessageListeners ?? []) {
+        if (listener(message, { id: 'stub' }, (response) => resolve({ ok: true, response })) === true) async = true;
+      }
+      if (!async) resolve({ ok: false });
+    }), message);
+    if (!ok) throw new Error('Could not establish connection. Receiving end does not exist.');
+    return response;
+  });
+}
+
+/**
+ * Sirve `dir` (p. ej. dist/chrome) en https://ext.invalid/, el origen de runtime.getURL en stubExtension:
+ * así options.html y sus assets se cargan como en la extensión. Cualquier otro host -> abortado.
+ */
+export async function routeExtension(page, dir) {
+  const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png' };
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    if (url.protocol === 'data:') return route.continue();
+    if (url.host !== 'ext.invalid') return route.abort();
+    const file = path.join(path.resolve(dir), decodeURIComponent(url.pathname));
+    if (!file.startsWith(path.resolve(dir)) || !existsSync(file)) return route.fulfill({ status: 404, body: '' });
+    return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)], body: readFileSync(file) });
+  });
 }
 
 /**
