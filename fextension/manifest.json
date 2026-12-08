@@ -17,8 +17,7 @@
     "open_in_tab": true
   },
   "permissions": [
-    "storage",
-    "tabs"
+    "storage"
   ],
   "host_permissions": [
     "https://moodle.unizar.es/*"
@@ -30,7 +29,8 @@
       "48": "icon-48.png",
       "128": "icon-128.png"
     },
-    "default_popup": "options.html"
+    "default_popup": "options.html",
+    "show_matches": ["https://moodle.unizar.es/*"]
   },
   "background": {
     "service_worker": "background.js",
