@@ -1,16 +1,3 @@
-// ==UserScript==
-// @name         MOOdle Personalizado
-// @namespace    http://tampermonkey.net/
-// @version      2025-10-01
-// @description  Personaliza el aspecto de Moodle
-// @author       Calo
-// @match        https://moodle.unizar.es/*
-// @icon         https://www.google.com/s2/favicons?sz=64&domain=unizar.es
-// @updateURL    https://raw.githubusercontent.com/carmoran0/MOOdleUnizarCSS/refs/heads/main/fextension/content.js
-// @downloadURL    https://raw.githubusercontent.com/carmoran0/MOOdleUnizarCSS/refs/heads/main/fextension/content.js
-// @grant        none
-// ==/UserScript==
-
 (function() {
     'use strict';
 
@@ -20,14 +7,13 @@
             background: chrome.runtime.getURL("assets/default/peterIRL.png"),
             navbarBg: chrome.runtime.getURL("assets/default/giggity.png"),
             calendarBg: 'https://raw.githubusercontent.com/carmoran0/carmoran0.github.io/refs/heads/main/images/gatos.gif',
-            tarjeta: 'https://github.com/carmoran0/MOOdleUnizarCSS/blob/main/fextension/assets/default/peter.jpg?raw=true',
+            tarjeta: chrome.runtime.getURL("assets/default/peter.jpg"),
             iconoPDF: chrome.runtime.getURL("assets/default/PETERRRRR.png"),
             logo: chrome.runtime.getURL("assets/mooodle.png"),
             userProfile: 'https://www.thispersondoesnotexist.com/',
             screamer1:'https://raw.githubusercontent.com/carmoran0/carmoran0.github.io/refs/heads/main/images/screamer1.jpeg'
         },
         fontFamily: 'Comic Sans MS',
-        customFont: '',
         navbarColor: '#213C70',
         textsToHide: ['Recursos y manuales', 'ADD', 'Política de privacidad'],
         urlsToHide: ['add.unizar.es', 'privacidad', 'recursos', 'manuales'],
@@ -55,7 +41,7 @@
     let currentConfig = { ...DEFAULT_CONFIG };
 
     // Cache para elementos ya procesados
-    const processedElements = new WeakSet();
+    let processedElements = new WeakSet();
 
     // Flag para evitar ejecuciones múltiples
     let isInitialized = false;
@@ -87,33 +73,21 @@
         }
     }
 
-    // Lista de temas disponibles para auto-tema (excluyendo 'custom' y 'moodle')
-    const AVAILABLE_THEMES = [
-        'default',
-        'dark',
-        'bar-atrio',
-        'vaca',
-        'psoe',
-        'boykisser',
-        'hatsune-miku',
-        'doctor-house',
-        'breaking-bad',
-        'smiling-friends',
-        'rick-morty-irl',
-        'pipotam',
-        'whatsapp'
-    ];
-
-    // Función para obtener un tema aleatorio
-    function getRandomTheme() {
-        if (AVAILABLE_THEMES.length === 0) {
-            return 'default';
-        }
-        
-        const randomIndex = Math.floor(Math.random() * AVAILABLE_THEMES.length);
-        return AVAILABLE_THEMES[randomIndex];
+    // Los valores de la configuración (que puede venir de un JSON importado) se pegan en CSS:
+    // un valor que no pasa la comprobación se trata como vacío.
+    function safeColor(value) {
+        return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim() : '';
     }
 
+    function safeFont(value) {
+        return typeof value === 'string' && /^[\w\s,'-]*$/.test(value) ? value.trim() : '';
+    }
+
+    function safeUrl(value) {
+        if (typeof value !== 'string') return '';
+        const url = value.trim();
+        return /^(https:|moz-extension:|chrome-extension:|data:image\/)/i.test(url) && !/["'\\()\r\n]/.test(url) ? url : '';
+    }
 
     // Aplicar estilos CSS personalizados
     function applyCustomStyles(config) {
@@ -127,23 +101,29 @@
         
         // Usar la fuente configurada solo si está habilitada y no está vacía
         let fontStyles = '';
-        if (config.features.enableCustomFont && config.fontFamily && config.fontFamily.trim()) {
-            fontStyles = `font-family: ${config.fontFamily};`;
+        const fontFamily = safeFont(config.fontFamily);
+        if (config.features.enableCustomFont && fontFamily) {
+            fontStyles = `font-family: ${fontFamily};`;
         }
         
         // Usar imagen de fondo solo si no está vacía
         let backgroundStyles = '';
-        if (config.images.background && config.images.background.trim()) {
+        const backgroundUrl = safeUrl(config.images.background);
+        if (backgroundUrl) {
             backgroundStyles = `
-                background-image: url("${config.images.background}");
+                background-image: url("${backgroundUrl}");
                 background-repeat: repeat;`;
         }
         
         // Usar color personalizado de navbar si está configurado
         let navbarColorStyles = '';
-        if (config.navbarColor && config.navbarColor.trim()) {
-            navbarColorStyles = `background-color: ${config.navbarColor} !important;`;
+        const navbarColor = safeColor(config.navbarColor);
+        if (navbarColor) {
+            navbarColorStyles = `background-color: ${navbarColor} !important;`;
         }
+        const navbarBgUrl = safeUrl(config.images.navbarBg);
+        const calendarBgUrl = safeUrl(config.images.calendarBg);
+        const screamerUrl = safeUrl(config.images.screamer1);
         
         // Estilos básicos (sin la opción 'liquid glass')
         let advancedNavbarStyles = (() => {
@@ -169,7 +149,7 @@
 
             function getNavbarBaseColor() {
                 // Prefer explicit config.navbarColor, si no existe intentar leer el estilo computado
-                if (config.navbarColor && config.navbarColor.trim()) return config.navbarColor.trim();
+                if (navbarColor) return navbarColor;
                 const el = document.querySelector('.bg-primary') || document.querySelector('.navbar') || document.querySelector('.navbar.navbar-dark');
                 if (!el) return null;
                 return window.getComputedStyle(el).backgroundColor;
@@ -226,8 +206,8 @@
             }
             .bg-primary {
                 ${navbarColorStyles}
-                ${config.images.navbarBg && config.images.navbarBg.trim() ? `
-                background-image: url('${config.images.navbarBg}') !important;
+                ${navbarBgUrl ? `
+                background-image: url("${navbarBgUrl}") !important;
                 background-repeat: repeat !important;
                 background-size: 10% !important;` : ''}
             }
@@ -255,8 +235,8 @@
             }
             .maincalendar .calendarmonth {
                 background-color: rgba(255, 255, 255, 0.75);
-                ${config.images.calendarBg && config.images.calendarBg.trim() ? `
-                background-image: url("${config.images.calendarBg}");
+                ${calendarBgUrl ? `
+                background-image: url("${calendarBgUrl}");
                 background-blend-mode: color-burn;` : ''}
             }
             .custom-info-paragraph {
@@ -270,8 +250,8 @@
                 text-align: center !important;
                 background-size: contain;
                 background-color: rgba(255, 255, 255, 0.75);
-                ${config.images.screamer1 && config.images.screamer1.trim() ? `
-                background-image: url("${config.images.screamer1}");
+                ${screamerUrl ? `
+                background-image: url("${screamerUrl}");
                 background-blend-mode: color-burn;` : ''}
             }
         `;
@@ -355,14 +335,15 @@
         if (!config.features.enableBackgroundImages) return;
         
         // Solo aplicar fondos si la imagen no está vacía
-        if (!config.images.tarjeta || !config.images.tarjeta.trim()) return;
+        const tarjetaUrl = safeUrl(config.images.tarjeta);
+        if (!tarjetaUrl) return;
 
         // Concatenar todos los selectores en una sola consulta
         const combinedSelector = config.selectors.backgroundElements.join(', ');
         const elements = document.querySelectorAll(combinedSelector);
         
         // Pre-crear el string de CSS para reutilizar
-        const bgImage = `url("${config.images.tarjeta}")`;
+        const bgImage = `url("${tarjetaUrl}")`;
         
         elements.forEach(element => {
             if (processedElements.has(element)) return;
@@ -461,7 +442,7 @@
         currentConfig = { ...DEFAULT_CONFIG, ...newConfig };
         
         // Limpiar elementos procesados para que se vuelvan a aplicar
-        processedElements.clear = () => {};
+        processedElements = new WeakSet();
         
         // Aplicar nuevos estilos
         applyCustomStyles(currentConfig);
@@ -554,35 +535,26 @@
         try {
             let savedConfig = await loadConfig();
             
-            // Si el auto-tema está activado y el tema actual no coincide con el seleccionado
-            // (esto puede pasar después de un refresh), forzar la aplicación del tema
+            // Auto-tema: tema aleatorio solo en memoria, sin escribir en storage
             if (savedConfig.enableAutoTheme) {
-                const randomThemeKey = getRandomTheme();
-                console.log('Auto-tema activado. Solicitando cambio a tema aleatorio:', randomThemeKey);
-                
-                // Enviar mensaje a background script para cambiar el tema
                 try {
-                    if (typeof browser !== 'undefined' && browser.runtime) {
-                        await browser.runtime.sendMessage({
-                            action: 'applyRandomTheme',
-                            theme: randomThemeKey
-                        });
-                    } else if (typeof chrome !== 'undefined' && chrome.runtime) {
-                        await new Promise((resolve) => {
-                            chrome.runtime.sendMessage({
-                                action: 'applyRandomTheme',
-                                theme: randomThemeKey
-                            }, resolve);
-                        });
+                    const reply = await (typeof browser !== 'undefined' ? browser : chrome).runtime.sendMessage({ action: 'getRandomTheme' });
+                    if (reply && reply.theme) {
+                        const { key, theme } = reply;
+                        savedConfig = {
+                            ...savedConfig,
+                            selectedTheme: key,
+                            images: { ...theme.images },
+                            fontFamily: theme.fontFamily,
+                            navbarColor: theme.navbarColor,
+                            features: { ...theme.features }
+                        };
                     }
-                    
-                    // Recargar la configuración después de cambiar el tema
-                    savedConfig = await loadConfig();
                 } catch (e) {
-                    console.log('No se pudo cambiar el tema:', e);
+                    console.log('No se pudo obtener el tema aleatorio:', e);
                 }
             }
-            
+
             currentConfig = { ...DEFAULT_CONFIG, ...savedConfig };
             console.log('Configuración cargada:', currentConfig);
         } catch (error) {

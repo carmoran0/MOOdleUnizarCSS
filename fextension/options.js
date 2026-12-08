@@ -1,3 +1,4 @@
+globalThis.browser ??= chrome;
 // Temas predeterminados
 const PREDEFINED_THEMES = {
     default: {
@@ -6,7 +7,7 @@ const PREDEFINED_THEMES = {
             background: chrome.runtime.getURL("assets/default/peterIRL.png"),
             navbarBg: chrome.runtime.getURL("assets/default/giggity.png"),
             calendarBg: "https://raw.githubusercontent.com/carmoran0/carmoran0.github.io/refs/heads/main/images/gatos.gif",
-            tarjeta: 'https://github.com/carmoran0/MOOdleUnizarCSS/blob/main/fextension/assets/default/peter.jpg?raw=true',
+            tarjeta: chrome.runtime.getURL("assets/default/peter.jpg"),
             iconoPDF: chrome.runtime.getURL("assets/default/PETERRRRR.png"),
             logo: chrome.runtime.getURL("assets/mooodle.png"),
             userProfile: 'https://www.thispersondoesnotexist.com/',
@@ -29,7 +30,7 @@ const PREDEFINED_THEMES = {
             background: chrome.runtime.getURL("assets/dark/background.png"),
             navbarBg: chrome.runtime.getURL("assets/dark/clevnavb.jpeg"),
             calendarBg: chrome.runtime.getURL("assets/dark/calendar.png"),
-            tarjeta: 'https://github.com/carmoran0/MOOdleUnizarCSS/blob/main/fextension/assets/dark/cocje.png?raw=true', //ESTA SON LAS TARJETAS
+            tarjeta: chrome.runtime.getURL("assets/dark/cocje.png"), //ESTA SON LAS TARJETAS
             iconoPDF: chrome.runtime.getURL("assets/dark/pdf.png"), // ESTE ES EL PDF
             logo: chrome.runtime.getURL("assets/mooodle.png"),
             userProfile: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face',
@@ -331,7 +332,7 @@ const DEFAULT_CONFIG = {
             background: chrome.runtime.getURL("assets/default/peterIRL.png"),
             navbarBg: chrome.runtime.getURL("assets/default/giggity.png"),
             calendarBg: "https://raw.githubusercontent.com/carmoran0/carmoran0.github.io/refs/heads/main/images/gatos.gif",
-            tarjeta: 'https://github.com/carmoran0/MOOdleUnizarCSS/blob/main/fextension/assets/default/peter.jpg?raw=true',
+            tarjeta: chrome.runtime.getURL("assets/default/peter.jpg"),
             iconoPDF: chrome.runtime.getURL("assets/default/PETERRRRR.png"),
             logo: chrome.runtime.getURL("assets/mooodle.png"),
             userProfile: 'https://www.thispersondoesnotexist.com/',
@@ -339,7 +340,6 @@ const DEFAULT_CONFIG = {
         },
 
     fontFamily: 'Comic Sans MS',
-    customFont: '',
     navbarColor: '#213C70',
     textsToHide: ['Recursos y manuales', 'ADD', 'Política de privacidad'],
     urlsToHide: ['add.unizar.es', 'privacidad', 'recursos', 'manuales'],
@@ -349,7 +349,7 @@ const DEFAULT_CONFIG = {
         enableHideElements: true,
         enableCustomParagraph: true,
         enableCustomFont: true,
-        enableOneko: false
+        enableOneko: true
     },
     enableAutoTheme: false
 };
@@ -529,7 +529,6 @@ function getFormConfig() {
     } else {
         config.fontFamily = fontSelect.value;
     }
-    config.customFont = customFontInput.value;
     
     // Color de navbar
     const navbarColorInput = document.getElementById('navbarColor');
@@ -670,24 +669,17 @@ function importConfig(file) {
     reader.readAsText(file);
 }
 
-// Función para obtener un tema aleatorio (excluyendo 'custom' y 'moodle')
-function getRandomTheme() {
-    const availableThemes = Object.keys(PREDEFINED_THEMES).filter(
-        themeKey => themeKey !== 'custom' && themeKey !== 'moodle'
-    );
-    
-    if (availableThemes.length === 0) {
-        return 'default';
-    }
-    
-    const randomIndex = Math.floor(Math.random() * availableThemes.length);
-    return availableThemes[randomIndex];
-}
-
 // Inicialización cuando se carga la página
 document.addEventListener('DOMContentLoaded', async () => {
     // Cargar configuración actual
     const config = await loadConfig();
+    const customOption = document.querySelector('#selectedTheme option[value="custom"]');
+    for (const [key, theme] of Object.entries(PREDEFINED_THEMES)) {
+        const option = document.createElement('option');
+        option.value = key;
+        option.textContent = theme.name;
+        customOption.before(option);
+    }
     fillForm(config);
     
     // Event listeners

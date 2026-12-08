@@ -17,7 +17,7 @@ const PREDEFINED_THEMES = {
             background: chrome.runtime.getURL("assets/default/peterIRL.png"),
             navbarBg: chrome.runtime.getURL("assets/default/giggity.png"),
             calendarBg: "https://raw.githubusercontent.com/carmoran0/carmoran0.github.io/refs/heads/main/images/gatos.gif",
-            tarjeta: 'https://github.com/carmoran0/MOOdleUnizarCSS/blob/main/fextension/assets/default/peter.jpg?raw=true',
+            tarjeta: chrome.runtime.getURL("assets/default/peter.jpg"),
             iconoPDF: chrome.runtime.getURL("assets/default/PETERRRRR.png"),
             logo: chrome.runtime.getURL("assets/mooodle.png"),
             userProfile: 'https://www.thispersondoesnotexist.com/',
@@ -40,7 +40,7 @@ const PREDEFINED_THEMES = {
             background: chrome.runtime.getURL("assets/dark/background.png"),
             navbarBg: chrome.runtime.getURL("assets/dark/clevnavb.jpeg"),
             calendarBg: chrome.runtime.getURL("assets/dark/calendar.png"),
-            tarjeta: 'https://github.com/carmoran0/MOOdleUnizarCSS/blob/main/fextension/assets/dark/cocje.png?raw=true', //ESTA SON LAS TARJETAS
+            tarjeta: chrome.runtime.getURL("assets/dark/cocje.png"), //ESTA SON LAS TARJETAS
             iconoPDF: chrome.runtime.getURL("assets/dark/pdf.png"), // ESTE ES EL PDF
             logo: chrome.runtime.getURL("assets/mooodle.png"),
             userProfile: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face',
@@ -401,33 +401,11 @@ chrome.runtime.onInstalled.addListener(() => {
   });
 });
 
-// Listener para manejar la aplicación de tema aleatorio
+// Tema aleatorio para el auto-tema (no toca storage)
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.action === 'applyRandomTheme') {
-    // Cargar configuración actual y aplicar tema completo
-    chrome.storage.sync.get('moodleConfig', (result) => {
-      const config = result.moodleConfig || {};
-      const theme = PREDEFINED_THEMES[message.theme];
-      
-      if (theme) {
-        // Aplicar TODAS las propiedades del tema seleccionado
-        config.selectedTheme = message.theme;
-        config.images = { ...theme.images };
-        config.fontFamily = theme.fontFamily;
-        config.navbarColor = theme.navbarColor;
-        config.features = { ...theme.features };
-        // Mantener las configuraciones de usuario que no son parte del tema
-        // (textsToHide, urlsToHide, enableAutoTheme se mantienen)
-        
-        chrome.storage.sync.set({ moodleConfig: config }, () => {
-          console.log('Tema aleatorio COMPLETO aplicado:', message.theme, config);
-          sendResponse({ success: true });
-        });
-      } else {
-        console.error('Tema no encontrado:', message.theme);
-        sendResponse({ success: false, error: 'Tema no encontrado' });
-      }
-    });
-    return true; // Mantener el canal abierto para respuesta asíncrona
+  if (message.action === 'getRandomTheme') {
+    const keys = Object.keys(PREDEFINED_THEMES).filter(k => k !== 'moodle');
+    const key = keys[Math.floor(Math.random() * keys.length)];
+    sendResponse({ key, theme: PREDEFINED_THEMES[key] });
   }
 });

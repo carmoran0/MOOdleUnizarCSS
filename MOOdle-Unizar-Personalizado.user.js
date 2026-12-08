@@ -29,7 +29,7 @@
             background: `${GITHUB_BASE}/assets/default/peterIRL.png`,
             navbarBg: `${GITHUB_BASE}/assets/default/giggity.png`,
             calendarBg: "https://raw.githubusercontent.com/carmoran0/carmoran0.github.io/refs/heads/main/images/gatos.gif",
-            tarjeta: 'https://github.com/carmoran0/MOOdleUnizarCSS/blob/main/fextension/assets/default/peter.jpg?raw=true',
+            tarjeta: `${GITHUB_BASE}/assets/default/peter.jpg`,
             iconoPDF: `${GITHUB_BASE}/assets/default/PETERRRRR.png`,
             logo: `${GITHUB_BASE}/assets/mooodle.png`,
             userProfile: 'https://www.thispersondoesnotexist.com/',
@@ -52,7 +52,7 @@
             background: `${GITHUB_BASE}/assets/dark/background.png`,
             navbarBg: `${GITHUB_BASE}/assets/dark/clevnavb.jpeg`,
             calendarBg: `${GITHUB_BASE}/assets/dark/calendar.png`,
-            tarjeta: 'https://github.com/carmoran0/MOOdleUnizarCSS/blob/main/fextension/assets/dark/cocje.png?raw=true', //ESTA SON LAS TARJETAS
+            tarjeta: `${GITHUB_BASE}/assets/dark/cocje.png`, //ESTA SON LAS TARJETAS
             iconoPDF: `${GITHUB_BASE}/assets/dark/pdf.png`, // ESTE ES EL PDF
             logo: `${GITHUB_BASE}/assets/mooodle.png`,
             userProfile: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face',
