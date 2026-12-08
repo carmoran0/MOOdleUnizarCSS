@@ -10,6 +10,17 @@ const state = JSON.parse(JSON.parse(readFileSync('tests/fixtures/moodle/ajax/get
 const [R1, R2] = state.cm.filter((c) => c.module === 'resource').map((c) => Number(c.id));
 const MB = 1024 * 1024;
 
+// PDF de una página sin texto (pdf.js lo abre bien: estado 'empty').
+const EMPTY_PDF = (() => {
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>'];
+  let out = '%PDF-1.4\n';
+  const offs = objs.map((b, i) => { const at = out.length; out += `${i + 1} 0 obj\n${b}\nendobj\n`; return at; });
+  const x = out.length;
+  out += `xref\n0 4\n0000000000 65535 f \n${offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+  return out;
+})();
+
+
 const { text: bundle } = (await esbuild.build({
   stdin: {
     contents: "export * from './src/search/indexer.js'; export * from './src/search/store.js'; export * from './src/moodle/api.js';",
@@ -45,8 +56,8 @@ async function open(page, world) {
   });
   await page.goto(MY);
   await page.addScriptTag({ content: bundle });
-  await page.evaluate((path) => {
-    Object.assign(window, { __revs: {}, __sizes: {}, __corrupt: [], __sessionDown: {}, __getLogin: {}, __foreign: [], __calls: { head: 0, get: 0, getUrls: [] } });
+  await page.evaluate(([path, emptyPdf]) => {
+    Object.assign(window, { __revs: {}, __sizes: {}, __corrupt: [], __empty: [], __sessionDown: {}, __getLogin: {}, __foreign: [], __calls: { head: 0, get: 0, getUrls: [] } });
     const LOGIN = 'https://moodle.unizar.es/add/login/index.php';
     const html = (url) => {
       const res = new Response('<html>login</html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
@@ -75,11 +86,12 @@ async function open(page, world) {
         const id = Number(url.match(/\/f(\d+)\.pdf/)[1]);
         if (window.__getLogin[id] === 'login') return html(LOGIN);
         if (window.__getLogin[id] === 'html') return html();
+        if (window.__empty.includes(id)) return new Response(emptyPdf, { headers: { 'content-type': 'application/pdf' } });
         return window.__corrupt.includes(id) ? new Response('esto no es un pdf') : realFetch('/add/' + path);
       }
       return realFetch(input, init);
     };
-  }, PDF_PATH);
+  }, [PDF_PATH, EMPTY_PDF]);
 }
 
 const run = (page) => page.evaluate(() => Idx.runIndex());
@@ -241,6 +253,43 @@ test.describe('indexador incremental', () => {
     await page.evaluate(() => { window.__corrupt.length = 1; });
     expect(await run(page)).toEqual({ ...REPORT, indexed: 1, errors: 1 });
     expect(await page.evaluate(() => JSON.parse(window.__stubStorage['mup:search:lastRun']))).toBeGreaterThan(0);
+  });
+
+  test('fallo total: guarda failedAt y needsRefresh se calla 6 h aunque lastRun sea viejo', async ({ page }) => {
+    await open(page, { ids: [R1, R2] });
+    await page.evaluate(([a, b]) => { window.__corrupt.push(a, b); }, [R1, R2]);
+    await page.evaluate(() => { window.__stubStorage['mup:search:lastRun'] = JSON.stringify(1); });
+    expect(await run(page)).toEqual({ ...REPORT, errors: 2 });
+    const failedAt = await page.evaluate(() => JSON.parse(window.__stubStorage['mup:search:failedAt']));
+    expect(failedAt).toBeGreaterThan(0);
+    const needs = (n) => page.evaluate((n) => Idx.needsRefresh(n), n);
+    expect(await needs(failedAt + 5 * 3600_000)).toBe(false);
+    expect(await needs(failedAt + 7 * 3600_000)).toBe(true);
+  });
+
+  test('errores + vacíos sin indexados: pdf.js funciona, se guarda lastRun y no hay failedAt', async ({ page }) => {
+    await open(page, { ids: [R1, R2] });
+    await page.evaluate(([a, b]) => { window.__corrupt.push(a); window.__empty.push(b); }, [R1, R2]);
+    expect(await run(page)).toEqual({ ...REPORT, errors: 1, empty: 1 });
+    expect(await page.evaluate(() => JSON.parse(window.__stubStorage['mup:search:lastRun']))).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.__stubStorage['mup:search:failedAt'])).toBeUndefined();
+  });
+
+  test('un éxito tras un fallo total borra failedAt', async ({ page }) => {
+    await open(page, { ids: [R1] });
+    await page.evaluate((a) => { window.__corrupt.push(a); }, R1);
+    await run(page);
+    expect(await page.evaluate(() => window.__stubStorage['mup:search:failedAt'])).toBeDefined();
+    await page.evaluate(() => { window.__corrupt.length = 0; });
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1 });
+    expect(await page.evaluate(() => window.__stubStorage['mup:search:failedAt'])).toBeUndefined();
+  });
+
+  test('sesión caducada no escribe failedAt', async ({ page }) => {
+    await open(page, { ids: [R1] });
+    await page.evaluate((id) => { window.__sessionDown[id] = 'login'; }, R1);
+    expect((await run(page)).sessionExpired).toBe(true);
+    expect(await page.evaluate(() => window.__stubStorage['mup:search:failedAt'])).toBeUndefined();
   });
 
   test('runIndex guarda la hora de la última ejecución', async ({ page }) => {

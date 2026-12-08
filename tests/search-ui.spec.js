@@ -274,6 +274,27 @@ test('indexado con el último pasado hace más de 24 h: al enfocar se actualiza 
   await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('1 PDFs indexados', { timeout: 15000 });
 });
 
+test('tras un fallo total no se reindexa solo al enfocar durante 6 h; el botón manual sí', async ({ page }) => {
+  await open(page, targets[0], { config: undefined });
+  const set = (v) => page.evaluate((v) => window.chrome.storage.local.set(v), v);
+  const now = Date.now();
+  await set({ 'mup:search:lastRun': now - 25 * 3600 * 1000, 'mup:search:failedAt': now - 1 * 3600 * 1000 });
+  await page.locator(`${BOX} input`).focus();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.__heads)).toBe(0);
+  await page.getByRole('button', { name: 'Indexar mis asignaturas' }).click();
+  await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('1 PDFs indexados', { timeout: 15000 });
+  expect(await page.evaluate(() => window.__heads)).toBeGreaterThan(0);
+});
+
+test('pasadas 6 h del fallo total, al enfocar se reindexa solo', async ({ page }) => {
+  await open(page, targets[0], { config: undefined });
+  const now = Date.now();
+  await page.evaluate((now) => window.chrome.storage.local.set({ 'mup:search:lastRun': now - 25 * 3600 * 1000, 'mup:search:failedAt': now - 7 * 3600 * 1000 }), now);
+  await page.locator(`${BOX} input`).focus();
+  await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('1 PDFs indexados', { timeout: 15000 });
+});
+
 test('contraste del texto y del placeholder de la caja en hatsune-miku >= 4,5', async ({ page }) => {
   const miku = withTheme(DEFAULT_CONFIG, 'hatsune-miku', PREDEFINED_THEMES['hatsune-miku']);
   await open(page, targets[0], { config: { ...miku, features: { ...miku.features, enableSearch: true } } });

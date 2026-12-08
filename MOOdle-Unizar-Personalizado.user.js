@@ -35695,6 +35695,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     runIndex: () => runIndex
   });
   async function needsRefresh(now = Date.now()) {
+    const failed = await storage.get(FAILED_KEY);
+    if (typeof failed === "number" && now - failed < FAILURE_BACKOFF) return false;
     const last2 = await storage.get(LAST_RUN_KEY);
     return typeof last2 === "number" && now - last2 > REFRESH_AFTER;
   }
@@ -35810,11 +35812,17 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
       }
     }
-    const nothingRead = report.indexed + report.unchanged === 0 && report.errors > 0;
-    if (!report.sessionExpired && !nothingRead) await storage.set(LAST_RUN_KEY, Date.now());
+    if (!report.sessionExpired) {
+      if (report.indexed + report.unchanged + report.empty === 0 && report.errors > 0) {
+        await storage.set(FAILED_KEY, Date.now());
+      } else {
+        await storage.set(LAST_RUN_KEY, Date.now());
+        await storage.remove(FAILED_KEY);
+      }
+    }
     return report;
   }
-  var LAST_RUN_KEY, MAX_SIZE, CONCURRENCY2, REFRESH_AFTER, isPdf, isQuota;
+  var LAST_RUN_KEY, FAILED_KEY, MAX_SIZE, CONCURRENCY2, REFRESH_AFTER, FAILURE_BACKOFF, isPdf, isQuota;
   var init_indexer = __esm({
     "src/search/indexer.js"() {
       init_userscript();
@@ -35822,9 +35830,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       init_pdftext();
       init_store();
       LAST_RUN_KEY = "mup:search:lastRun";
+      FAILED_KEY = "mup:search:failedAt";
       MAX_SIZE = 25 * 1024 * 1024;
       CONCURRENCY2 = 2;
       REFRESH_AFTER = 24 * 60 * 60 * 1e3;
+      FAILURE_BACKOFF = 6 * 60 * 60 * 1e3;
       isPdf = ({ fileName, mime }) => /\.pdf$/i.test(fileName) || mime === "application/pdf";
       isQuota = (e) => e?.name === "QuotaExceededError";
     }
@@ -36508,7 +36518,7 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
       } });
       if (report.sessionExpired) state.message = "Sesión caducada, recarga Moodle";
       else if (report.quotaExceeded) state.message = "Sin espacio para el índice";
-      else if (report.errors > 0 && report.indexed + report.unchanged === 0) state.message = "No se pudo leer ningún PDF en este navegador";
+      else if (report.errors > 0 && report.indexed + report.unchanged + report.empty === 0) state.message = "No se pudo leer ningún PDF en este navegador";
       else if (report.errors > 0) state.message = `${report.errors} PDFs no se pudieron leer`;
     } catch (e) {
       state.message = e instanceof MoodleSessionError ? "Sesión caducada, recarga Moodle" : "No se pudo indexar";

@@ -102,7 +102,7 @@ async function startIndex() {
         const report = await runIndex({ onProgress: (p) => { state.progress = p; rerender(); } });
         if (report.sessionExpired) state.message = 'Sesión caducada, recarga Moodle';
         else if (report.quotaExceeded) state.message = 'Sin espacio para el índice';
-        else if (report.errors > 0 && report.indexed + report.unchanged === 0) state.message = 'No se pudo leer ningún PDF en este navegador';
+        else if (report.errors > 0 && report.indexed + report.unchanged + report.empty === 0) state.message = 'No se pudo leer ningún PDF en este navegador';
         else if (report.errors > 0) state.message = `${report.errors} PDFs no se pudieron leer`;
     } catch (e) {
         state.message = e instanceof MoodleSessionError ? 'Sesión caducada, recarga Moodle' : 'No se pudo indexar';
