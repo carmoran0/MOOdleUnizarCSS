@@ -351,7 +351,7 @@
     let currentConfig = { ...DEFAULT_CONFIG };
 
     // Cache para elementos ya procesados
-    const processedElements = new WeakSet();
+    let processedElements = new WeakSet();
 
     // Flag para evitar ejecuciones múltiples
     let isInitialized = false;
@@ -395,8 +395,49 @@
         return AVAILABLE_THEMES[randomIndex];
     }
 
+    // Función para cargar el script de oneko
+    function loadOnekoScript(config) {
+        const existingOneko = document.getElementById('oneko');
+        const existingScript = document.getElementById('oneko-script');
+
+        if (!config.features.enableOneko) {
+            if (existingOneko) existingOneko.remove();
+            if (existingScript) existingScript.remove();
+            return;
+        }
+
+        if (existingScript) {
+            if (existingOneko) return;
+            existingScript.remove();
+        }
+
+        const script = document.createElement('script');
+        script.id = 'oneko-script';
+        script.src = 'https://cdn.jsdelivr.net/gh/carmoran0/MOOdleUnizarCSS@main/fextension/oneko.js';
+        script.dataset.cat = `${GITHUB_BASE}/oneko.gif`;
+        document.head.appendChild(script);
+    }
+
+    // ==SHARED-START== (generado desde content.js por sync-themes.js, no editar en el userscript)
+    // Los valores de la configuración (que puede venir de un JSON importado) se pegan en CSS:
+    // un valor que no pasa la comprobación se trata como vacío.
+    function safeColor(value) {
+        return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim()) ? value.trim() : '';
+    }
+
+    function safeFont(value) {
+        return typeof value === 'string' && /^(?:[\w ,-]|'[\w -]*')*$/.test(value) ? value.trim() : '';
+    }
+
+    function safeUrl(value) {
+        if (typeof value !== 'string') return '';
+        const url = value.trim();
+        return /^(https:|moz-extension:|chrome-extension:|data:image\/)/i.test(url) && !/["'\\()\s]/.test(url) ? url : '';
+    }
+
     // Aplicar estilos CSS personalizados
     function applyCustomStyles(config) {
+        // Remover estilos anteriores si existen
         if (styleElement) {
             styleElement.remove();
         }
@@ -404,29 +445,41 @@
         const style = document.createElement('style');
         style.id = 'moodle-custom-styles';
         
+        // Usar la fuente configurada solo si está habilitada y no está vacía
         let fontStyles = '';
-        if (config.features.enableCustomFont && config.fontFamily && config.fontFamily.trim()) {
-            fontStyles = `font-family: ${config.fontFamily};`;
+        const fontFamily = safeFont(config.fontFamily);
+        if (config.features.enableCustomFont && fontFamily) {
+            fontStyles = `font-family: ${fontFamily};`;
         }
         
+        // Usar imagen de fondo solo si no está vacía
         let backgroundStyles = '';
-        if (config.images.background && config.images.background.trim()) {
+        const backgroundUrl = safeUrl(config.images.background);
+        if (backgroundUrl) {
             backgroundStyles = `
-                background-image: url("${config.images.background}");
+                background-image: url("${backgroundUrl}");
                 background-repeat: repeat;`;
         }
         
+        // Usar color personalizado de navbar si está configurado
         let navbarColorStyles = '';
-        if (config.navbarColor && config.navbarColor.trim()) {
-            navbarColorStyles = `background-color: ${config.navbarColor} !important;`;
+        const navbarColor = safeColor(config.navbarColor);
+        if (navbarColor) {
+            navbarColorStyles = `background-color: ${navbarColor} !important;`;
         }
+        const navbarBgUrl = safeUrl(config.images.navbarBg);
+        const calendarBgUrl = safeUrl(config.images.calendarBg);
+        const screamerUrl = safeUrl(config.images.screamer1);
         
+        // Estilos básicos (sin la opción 'liquid glass')
         let advancedNavbarStyles = (() => {
             function parseColor(str) {
                 if (!str) return null;
                 str = str.trim();
+                // rgb/rgba
                 const rgbMatch = str.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/i);
                 if (rgbMatch) return { r: +rgbMatch[1], g: +rgbMatch[2], b: +rgbMatch[3] };
+                // hex #rrggbb or #rgb
                 const hexMatch = str.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
                 if (hexMatch) {
                     let hex = hexMatch[1];
@@ -441,24 +494,30 @@
             }
 
             function getNavbarBaseColor() {
-                if (config.navbarColor && config.navbarColor.trim()) return config.navbarColor.trim();
-                const el = document.querySelector('.bg-primary') || document.querySelector('.navbar');
+                // Prefer explicit config.navbarColor, si no existe intentar leer el estilo computado
+                if (navbarColor) return navbarColor;
+                const el = document.querySelector('.bg-primary') || document.querySelector('.navbar') || document.querySelector('.navbar.navbar-dark');
                 if (!el) return null;
                 return window.getComputedStyle(el).backgroundColor;
             }
 
             const base = getNavbarBaseColor();
             const rgb = parseColor(base);
+            // contraste por luminancia: si luminancia alta -> texto oscuro, si baja -> texto claro
             let textColor = '#fff';
             if (rgb) {
                 const L = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
                 textColor = L > 0.6 ? '#111' : '#fff';
+            } else {
+                // fallback si no se puede determinar
+                textColor = '#fff';
             }
 
             const shadow = textColor === '#fff' ? '0 1px 2px rgba(0,0,0,0.65)' : '0 1px 0 rgba(255,255,255,0.6)';
             const hoverBg = textColor === '#fff' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)';
             const activeBg = textColor === '#fff' ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)';
 
+            // Scopear las reglas a .navbar para no romper otros elementos que compartan la clase .nav-link
             return `
                 .navbar .nav-link {
                     color: ${textColor} !important;
@@ -467,6 +526,7 @@
                     padding: 8px 12px !important;
                     margin: 0 2px !important;
                     transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+                    /* Fondo semitransparente para asegurar contraste sobre imágenes */
                     background-color: rgba(255,255,255,0.03) !important;
                     backdrop-filter: blur(6px) saturate(120%) !important;
                     -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
@@ -492,8 +552,8 @@
             }
             .bg-primary {
                 ${navbarColorStyles}
-                ${config.images.navbarBg && config.images.navbarBg.trim() ? `
-                background-image: url('${config.images.navbarBg}') !important;
+                ${navbarBgUrl ? `
+                background-image: url("${navbarBgUrl}") !important;
                 background-repeat: repeat !important;
                 background-size: 10% !important;` : ''}
             }
@@ -521,8 +581,8 @@
             }
             .maincalendar .calendarmonth {
                 background-color: rgba(255, 255, 255, 0.75);
-                ${config.images.calendarBg && config.images.calendarBg.trim() ? `
-                background-image: url("${config.images.calendarBg}");
+                ${calendarBgUrl ? `
+                background-image: url("${calendarBgUrl}");
                 background-blend-mode: color-burn;` : ''}
             }
             .custom-info-paragraph {
@@ -536,17 +596,17 @@
                 text-align: center !important;
                 background-size: contain;
                 background-color: rgba(255, 255, 255, 0.75);
-                ${config.images.screamer1 && config.images.screamer1.trim() ? `
-                background-image: url("${config.images.screamer1}");
+                ${screamerUrl ? `
+                background-image: url("${screamerUrl}");
                 background-blend-mode: color-burn;` : ''}
             }
         `;
         
-        document.head.appendChild(style);
+        (document.head || document.documentElement).appendChild(style);
         styleElement = style;
     }
 
-    // Función para ocultar elementos
+    // Función optimizada para ocultar elementos
     function hideNavbarElements(config) {
         if (!config.features.enableHideElements) return;
 
@@ -560,6 +620,7 @@
             const text = element.textContent.trim();
             const href = element.getAttribute('href') || '';
 
+            // Cache-friendly comparison - avoid recalculating .some() each iteration
             let shouldHide = false;
             for (let i = 0; i < textsToHide.length && !shouldHide; i++) {
                 if (text.includes(textsToHide[i])) shouldHide = true;
@@ -577,7 +638,7 @@
         });
     }
 
-    // Función para reemplazar imágenes
+    // Función optimizada para reemplazar imágenes
     function replaceImages(config) {
         if (!config.features.enableImageReplacements) return;
 
@@ -600,6 +661,7 @@
         ];
 
         replacements.forEach(({ selector, newSrc, condition }) => {
+            // Solo aplicar reemplazo si la URL no está vacía
             if (!newSrc || !newSrc.trim()) return;
             
             const elements = document.querySelectorAll(selector);
@@ -614,16 +676,20 @@
         });
     }
 
-    // Función para aplicar fondos personalizados
+    // Función optimizada para aplicar fondos
     function applyCustomBackgrounds(config) {
         if (!config.features.enableBackgroundImages) return;
         
-        if (!config.images.tarjeta || !config.images.tarjeta.trim()) return;
+        // Solo aplicar fondos si la imagen no está vacía
+        const tarjetaUrl = safeUrl(config.images.tarjeta);
+        if (!tarjetaUrl) return;
 
+        // Concatenar todos los selectores en una sola consulta
         const combinedSelector = config.selectors.backgroundElements.join(', ');
         const elements = document.querySelectorAll(combinedSelector);
         
-        const bgImage = `url("${config.images.tarjeta}")`;
+        // Pre-crear el string de CSS para reutilizar
+        const bgImage = `url("${tarjetaUrl}")`;
         
         elements.forEach(element => {
             if (processedElements.has(element)) return;
@@ -638,7 +704,7 @@
         });
     }
 
-    // Función para añadir párrafo personalizado
+    // Función optimizada para añadir párrafo personalizado
     function addCustomParagraph(config) {
         if (!config.features.enableCustomParagraph) return;
 
@@ -648,7 +714,7 @@
         const customParagraph = document.createElement('div');
         customParagraph.className = 'custom-info-paragraph';
         customParagraph.innerHTML = `
-            <div>"MOODLE 2: Premium edition" Hecho con amor</div>
+            <div>"MOODLE 2: Premium edition" HECHO con amor</div>
             <br>
             <a href="https://github.com/carmoran0/MOOdleUnizarCSS/issues" target="_blank" class="custom-suggestions-link">
                 Sugerencias y reportes
@@ -658,30 +724,7 @@
         bannerElement.insertBefore(customParagraph, bannerElement.firstChild);
     }
 
-    // Función para cargar el script de oneko
-    function loadOnekoScript(config) {
-        const existingOneko = document.getElementById('oneko');
-        const existingScript = document.getElementById('oneko-script');
-
-        if (!config.features.enableOneko) {
-            if (existingOneko) existingOneko.remove();
-            if (existingScript) existingScript.remove();
-            return;
-        }
-
-        if (existingScript) {
-            if (existingOneko) return;
-            existingScript.remove();
-        }
-
-        const script = document.createElement('script');
-        script.id = 'oneko-script';
-        script.src = `${GITHUB_BASE}/oneko.js`;
-        script.dataset.cat = `${GITHUB_BASE}/oneko.gif`;
-        document.head.appendChild(script);
-    }
-
-    // Función para aplicar todas las modificaciones
+    // Función para aplicar todas las modificaciones de una vez
     function applyAllModifications(config = currentConfig) {
         requestAnimationFrame(() => {
             replaceImages(config);
@@ -692,7 +735,7 @@
         });
     }
 
-    // Observer para detectar cambios en el DOM
+    // Observer más eficiente con debounce incorporado
     function setupDOMObserver() {
         let isObserving = false;
         let pendingChanges = false;
@@ -722,6 +765,7 @@
                     applyAllModifications();
                     isObserving = false;
                     
+                    // Check if new changes arrived during processing
                     if (pendingChanges) {
                         pendingChanges = false;
                         requestAnimationFrame(() => applyAllModifications());
@@ -730,13 +774,15 @@
             }
         });
 
-        observer.observe(document.body, {
+        observer.observe(document.body || document.documentElement, {
             childList: true,
             subtree: true
         });
 
         return observer;
     }
+
+    // ==SHARED-END==
 
     // Menú de configuración de Tampermonkey
     function setupConfigMenu() {

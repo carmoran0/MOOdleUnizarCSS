@@ -73,6 +73,7 @@
         }
     }
 
+    // ==SHARED-START== (generado desde content.js por sync-themes.js, no editar en el userscript)
     // Los valores de la configuración (que puede venir de un JSON importado) se pegan en CSS:
     // un valor que no pasa la comprobación se trata como vacío.
     function safeColor(value) {
@@ -80,13 +81,13 @@
     }
 
     function safeFont(value) {
-        return typeof value === 'string' && /^[\w\s,'-]*$/.test(value) ? value.trim() : '';
+        return typeof value === 'string' && /^(?:[\w ,-]|'[\w -]*')*$/.test(value) ? value.trim() : '';
     }
 
     function safeUrl(value) {
         if (typeof value !== 'string') return '';
         const url = value.trim();
-        return /^(https:|moz-extension:|chrome-extension:|data:image\/)/i.test(url) && !/["'\\()\r\n]/.test(url) ? url : '';
+        return /^(https:|moz-extension:|chrome-extension:|data:image\/)/i.test(url) && !/["'\\()\s]/.test(url) ? url : '';
     }
 
     // Aplicar estilos CSS personalizados
@@ -256,7 +257,7 @@
             }
         `;
         
-        document.head.appendChild(style);
+        (document.head || document.documentElement).appendChild(style);
         styleElement = style;
     }
 
@@ -378,6 +379,66 @@
         bannerElement.insertBefore(customParagraph, bannerElement.firstChild);
     }
 
+    // Función para aplicar todas las modificaciones de una vez
+    function applyAllModifications(config = currentConfig) {
+        requestAnimationFrame(() => {
+            replaceImages(config);
+            applyCustomBackgrounds(config);
+            hideNavbarElements(config);
+            addCustomParagraph(config);
+            loadOnekoScript(config);
+        });
+    }
+
+    // Observer más eficiente con debounce incorporado
+    function setupDOMObserver() {
+        let isObserving = false;
+        let pendingChanges = false;
+
+        const observer = new MutationObserver((mutations) => {
+            if (isObserving) {
+                pendingChanges = true;
+                return;
+            }
+
+            const hasRelevantChanges = mutations.some(mutation => {
+                if (mutation.type !== 'childList' || mutation.addedNodes.length === 0) return false;
+                
+                for (const node of mutation.addedNodes) {
+                    if (node.nodeType !== Node.ELEMENT_NODE) continue;
+                    if (node.matches?.('img, .nav-link, .navbar, .card-img-top')) return true;
+                    if (node.querySelector?.('img, .nav-link, .navbar, .card-img-top')) return true;
+                }
+                return false;
+            });
+
+            if (hasRelevantChanges) {
+                isObserving = true;
+                pendingChanges = false;
+                
+                requestAnimationFrame(() => {
+                    applyAllModifications();
+                    isObserving = false;
+                    
+                    // Check if new changes arrived during processing
+                    if (pendingChanges) {
+                        pendingChanges = false;
+                        requestAnimationFrame(() => applyAllModifications());
+                    }
+                });
+            }
+        });
+
+        observer.observe(document.body || document.documentElement, {
+            childList: true,
+            subtree: true
+        });
+
+        return observer;
+    }
+
+    // ==SHARED-END==
+
     // Función para cargar el script de oneko
     function loadOnekoScript(config) {
         const existingOneko = document.getElementById('oneko');
@@ -426,17 +487,6 @@
         document.head.appendChild(script);
     }
 
-    // Función para aplicar todas las modificaciones de una vez
-    function applyAllModifications(config = currentConfig) {
-        requestAnimationFrame(() => {
-            replaceImages(config);
-            applyCustomBackgrounds(config);
-            hideNavbarElements(config);
-            addCustomParagraph(config);
-            loadOnekoScript(config);
-        });
-    }
-
     // Función para actualizar toda la configuración
     function updateConfiguration(newConfig) {
         currentConfig = { ...DEFAULT_CONFIG, ...newConfig };
@@ -451,53 +501,6 @@
         applyAllModifications(currentConfig);
         
         console.log('Configuración actualizada:', currentConfig);
-    }
-
-    // Observer más eficiente con debounce incorporado
-    function setupDOMObserver() {
-        let isObserving = false;
-        let pendingChanges = false;
-
-        const observer = new MutationObserver((mutations) => {
-            if (isObserving) {
-                pendingChanges = true;
-                return;
-            }
-
-            const hasRelevantChanges = mutations.some(mutation => {
-                if (mutation.type !== 'childList' || mutation.addedNodes.length === 0) return false;
-                
-                for (const node of mutation.addedNodes) {
-                    if (node.nodeType !== Node.ELEMENT_NODE) continue;
-                    if (node.matches?.('img, .nav-link, .navbar, .card-img-top')) return true;
-                    if (node.querySelector?.('img, .nav-link, .navbar, .card-img-top')) return true;
-                }
-                return false;
-            });
-
-            if (hasRelevantChanges) {
-                isObserving = true;
-                pendingChanges = false;
-                
-                requestAnimationFrame(() => {
-                    applyAllModifications();
-                    isObserving = false;
-                    
-                    // Check if new changes arrived during processing
-                    if (pendingChanges) {
-                        pendingChanges = false;
-                        requestAnimationFrame(() => applyAllModifications());
-                    }
-                });
-            }
-        });
-
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
-        });
-
-        return observer;
     }
 
     // Escuchar mensajes de actualización de configuración

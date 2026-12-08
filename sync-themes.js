@@ -13,16 +13,18 @@ const FEXTENSION_DIR = path.join(__dirname, 'fextension');
 const OPTIONS_JS = path.join(FEXTENSION_DIR, 'options.js');
 const BACKGROUND_JS = path.join(FEXTENSION_DIR, 'background.js');
 const USERSCRIPT_JS = path.join(__dirname, 'MOOdle-Unizar-Personalizado.user.js');
+const CONTENT_JS = path.join(FEXTENSION_DIR, 'content.js');
 
 console.log('Sincronizando temas desde options.js...\n');
 
 try {
     // Leer todos los archivos
-    const [optionsContent, backgroundContent, userscriptContent] = [
+    const [optionsContent, backgroundContent, contentContent] = [
         fs.readFileSync(OPTIONS_JS, 'utf8'),
         fs.readFileSync(BACKGROUND_JS, 'utf8'),
-        fs.readFileSync(USERSCRIPT_JS, 'utf8')
+        fs.readFileSync(CONTENT_JS, 'utf8')
     ];
+    let userscriptContent = fs.readFileSync(USERSCRIPT_JS, 'utf8');
     
     // Extraer PREDEFINED_THEMES de options.js
     const themesMatch = optionsContent.match(/const PREDEFINED_THEMES = \{[\s\S]*?\n\};/);
@@ -75,10 +77,34 @@ try {
         .replace(/chrome\.runtime\.getURL\("([^"]+)"\)/g, '`${GITHUB_ASSETS}/$1`')
         .replace(/"\)/g, '`');
     
-    const updatedUserscript = userscriptContent.replace(
+    let updatedUserscript = userscriptContent.replace(
         userscriptMatch[0],
-        userscriptThemes
+        () => userscriptThemes
     );
+
+    // ============================================
+    // 3. Bloque compartido content.js → userscript (entre marcadores, tal cual)
+    // ============================================
+    const sharedRe = /^[ \t]*\/\/ ==SHARED-START==[^\r\n]*[\s\S]*?\/\/ ==SHARED-END==/m;
+    const contentShared = contentContent.match(sharedRe);
+    if (!contentShared) {
+        console.error('Error: No se encontraron los marcadores SHARED-START/SHARED-END en content.js');
+        process.exit(1);
+    }
+    if (!updatedUserscript.match(sharedRe)) {
+        console.error('Error: No se encontraron los marcadores SHARED-START/SHARED-END en el userscript');
+        process.exit(1);
+    }
+    // El bloque compartido no puede depender de APIs de extensión
+    if (/\b(chrome|browser)\.|\bGM_/.test(contentShared[0])) {
+        console.error('Error: el bloque compartido de content.js no puede usar chrome./browser./GM_');
+        process.exit(1);
+    }
+    // Respetar los saltos de línea del userscript
+    const eol = updatedUserscript.includes('\r\n') ? '\r\n' : '\n';
+    const sharedBlock = contentShared[0].replace(/\r?\n/g, eol);
+    updatedUserscript = updatedUserscript.replace(sharedRe, () => sharedBlock);
+    console.log('✓ bloque compartido extraído de content.js');
     
     if (updatedUserscript !== userscriptContent) {
         fs.writeFileSync(USERSCRIPT_JS, updatedUserscript, 'utf8');
@@ -96,6 +122,7 @@ try {
         console.log('\nArchivos sincronizados:');
         console.log('  - options.js (fuente) → background.js');
         console.log('  - options.js (fuente) → userscript (con URLs transformadas)');
+        console.log('  - content.js (bloque SHARED) → userscript');
     } else {
         console.log('\n✓ Todos los temas ya están sincronizados (sin cambios).');
     }
