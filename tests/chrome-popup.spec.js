@@ -100,7 +100,11 @@ test.describe('selector de temas en Chrome', () => {
     }));
     expect(reply.key).toEqual(expect.any(String));
     expect(reply.key).not.toBe('moodle');
-    expect(reply.theme.images.background).toMatch(/^https:\/\/ext\.invalid\/assets\//);
+    // El tema es aleatorio y no todos tienen fondo (whatsapp solo trae logo): sus imágenes propias,
+    // sean cuales sean, se resuelven a la extensión.
+    const assets = Object.values(reply.theme.images).filter((url) => url && !/^https?:\/\/(?!ext\.invalid)/.test(url));
+    expect(assets.length).toBeGreaterThan(0);
+    for (const url of assets) expect(url).toMatch(/^https:\/\/ext\.invalid\/assets\//);
   });
 });
 
