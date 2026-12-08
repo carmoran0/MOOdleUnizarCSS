@@ -3,7 +3,8 @@
 // contexto no permite Workers (CSP de la página, contenido de extensión...), ese mismo texto se
 // importa como módulo y pdf.js corre en el hilo principal (globalThis.pdfjsWorker).
 import { getDocument, GlobalWorkerOptions, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import workerSource from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs' with { type: 'text' };
+// Sin minificar, como el resto de los bundles (revisión de AMO).
+import workerText from 'pdfjs-dist/legacy/build/pdf.worker.mjs' with { type: 'text' };
 
 const WORKER_TIMEOUT = 10000;
 let extractTimeout = 60000;
@@ -14,6 +15,8 @@ export const setExtractTimeout = (ms) => { extractTimeout = ms; };
 /** Minúsculas y sin tildes: «Transformación» -> «transformacion». */
 export const foldText = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+// Sin el comentario del source map: el .map no se empaqueta y, desde un blob:, no se podría resolver.
+const workerSource = workerText.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, '\n');
 const workerUrl = () => URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
 
 // Resuelve con el Worker cuando pdf.js avisa de que está listo (su primer mensaje).

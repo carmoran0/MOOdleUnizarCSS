@@ -45,6 +45,14 @@ test('las rutas de assets están resueltas por plataforma', () => {
   expect(read(USERSCRIPT)).toContain('https://cdn.jsdelivr.net/gh/carmoran0/MOOdleUnizarCSS@main/fextension/');
 });
 
+test('el worker de pdf.js va sin minificar (revisión de AMO)', () => {
+  for (const file of ['dist/extension/content.js', USERSCRIPT]) {
+    const text = read(file);
+    expect(text, file).toContain('globalThis.pdfjsWorker = {');
+    expect(text, file).not.toContain('globalThis.pdfjsWorker={WorkerMessageHandler}');
+  }
+});
+
 // Cada bundle arranca sin errores (el orden de evaluación del ciclo
 // plataforma <-> defaults/themes depende de la entrada).
 test('la página de opciones carga los temas', async ({ page }) => {
