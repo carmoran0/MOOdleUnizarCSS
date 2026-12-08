@@ -162,6 +162,22 @@ test.describe('cliente de Moodle', () => {
     expect(await resolveWith(page, 'foreign')).toBeNull();
   });
 
+  test('con un wwwroot de otro origen no se envía nada (ni el sesskey)', async ({ page }) => {
+    await open(page);
+    const sent = [];
+    page.on('request', (r) => { if (!r.url().startsWith('https://moodle.unizar.es/add/course/view.php?id=900006')) sent.push(r.url()); });
+    const errors = await page.evaluate(async () => {
+      for (const s of document.querySelectorAll('script:not([src])')) {
+        s.textContent = s.textContent.replace(/"wwwroot":"[^"]+"/, '"wwwroot":"https:\/\/evil.example\/add"');
+      }
+      const name = (p) => p.then(() => 'ok', (e) => `${e.name}:${e instanceof MoodleClient.MoodleSessionError}`);
+      return [await name(MoodleClient.ajax('core_x', {})), await name(MoodleClient.fetchCourseItems(900006)), await name(MoodleClient.resolveResourceRevision(5))];
+    });
+    expect(errors).toEqual(['Error:false', 'Error:false', 'Error:false']);
+    expect(sent).toEqual([]);
+    expect(page.externalRequests).toEqual([]);
+  });
+
   test('fetchInProgressCourses', async ({ page }) => {
     await open(page);
     const courses = await page.evaluate(() => MoodleClient.fetchInProgressCourses());

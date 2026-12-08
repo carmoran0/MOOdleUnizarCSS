@@ -496,8 +496,20 @@
   });
 
   // src/moodle/api.js
+  function isSameOrigin(url) {
+    try {
+      return new URL(url).origin === location.origin;
+    } catch {
+      return false;
+    }
+  }
+  function moodleRoot(what) {
+    const session = getSession();
+    if (!isSameOrigin(session.wwwroot)) throw new Error(`${what}: wwwroot de otro origen (${session.wwwroot || "vacío"})`);
+    return session;
+  }
   async function ajax(method, args = {}) {
-    const { wwwroot, sesskey } = getSession();
+    const { wwwroot, sesskey } = moodleRoot(method);
     const url = `${wwwroot}/lib/ajax/service.php?sesskey=${encodeURIComponent(sesskey ?? "")}&info=${encodeURIComponent(method)}`;
     const response = await fetch(url, {
       method: "POST",
@@ -553,21 +565,16 @@
     } catch (err) {
       if (err instanceof MoodleSessionError) throw err;
     }
-    const { wwwroot } = getSession();
+    const { wwwroot } = moodleRoot("course/view.php");
     const response = await fetch(`${wwwroot}/course/view.php?id=${courseId}`);
     if (!response.ok) throw new Error(`course/view.php: HTTP ${response.status}`);
     return { items: itemsFromHtml(await response.text()), complete: false };
   }
   function isLoginUrl(url) {
-    try {
-      const u = new URL(url);
-      return u.origin === location.origin && u.pathname.includes("/login/");
-    } catch {
-      return false;
-    }
+    return isSameOrigin(url) && new URL(url).pathname.includes("/login/");
   }
   async function resolveResourceRevision(cmid) {
-    const { wwwroot } = getSession();
+    const { wwwroot } = moodleRoot("mod/resource/view.php");
     let response;
     try {
       response = await fetch(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, { method: "HEAD" });
@@ -3093,7 +3100,7 @@
     }
     throw new Error(`Invalid factory url: "${val}" must include trailing slash.`);
   }
-  function isSameOrigin(baseUrl, otherUrl) {
+  function isSameOrigin2(baseUrl, otherUrl) {
     const base = URL.parse(baseUrl);
     if (!base?.origin || base.origin === "null") {
       return false;
@@ -3102,7 +3109,7 @@
     return base.origin === other.origin;
   }
   function getWorkerSrc(src) {
-    if (!isSameOrigin(window.location, src)) {
+    if (!isSameOrigin2(window.location, src)) {
       const wrapper = `await import("${new URL(src, window.location).href}");`;
       return URL.createObjectURL(new Blob([wrapper], {
         type: "text/javascript"
@@ -35734,6 +35741,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     async function process2({ course, item }) {
       const resolved = await resolveResourceRevision(item.cmid);
       if (!resolved) return;
+      if (!isSameOrigin(resolved.url)) return;
       const fileName = resolved.fileName.split("/").pop();
       if (!isPdf({ fileName, mime: resolved.mime })) return;
       const existing = await store.getFile(item.cmid);

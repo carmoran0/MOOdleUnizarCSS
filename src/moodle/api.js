@@ -10,8 +10,24 @@ export class MoodleSessionError extends Error {
 
 const SESSION_ERRORCODES = ['servicerequireslogin', 'invalidsesskey', 'requireloginerror'];
 
+/** `true` si `url` es del mismo origen que la página. */
+export function isSameOrigin(url) {
+  try {
+    return new URL(url).origin === location.origin;
+  } catch {
+    return false;
+  }
+}
+
+// wwwroot sale del HTML de la página: si no es de este origen no se le manda nada (ni el sesskey).
+function moodleRoot(what) {
+  const session = getSession();
+  if (!isSameOrigin(session.wwwroot)) throw new Error(`${what}: wwwroot de otro origen (${session.wwwroot || 'vacío'})`);
+  return session;
+}
+
 export async function ajax(method, args = {}) {
-  const { wwwroot, sesskey } = getSession();
+  const { wwwroot, sesskey } = moodleRoot(method);
   const url = `${wwwroot}/lib/ajax/service.php?sesskey=${encodeURIComponent(sesskey ?? '')}&info=${encodeURIComponent(method)}`;
   const response = await fetch(url, {
     method: 'POST',
@@ -71,7 +87,7 @@ export async function fetchCourseItems(courseId) {
   } catch (err) {
     if (err instanceof MoodleSessionError) throw err;
   }
-  const { wwwroot } = getSession();
+  const { wwwroot } = moodleRoot('course/view.php');
   const response = await fetch(`${wwwroot}/course/view.php?id=${courseId}`);
   if (!response.ok) throw new Error(`course/view.php: HTTP ${response.status}`);
   return { items: itemsFromHtml(await response.text()), complete: false };
@@ -79,16 +95,11 @@ export async function fetchCourseItems(courseId) {
 
 /** `true` si `url` es una página de login de este mismo Moodle (adonde redirige una sesión caducada). */
 export function isLoginUrl(url) {
-  try {
-    const u = new URL(url);
-    return u.origin === location.origin && u.pathname.includes('/login/');
-  } catch {
-    return false;
-  }
+  return isSameOrigin(url) && new URL(url).pathname.includes('/login/');
 }
 
 export async function resolveResourceRevision(cmid) {
-  const { wwwroot } = getSession();
+  const { wwwroot } = moodleRoot('mod/resource/view.php');
   let response;
   try {
     response = await fetch(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, { method: 'HEAD' });

@@ -46,7 +46,7 @@ async function open(page, world) {
   await page.goto(MY);
   await page.addScriptTag({ content: bundle });
   await page.evaluate((path) => {
-    Object.assign(window, { __revs: {}, __sizes: {}, __corrupt: [], __sessionDown: {}, __getLogin: {}, __calls: { head: 0, get: 0, getUrls: [] } });
+    Object.assign(window, { __revs: {}, __sizes: {}, __corrupt: [], __sessionDown: {}, __getLogin: {}, __foreign: [], __calls: { head: 0, get: 0, getUrls: [] } });
     const LOGIN = 'https://moodle.unizar.es/add/login/index.php';
     const html = (url) => {
       const res = new Response('<html>login</html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
@@ -65,7 +65,8 @@ async function open(page, world) {
         const headers = { 'content-type': 'application/pdf' };
         if (window.__sizes[id]) headers['content-length'] = String(window.__sizes[id]);
         const res = new Response(null, { status: 200, headers });
-        Object.defineProperty(res, 'url', { value: `https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/${window.__revs[id] ?? 1}/f${id}.pdf` });
+        const host = window.__foreign.includes(id) ? 'evil.example' : 'moodle.unizar.es';
+        Object.defineProperty(res, 'url', { value: `https://${host}/add/pluginfile.php/9/mod_resource/content/${window.__revs[id] ?? 1}/f${id}.pdf` });
         return res;
       }
       if (url.includes('/pluginfile.php/9/')) {
@@ -170,6 +171,15 @@ test.describe('indexador incremental', () => {
       expect(await page.evaluate(() => window.__stubStorage['mup:search:lastRun'])).toBe(JSON.stringify(1));
     });
   }
+
+  test('un archivo que acaba en otro origen no se descarga', async ({ page }) => {
+    await open(page, { ids: [R1] });
+    await page.evaluate((id) => { window.__foreign.push(id); }, R1);
+    expect(await run(page)).toEqual(REPORT);
+    expect((await calls(page)).get).toBe(0);
+    expect(await files(page)).toEqual([]);
+    expect(page.externalRequests).toEqual([]);
+  });
 
   test('un recurso desaparecido se borra del índice', async ({ page }) => {
     const world = { ids: [R1, R2] };

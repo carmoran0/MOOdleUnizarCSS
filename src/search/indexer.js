@@ -1,6 +1,6 @@
 // Indexado incremental de los PDF de las asignaturas en curso (texto -> store local).
 import { storage } from '#platform';
-import { fetchInProgressCourses, fetchCourseItems, resolveResourceRevision, isLoginUrl, MoodleSessionError } from '../moodle/api.js';
+import { fetchInProgressCourses, fetchCourseItems, resolveResourceRevision, isLoginUrl, isSameOrigin, MoodleSessionError } from '../moodle/api.js';
 import { extractPdfPages } from './pdftext.js';
 import { openStore } from './store.js';
 
@@ -61,6 +61,7 @@ export async function runIndex({ onProgress, signal } = {}) {
     async function process({ course, item }) {
         const resolved = await resolveResourceRevision(item.cmid);
         if (!resolved) return; // no es un archivo de pluginfile
+        if (!isSameOrigin(resolved.url)) return; // solo se descarga de este mismo Moodle
         const fileName = resolved.fileName.split('/').pop();
         if (!isPdf({ fileName, mime: resolved.mime })) return;
 
