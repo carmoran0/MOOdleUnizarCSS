@@ -39,86 +39,44 @@ export function applyCustomStyles(config) {
     const calendarBgUrl = safeUrl(config.images.calendarBg);
     const screamerUrl = safeUrl(config.images.screamer1);
     
-    // Estilos básicos (sin la opción 'liquid glass')
-    let advancedNavbarStyles = (() => {
-        function parseColor(str) {
-            if (!str) return null;
-            str = str.trim();
-            // rgb/rgba
-            const rgbMatch = str.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/i);
-            if (rgbMatch) return { r: +rgbMatch[1], g: +rgbMatch[2], b: +rgbMatch[3] };
-            // hex #rrggbb or #rgb
-            const hexMatch = str.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-            if (hexMatch) {
-                let hex = hexMatch[1];
-                if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
-                return {
-                    r: parseInt(hex.slice(0, 2), 16),
-                    g: parseInt(hex.slice(2, 4), 16),
-                    b: parseInt(hex.slice(4, 6), 16)
-                };
-            }
-            return null;
+    // El color de texto de la barra lo calcula navbar-contrast.js (--mup-nav-*) con el fondo ya pintado.
+    // Con imagen en la barra, cada enlace lleva un fondo oscuro propio para asegurar el contraste.
+    const linkBg = navbarBgUrl ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.03)';
+    const advancedNavbarStyles = `
+        /* Scopear las reglas a .navbar para no romper otros elementos que compartan la clase .nav-link */
+        .navbar .nav-link, .navbar #user-menu-toggle {
+            color: var(--mup-nav-text, #ffffff) !important;
+            text-shadow: var(--mup-nav-shadow, 0 1px 2px rgba(0,0,0,0.65)) !important;
+            border-radius: 6px !important;
+            transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+            background-color: ${linkBg} !important;
+            backdrop-filter: blur(6px) saturate(120%) !important;
+            -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
         }
-
-        function getNavbarBaseColor() {
-            // Prefer explicit config.navbarColor, si no existe intentar leer el estilo computado
-            if (navbarColor) return navbarColor;
-            const el = document.querySelector('.bg-primary') || document.querySelector('.navbar') || document.querySelector('.navbar.navbar-dark');
-            if (!el) return null;
-            return window.getComputedStyle(el).backgroundColor;
+        .navbar .nav-link {
+            padding: 8px 12px !important;
+            margin: 0 2px !important;
         }
-
-        const base = getNavbarBaseColor();
-        const rgb = parseColor(base);
-        // contraste por luminancia: si luminancia alta -> texto oscuro, si baja -> texto claro
-        let textColor = '#fff';
-        if (rgb) {
-            const L = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
-            textColor = L > 0.6 ? '#111' : '#fff';
-        } else {
-            // fallback si no se puede determinar
-            textColor = '#fff';
+        .navbar .nav-link:hover {
+            background-color: ${navbarBgUrl ? 'rgba(0,0,0,0.7)' : 'var(--mup-nav-hover, rgba(0,0,0,0.12))'} !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08) !important;
+            color: var(--mup-nav-text, #ffffff) !important;
         }
-
-        const shadow = textColor === '#fff' ? '0 1px 2px rgba(0,0,0,0.65)' : '0 1px 0 rgba(255,255,255,0.6)';
-        const hoverBg = textColor === '#fff' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)';
-        const activeBg = textColor === '#fff' ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.18)';
-
-        // Scopear las reglas a .navbar para no romper otros elementos que compartan la clase .nav-link
-        return `
-            .navbar .nav-link {
-                color: ${textColor} !important;
-                text-shadow: ${shadow} !important;
-                border-radius: 6px !important;
-                padding: 8px 12px !important;
-                margin: 0 2px !important;
-                transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
-                /* Fondo semitransparente para asegurar contraste sobre imágenes */
-                background-color: rgba(255,255,255,0.03) !important;
-                backdrop-filter: blur(6px) saturate(120%) !important;
-                -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
-            }
-            .navbar .nav-link:hover {
-                background-color: ${hoverBg} !important;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.08) !important;
-                color: ${textColor} !important;
-            }
-            .navbar .nav-link.active, .navbar .nav-link[aria-current="page"] {
-                background-color: ${activeBg} !important;
-                backdrop-filter: blur(8px) !important;
-                -webkit-backdrop-filter: blur(8px) !important;
-                border: 1px solid rgba(0,0,0,0.06) !important;
-                padding: 0.8rem 1.5rem !important;
-            }`;
-    })();
+        .navbar .nav-link.active, .navbar .nav-link[aria-current="page"] {
+            background-color: ${navbarBgUrl ? 'rgba(0,0,0,0.7)' : 'var(--mup-nav-active, rgba(0,0,0,0.18))'} !important;
+            backdrop-filter: blur(8px) !important;
+            -webkit-backdrop-filter: blur(8px) !important;
+            border: 1px solid rgba(0,0,0,0.06) !important;
+            padding: 0.8rem 1.5rem !important;
+        }`;
     
     style.textContent = `
         body {
             ${fontStyles}
             ${backgroundStyles}
         }
-        .bg-primary {
+        /* El tema de Moodle fija .navbar.bg-primary con !important: hace falta más especificidad */
+        .bg-primary, nav.navbar.fixed-top.navbar-dark.bg-primary {
             ${navbarColorStyles}
             ${navbarBgUrl ? `
             background-image: url("${navbarBgUrl}") !important;
@@ -136,10 +94,10 @@ export function applyCustomStyles(config) {
             max-width: 1000px !important;
         }
         .navbar.navbar-dark.bg-dark .editmode-switch-form, .navbar.navbar-dark.bg-dark .editmode-switch-form label, .navbar.navbar-dark.bg-primary .editmode-switch-form, .navbar.navbar-dark.bg-primary .editmode-switch-form label {
-            color: #000 !important;
+            color: var(--mup-nav-text, #ffffff) !important;
         }
         .navbar.navbar-dark.bg-primary .nav-link .icon, .navbar.navbar-dark.bg-primary .nav-link a .icon, .navbar.navbar-dark.bg-primary .usermenu .dropdown-toggle {
-            color: #3e3e3e !important;
+            color: var(--mup-nav-text, #ffffff) !important;
         }
         .activityiconcontainer.content:not(.isbranded) .activityicon:not(.nofilter), .activityiconcontainer.content:not(.isbranded) .icon:not(.nofilter) {
             filter: hue-rotate(1.5turn);

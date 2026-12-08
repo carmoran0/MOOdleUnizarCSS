@@ -471,74 +471,41 @@
     const navbarBgUrl = safeUrl(config.images.navbarBg);
     const calendarBgUrl = safeUrl(config.images.calendarBg);
     const screamerUrl = safeUrl(config.images.screamer1);
-    let advancedNavbarStyles = (() => {
-      function parseColor(str) {
-        if (!str) return null;
-        str = str.trim();
-        const rgbMatch = str.match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)/i);
-        if (rgbMatch) return { r: +rgbMatch[1], g: +rgbMatch[2], b: +rgbMatch[3] };
-        const hexMatch = str.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-        if (hexMatch) {
-          let hex = hexMatch[1];
-          if (hex.length === 3) hex = hex.split("").map((c) => c + c).join("");
-          return {
-            r: parseInt(hex.slice(0, 2), 16),
-            g: parseInt(hex.slice(2, 4), 16),
-            b: parseInt(hex.slice(4, 6), 16)
-          };
+    const linkBg = navbarBgUrl ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.03)";
+    const advancedNavbarStyles = `
+        /* Scopear las reglas a .navbar para no romper otros elementos que compartan la clase .nav-link */
+        .navbar .nav-link, .navbar #user-menu-toggle {
+            color: var(--mup-nav-text, #ffffff) !important;
+            text-shadow: var(--mup-nav-shadow, 0 1px 2px rgba(0,0,0,0.65)) !important;
+            border-radius: 6px !important;
+            transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
+            background-color: ${linkBg} !important;
+            backdrop-filter: blur(6px) saturate(120%) !important;
+            -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
         }
-        return null;
-      }
-      function getNavbarBaseColor() {
-        if (navbarColor) return navbarColor;
-        const el = document.querySelector(".bg-primary") || document.querySelector(".navbar") || document.querySelector(".navbar.navbar-dark");
-        if (!el) return null;
-        return window.getComputedStyle(el).backgroundColor;
-      }
-      const base = getNavbarBaseColor();
-      const rgb = parseColor(base);
-      let textColor = "#fff";
-      if (rgb) {
-        const L = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
-        textColor = L > 0.6 ? "#111" : "#fff";
-      } else {
-        textColor = "#fff";
-      }
-      const shadow = textColor === "#fff" ? "0 1px 2px rgba(0,0,0,0.65)" : "0 1px 0 rgba(255,255,255,0.6)";
-      const hoverBg = textColor === "#fff" ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.12)";
-      const activeBg = textColor === "#fff" ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.18)";
-      return `
-            .navbar .nav-link {
-                color: ${textColor} !important;
-                text-shadow: ${shadow} !important;
-                border-radius: 6px !important;
-                padding: 8px 12px !important;
-                margin: 0 2px !important;
-                transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease !important;
-                /* Fondo semitransparente para asegurar contraste sobre imágenes */
-                background-color: rgba(255,255,255,0.03) !important;
-                backdrop-filter: blur(6px) saturate(120%) !important;
-                -webkit-backdrop-filter: blur(6px) saturate(120%) !important;
-            }
-            .navbar .nav-link:hover {
-                background-color: ${hoverBg} !important;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.08) !important;
-                color: ${textColor} !important;
-            }
-            .navbar .nav-link.active, .navbar .nav-link[aria-current="page"] {
-                background-color: ${activeBg} !important;
-                backdrop-filter: blur(8px) !important;
-                -webkit-backdrop-filter: blur(8px) !important;
-                border: 1px solid rgba(0,0,0,0.06) !important;
-                padding: 0.8rem 1.5rem !important;
-            }`;
-    })();
+        .navbar .nav-link {
+            padding: 8px 12px !important;
+            margin: 0 2px !important;
+        }
+        .navbar .nav-link:hover {
+            background-color: ${navbarBgUrl ? "rgba(0,0,0,0.7)" : "var(--mup-nav-hover, rgba(0,0,0,0.12))"} !important;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08) !important;
+            color: var(--mup-nav-text, #ffffff) !important;
+        }
+        .navbar .nav-link.active, .navbar .nav-link[aria-current="page"] {
+            background-color: ${navbarBgUrl ? "rgba(0,0,0,0.7)" : "var(--mup-nav-active, rgba(0,0,0,0.18))"} !important;
+            backdrop-filter: blur(8px) !important;
+            -webkit-backdrop-filter: blur(8px) !important;
+            border: 1px solid rgba(0,0,0,0.06) !important;
+            padding: 0.8rem 1.5rem !important;
+        }`;
     style.textContent = `
         body {
             ${fontStyles}
             ${backgroundStyles}
         }
-        .bg-primary {
+        /* El tema de Moodle fija .navbar.bg-primary con !important: hace falta más especificidad */
+        .bg-primary, nav.navbar.fixed-top.navbar-dark.bg-primary {
             ${navbarColorStyles}
             ${navbarBgUrl ? `
             background-image: url("${navbarBgUrl}") !important;
@@ -556,10 +523,10 @@
             max-width: 1000px !important;
         }
         .navbar.navbar-dark.bg-dark .editmode-switch-form, .navbar.navbar-dark.bg-dark .editmode-switch-form label, .navbar.navbar-dark.bg-primary .editmode-switch-form, .navbar.navbar-dark.bg-primary .editmode-switch-form label {
-            color: #000 !important;
+            color: var(--mup-nav-text, #ffffff) !important;
         }
         .navbar.navbar-dark.bg-primary .nav-link .icon, .navbar.navbar-dark.bg-primary .nav-link a .icon, .navbar.navbar-dark.bg-primary .usermenu .dropdown-toggle {
-            color: #3e3e3e !important;
+            color: var(--mup-nav-text, #ffffff) !important;
         }
         .activityiconcontainer.content:not(.isbranded) .activityicon:not(.nofilter), .activityiconcontainer.content:not(.isbranded) .icon:not(.nofilter) {
             filter: hue-rotate(1.5turn);
@@ -751,11 +718,76 @@
     return observer;
   }
 
+  // src/core/contrast.js
+  function parseColor(css) {
+    if (typeof css !== "string") return null;
+    const s = css.trim();
+    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (hex) {
+      const h = hex[1].length === 3 ? hex[1].replace(/./g, (c) => c + c) : hex[1];
+      return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+    }
+    const rgb = s.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
+    if (rgb) {
+      const out = { r: +rgb[1], g: +rgb[2], b: +rgb[3] };
+      if (rgb[4] !== void 0) out.a = rgb[4].endsWith("%") ? parseFloat(rgb[4]) / 100 : +rgb[4];
+      return out;
+    }
+    return null;
+  }
+  function luminance({ r, g, b }) {
+    const lin = (v) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+  function contrastRatio(a, b) {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  function composite(top, bottom) {
+    const a = top.a ?? 1;
+    return {
+      r: top.r * a + bottom.r * (1 - a),
+      g: top.g * a + bottom.g * (1 - a),
+      b: top.b * a + bottom.b * (1 - a)
+    };
+  }
+  function pickTextColor(bg) {
+    return contrastRatio({ r: 255, g: 255, b: 255 }, bg) >= contrastRatio({ r: 17, g: 17, b: 17 }, bg) ? "#ffffff" : "#111111";
+  }
+
+  // src/core/navbar-contrast.js
+  function renderedBackground(el) {
+    const layers = [];
+    for (let node = el; node; node = node.parentElement) {
+      const c = parseColor(getComputedStyle(node).backgroundColor);
+      if (c && (c.a ?? 1) > 0) layers.push(c);
+      if (c && (c.a ?? 1) === 1) break;
+    }
+    let base = layers.length && (layers[layers.length - 1].a ?? 1) === 1 ? layers.pop() : { r: 255, g: 255, b: 255 };
+    while (layers.length) base = composite(layers.pop(), base);
+    return base;
+  }
+  function applyNavbarContrast(config) {
+    const root = document.documentElement;
+    let text = "#ffffff";
+    const bar = document.querySelector("nav.navbar");
+    if (!safeUrl(config.images.navbarBg) && bar) text = pickTextColor(renderedBackground(bar));
+    const light = text === "#ffffff";
+    root.style.setProperty("--mup-nav-text", text);
+    root.style.setProperty("--mup-nav-shadow", light ? "0 1px 2px rgba(0,0,0,0.65)" : "0 1px 0 rgba(255,255,255,0.6)");
+    root.style.setProperty("--mup-nav-hover", light ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.12)");
+    root.style.setProperty("--mup-nav-active", light ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.18)");
+  }
+
   // src/core/index.js
   var features = [];
   function registerFeature({ id, apply, shouldRun = () => true }) {
     features.push({ id, apply, shouldRun });
   }
+  registerFeature({ id: "navbar-contrast", apply: applyNavbarContrast });
   registerFeature({ id: "images", apply: replaceImages });
   registerFeature({ id: "backgrounds", apply: applyCustomBackgrounds });
   registerFeature({ id: "hide", apply: hideNavbarElements });

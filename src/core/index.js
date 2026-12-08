@@ -6,6 +6,7 @@ import { hideNavbarElements } from './hide.js';
 import { addCustomParagraph } from './paragraph.js';
 import { loadOnekoScript } from './oneko.js';
 import { observeRelevantMutations } from './observer.js';
+import { applyNavbarContrast } from './navbar-contrast.js';
 import { resetProcessed } from './processed.js';
 
 const features = [];
@@ -19,6 +20,7 @@ export function registerFeature({ id, apply, shouldRun = () => true }) {
 }
 
 // Funciones de siempre (antes, el cuerpo de applyAllModifications)
+registerFeature({ id: 'navbar-contrast', apply: applyNavbarContrast });
 registerFeature({ id: 'images', apply: replaceImages });
 registerFeature({ id: 'backgrounds', apply: applyCustomBackgrounds });
 registerFeature({ id: 'hide', apply: hideNavbarElements });
