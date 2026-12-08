@@ -114,3 +114,16 @@ test('el background responde con un tema aleatorio que no es moodle', async ({ p
     expect(theme.name).toBeTruthy();
   }
 });
+
+// Chrome rechaza un content script si no es UTF-8 «válido» para él: además de bytes mal formados,
+// tampoco admite no-caracteres Unicode (U+FDD0–U+FDEF y U+xFFFE/U+xFFFF), que Firefox sí acepta.
+test('los JS generados son UTF-8 que Chrome acepta (sin no-caracteres Unicode)', () => {
+  const files = [...readdirSync('dist/chrome', { recursive: true }).map(String)
+    .filter((f) => f.endsWith('.js')).map((f) => path.join('dist/chrome', f)), USERSCRIPT];
+  for (const f of files) {
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(f));
+    const bad = [...text].map((ch) => ch.codePointAt(0))
+      .filter((c) => (c >= 0xfdd0 && c <= 0xfdef) || (c & 0xfffe) === 0xfffe);
+    expect(bad.map((c) => c.toString(16)), f).toEqual([]);
+  }
+});

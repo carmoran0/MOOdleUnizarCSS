@@ -35604,7 +35604,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       channel?.postMessage("changed");
     }
     function deletePages(tx, cmid) {
-      tx.objectStore("pages").delete(IDBKeyRange.bound(`${cmid}:`, `${cmid}:￿`));
+      tx.objectStore("pages").delete(IDBKeyRange.bound(`${cmid}:`, `${cmid}:\uFFFF`));
     }
     async function getIndex() {
       if (index) return index;

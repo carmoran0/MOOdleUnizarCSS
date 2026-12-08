@@ -1,7 +1,7 @@
 // Build único: src/ -> dist/extension/ (Firefox, firmable) y dist/chrome/ y userscript en la raíz.
 // Uso: node build.mjs  (o npm run build)
 import * as esbuild from 'esbuild';
-import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -59,6 +59,18 @@ await esbuild.build({
     outdir: 'dist/extension',
 });
 
+// Chrome no carga un content script con no-caracteres Unicode (U+FDD0–U+FDEF, U+xFFFE/U+xFFFF):
+// lo da por «no codificado con UTF-8». Con charset utf8 esbuild los escribe tal cual (p. ej. el
+// límite superior de un rango de IndexedDB en src/search/store.js). En JS válido solo pueden ir en
+// cadenas, plantillas, regex o comentarios, donde la secuencia \uXXXX equivale al carácter.
+const escapeNonchars = (text) => text.replace(/\p{Noncharacter_Code_Point}/gu, (ch) =>
+    Array.from({ length: ch.length }, (_, i) => // astral: par sustituto, 🿾
+        '\\u' + ch.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0')).join(''));
+for (const f of readdirSync(DIST).filter((f) => f.endsWith('.js'))) {
+    const p = path.join(DIST, f);
+    writeFileSync(p, escapeNonchars(readFileSync(p, 'utf8')));
+}
+
 // 1b. Manifests por navegador, derivados de fextension/manifest.json (base común).
 // Firefox (dist/extension, lo que firma deploy.yml): background con scripts, sin service_worker
 // (Firefox lo ignora y avisa) y data_collection_permissions obligatorio en gecko.
@@ -83,7 +95,7 @@ const { outputFiles } = await esbuild.build({
     entryPoints: ['src/entries/userscript.js'],
     write: false,
 });
-const body = outputFiles[0].text.replace(/\r\n/g, '\n');
+const body = escapeNonchars(outputFiles[0].text).replace(/\r\n/g, '\n');
 writeFileSync(at('MOOdle-Unizar-Personalizado.user.js'), USERSCRIPT_HEADER + '\n' + body);
 
 console.log(`build ok: dist/extension/ (Firefox), dist/chrome/ y MOOdle-Unizar-Personalizado.user.js (v${USERSCRIPT_VERSION})`);
