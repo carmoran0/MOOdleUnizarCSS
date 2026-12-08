@@ -8,6 +8,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "minisearch": "^7.2.0",
+    "pdfjs-dist": "^6.5.438"
   }
 }
