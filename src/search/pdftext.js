@@ -1,7 +1,7 @@
 // Texto de PDFs con pdf.js (build `legacy`: el moderno usa APIs que Firefox 115 no tiene).
-// El worker entra en el bundle como texto y se arranca desde un blob: URL. Si el contexto no
-// permite Workers (CSP de la página, contenido de extensión...), pdf.js corre en el hilo
-// principal con el worker importado como módulo (globalThis.pdfjsWorker).
+// El worker entra en el bundle una sola vez, como texto, y se arranca desde un blob: URL. Si el
+// contexto no permite Workers (CSP de la página, contenido de extensión...), ese mismo texto se
+// importa como módulo y pdf.js corre en el hilo principal (globalThis.pdfjsWorker).
 import { getDocument, GlobalWorkerOptions, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import workerSource from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs' with { type: 'text' };
 
@@ -10,10 +10,12 @@ const WORKER_TIMEOUT = 10000;
 /** Minúsculas y sin tildes: «Transformación» -> «transformacion». */
 export const foldText = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+const workerUrl = () => URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
+
 // Resuelve con el Worker cuando pdf.js avisa de que está listo (su primer mensaje).
 function startWorker() {
     return new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' }));
+        const url = workerUrl();
         let worker;
         let timer;
         const done = (error) => {
@@ -38,10 +40,22 @@ function startWorker() {
     });
 }
 
+// Hilo principal: import() de una variable, que esbuild deja tal cual (no duplica el worker).
+async function importWorker() {
+    const url = workerUrl();
+    try {
+        globalThis.pdfjsWorker = await import(url);
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
 let setup;
 const setupWorker = () => (setup ??= startWorker().then(
     (worker) => { GlobalWorkerOptions.workerPort = worker; },
-    async () => { globalThis.pdfjsWorker = await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs'); },
+    (workerError) => importWorker().catch((importError) => {
+        throw new Error(`pdf.js could not start (worker: ${workerError?.message ?? workerError}; main thread: ${importError?.message ?? importError})`);
+    }),
 ));
 
 async function extract(data) {

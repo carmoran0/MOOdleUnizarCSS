@@ -103,6 +103,16 @@ test.describe('extractPdfPages', () => {
     expect(page.consoleMessages.filter((m) => !m.includes('Content Security Policy'))).toEqual([]);
     expect(page.externalRequests).toEqual([]);
   });
+
+  test('si la CSP bloquea Workers y blob: en scripts, rechaza con un error claro', async ({ page }) => {
+    // Sin worker-src, script-src rige también los Workers.
+    await open(page, { headers: { 'content-security-policy': "script-src 'unsafe-inline'" } });
+    const error = await page.evaluate(async (path) => {
+      const data = await (await fetch('/add/' + path)).arrayBuffer();
+      return Search.extractPdfPages(data).then(() => null, (e) => e.message);
+    }, PDF_PATH);
+    expect(error).toMatch(/^pdf\.js could not start \(worker: .+; main thread: .+\)$/);
+  });
 });
 
 test.describe('índice local (IndexedDB + MiniSearch)', () => {
