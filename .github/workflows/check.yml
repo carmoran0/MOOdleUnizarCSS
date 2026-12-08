@@ -1,0 +1,17 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Sync themes twice and syntax check
+        run: |
+          node sync-themes.js && node sync-themes.js && for f in sync-themes.js MOOdle-Unizar-Personalizado.user.js fextension/*.js; do node --check "$f"; done

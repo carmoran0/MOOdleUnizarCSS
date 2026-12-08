@@ -62,7 +62,7 @@ try {
     // ============================================
     // 2. Sincronizar al userscript (transformando URLs)
     // ============================================
-    const userscriptMatch = userscriptContent.match(/const PREDEFINED_THEMES = \{[\s\S]*?\n    \};/);
+    const userscriptMatch = userscriptContent.match(/const PREDEFINED_THEMES = \{[\s\S]*?\n\};/);
     
     if (!userscriptMatch) {
         console.error('Error: No se pudo encontrar PREDEFINED_THEMES en el userscript');

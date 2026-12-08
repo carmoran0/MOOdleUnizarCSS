@@ -2,10 +2,6 @@ name: Release Firefox Extension
 
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Versión nueva (ej: 1.1)"
-        required: true
 
 permissions:
   contents: write
@@ -32,17 +28,8 @@ jobs:
       - name: Determine version
         id: manifest
         run: |
-          DEFAULT_VERSION=$(jq -r .version fextension/manifest.json)
-          VERSION="${{ github.event.inputs.version }}"
-          if [ -z "$VERSION" ]; then
-            VERSION="$DEFAULT_VERSION"
-          fi
+          VERSION=$(jq -r .version fextension/manifest.json)
           echo "version=$VERSION" >> $GITHUB_OUTPUT
-
-      - name: Build extension zip (optional)
-        run: |
-          mkdir -p build
-          zip -r build/extension.zip fextension
 
       - name: Sync themes from options.js
         run: |
