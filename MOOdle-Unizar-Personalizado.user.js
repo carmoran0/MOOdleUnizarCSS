@@ -1002,14 +1002,16 @@
     node.append(...children);
     return node;
   }
+  var RETRY_MS = 60 * 1e3;
   function startCheck(courseId) {
     let state = states.get(courseId);
-    if (state) return state;
-    state = { changes: null, sessionError: false };
+    if (state && !(state.failedAt != null && Date.now() - state.failedAt >= RETRY_MS)) return state;
+    state = { changes: null, sessionError: false, failedAt: null };
     state.promise = checkCourse(courseId).then(({ changes }) => {
       state.changes = changes;
     }).catch((err) => {
       if (err instanceof MoodleSessionError) state.sessionError = true;
+      else state.failedAt = Date.now();
     }).then(() => refresh(courseId));
     states.set(courseId, state);
     return state;
@@ -1036,6 +1038,8 @@
     dialog.append(el("h2", { class: "h4" }, "Novedades"));
     if (state.sessionError) {
       dialog.append(el("p", { class: "text-danger" }, "Sesión caducada, recarga Moodle"));
+    } else if (state.failedAt != null) {
+      dialog.append(el("p", { class: "text-danger" }, "No se pudo comprobar las novedades"));
     } else if (!state.changes) {
       dialog.append(el("p", {}, "Comprobando…"));
     } else if (countChanges(state.changes) === 0) {
@@ -1086,7 +1090,7 @@
     if (document.querySelector(TAB)) return;
     const nav = document.querySelector(NAV);
     if (!nav) return;
-    const link = el("a", { class: "nav-link", role: "menuitem", href: "#", tabindex: "-1" }, "Novedades");
+    const link = el("a", { class: "nav-link", role: "menuitem", href: "#", tabindex: "0" }, "Novedades");
     link.addEventListener("click", (e) => {
       e.preventDefault();
       openPanel(courseId);

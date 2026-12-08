@@ -129,6 +129,34 @@ for (const target of targets) {
       await expect(page.locator('li[data-mup="changes-tab"]')).toHaveCount(0);
     });
 
+    test('fallo de red (HTTP 500): mensaje de error, sin «Comprobando…» ni contador', async ({ page }) => {
+      await routeMoodle(page, { files: { 'lib/ajax/service.php': { status: 500, headers: { 'content-type': 'text/html' }, body: '<html>Error</html>' } } });
+      await target.stub(page);
+      await fakeHead(page);
+      // Caída total: también falla el respaldo (fetch de course/view.php)
+      await page.addInitScript(() => {
+        const prev = window.fetch;
+        window.fetch = (input, init) => (String(input).includes('/course/view.php') ? Promise.reject(new TypeError('network')) : prev(input, init));
+      });
+      await page.goto(COURSE);
+      await loadContentScript(page, target.file);
+      await page.locator('li[data-mup="changes-tab"] a').click();
+      const panel = page.locator('dialog[data-mup="changes-panel"]');
+      await expect(panel).toContainText('No se pudo comprobar las novedades');
+      await expect(panel).not.toContainText('Comprobando');
+      await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveCount(0);
+    });
+
+    test('teclado: la pestaña es enfocable y Enter abre el panel', async ({ page }) => {
+      await open(page, target);
+      const link = page.locator('li[data-mup="changes-tab"] a');
+      await expect(link).toHaveAttribute('tabindex', '0');
+      await expect(link).toHaveAttribute('role', 'menuitem');
+      await link.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('dialog[data-mup="changes-panel"]')).toBeVisible();
+    });
+
     test('sesión caducada: mensaje en el panel', async ({ page }) => {
       await open(page, target, { ajax: { core_courseformat_get_state: JSON.parse(readFileSync('tests/fixtures/moodle/ajax/ajax-login-error.json', 'utf8')) } });
       await page.locator('li[data-mup="changes-tab"] a').click();
@@ -136,3 +164,17 @@ for (const target of targets) {
     });
   });
 }
+
+test('reaplicar la configuración (cambio de tema) no duplica la pestaña ni repite la consulta', async ({ page }) => {
+  await open(page, targets[0]);
+  await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveText('2');
+  for (const theme of ['dark', 'default']) {
+    await page.evaluate((theme) => {
+      for (const fn of window.__extMessageListeners) fn({ action: 'updateConfig', config: { selectedTheme: theme, features: { enableChangeDetector: true } } }, {}, () => {});
+    }, theme);
+    await page.waitForTimeout(300);
+  }
+  await expect(page.locator('li[data-mup="changes-tab"]')).toHaveCount(1);
+  await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveText('2');
+  expect(await page.evaluate(() => window.__service)).toBe(1);
+});
