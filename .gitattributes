@@ -1,0 +1,2 @@
+# PDFs de prueba: sin conversión de finales de línea (romperían los offsets de la tabla xref)
+*.pdf binary

@@ -1,374 +1,18 @@
+// Página de opciones de la extensión
+import { PREDEFINED_THEMES } from '../themes.js';
+import { DEFAULT_CONFIG as FULL_DEFAULT_CONFIG, onekoSpeed } from '../defaults.js';
+import { loadConfig, saveConfig as storeConfig } from '#platform';
+
 globalThis.browser ??= chrome;
-// Temas predeterminados
-const PREDEFINED_THEMES = {
-    default: {
-        name: 'Family guy claro (default)',
-        images: {
-            background: chrome.runtime.getURL("assets/default/peterIRL.png"),
-            navbarBg: chrome.runtime.getURL("assets/default/giggity.png"),
-            calendarBg: "https://raw.githubusercontent.com/carmoran0/carmoran0.github.io/refs/heads/main/images/gatos.gif",
-            tarjeta: chrome.runtime.getURL("assets/default/peter.jpg"),
-            iconoPDF: chrome.runtime.getURL("assets/default/PETERRRRR.png"),
-            logo: chrome.runtime.getURL("assets/mooodle.png"),
-            userProfile: 'https://www.thispersondoesnotexist.com/',
-            screamer1:'https://raw.githubusercontent.com/carmoran0/carmoran0.github.io/refs/heads/main/images/screamer1.jpeg'
-        },
-        fontFamily: 'Comic Sans MS',
-        navbarColor: '#213C70',
-            features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }
-    },
-        dark: {
-        name: 'Family guy oscuro',
-        images: {
-            background: chrome.runtime.getURL("assets/dark/background.png"),
-            navbarBg: chrome.runtime.getURL("assets/dark/clevnavb.jpeg"),
-            calendarBg: chrome.runtime.getURL("assets/dark/calendar.png"),
-            tarjeta: chrome.runtime.getURL("assets/dark/cocje.png"), //ESTA SON LAS TARJETAS
-            iconoPDF: chrome.runtime.getURL("assets/dark/pdf.png"), // ESTE ES EL PDF
-            logo: chrome.runtime.getURL("assets/mooodle.png"),
-            userProfile: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face',
-            screamer1: ''
-        },
-        fontFamily: 'Comic Sans MS',
-        navbarColor: '#2c3e50',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: false
-        }
-    },
-    moodle: {
-        name: 'Moodle Base',
-        images: {
-            background: '',
-            navbarBg: '',
-            calendarBg: '',
-            tarjeta: '',
-            iconoPDF: '',
-            logo: '',
-            userProfile: '',
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '#213C70',
-        features: {
-            enableBackgroundImages: false,
-            enableImageReplacements: false,
-            enableHideElements: false,
-            enableCustomParagraph: true,
-            enableCustomFont: false,
-            enableOneko: false
-        }
-    },
-    'bar-atrio': {
-        name: 'bar atrio',
-        images: {
-            background: chrome.runtime.getURL("assets/atrio/cocteles.png"),
-            navbarBg: '',
-            calendarBg: '',
-            tarjeta: '',
-            iconoPDF: chrome.runtime.getURL("assets/atrio/chupitos.png"),
-            logo: chrome.runtime.getURL("assets/atrio/logo.png"),
-            userProfile: '',
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '#702121',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: false,
-            enableOneko: true
-        }
-    },
-    'vaca': {
-        name: 'vaca',
-        images: {
-            background: chrome.runtime.getURL("assets/vaca/vacapatin.jpeg"),
-            navbarBg: chrome.runtime.getURL("assets/vaca/navbar.jpeg"),
-            calendarBg: '',
-            tarjeta: '',
-            iconoPDF: '',
-            logo: chrome.runtime.getURL("assets/vaca/logo.JPG"),
-            userProfile: '',
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '#213C70',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }
-    },
-    'psoe': {
-        name: 'psoe',
-        images: {
-            background: chrome.runtime.getURL("assets/pesoe/background.png"),
-            navbarBg: '',
-            calendarBg: '',
-            tarjeta: chrome.runtime.getURL("assets/pesoe/fondo.jpeg"),
-            iconoPDF: 'https://s1.qwant.com/thumbr/474x474/3/3/1a5ac4a6d12c5508b4d3b67e84487120de463b4ab4c1e5dd307a887c3556f6/OIP.k0deVH9kL4UdzKpGOPX3qwHaHa.jpg?u=https%3A%2F%2Ftse4.explicit.bing.net%2Fth%2Fid%2FOIP.k0deVH9kL4UdzKpGOPX3qwHaHa%3Fcb%3D12%26pid%3DApi&q=0&b=1&p=0&a=0',
-            logo: chrome.runtime.getURL("assets/pesoe/aragon_horizontal-linea-blanco.png"),
-            userProfile: 'https://s1.qwant.com/thumbr/474x474/3/3/1a5ac4a6d12c5508b4d3b67e84487120de463b4ab4c1e5dd307a887c3556f6/OIP.k0deVH9kL4UdzKpGOPX3qwHaHa.jpg?u=https%3A%2F%2Ftse4.explicit.bing.net%2Fth%2Fid%2FOIP.k0deVH9kL4UdzKpGOPX3qwHaHa%3Fcb%3D12%26pid%3DApi&q=0&b=1&p=0&a=0',
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '#E20025',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }
-    },
-    'boykisser': {
-        name: 'boykisser',
-        images: {
-            background: chrome.runtime.getURL("assets/boykisser/navbar.gif"),
-            navbarBg: chrome.runtime.getURL("assets/boykisser/navbar.jpeg"),
-            calendarBg: '',
-            tarjeta: '',
-            iconoPDF: '',
-            logo: chrome.runtime.getURL("assets/boykisser/logo.jpeg"),
-            userProfile: '',
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }   
-    },
-    'hatsune-miku': {
-        name: 'hatsune miku',
-        images: {
-            background: chrome.runtime.getURL("assets/miku/background.jpeg"),
-            navbarBg: '',
-            calendarBg: '',
-            tarjeta: '',
-            iconoPDF: '',
-            logo: chrome.runtime.getURL("assets/miku/logo.svg"),
-            userProfile: chrome.runtime.getURL("assets/miku/pfp.jpeg"),
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '#86CECB',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }
-    },
-    'doctor-house': {
-        name: 'doctor house',
-        images: {
-            background: chrome.runtime.getURL("assets/house/background.png"),
-            navbarBg: chrome.runtime.getURL("assets/house/navbar.jpeg"),
-            calendarBg: chrome.runtime.getURL("assets/house/calendar.jpeg"),
-            tarjeta: '',
-            iconoPDF: '',
-            logo: chrome.runtime.getURL("assets/house/logo.jpeg"),
-            userProfile: chrome.runtime.getURL("assets/house/pfp.jpeg"),
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '#213C70',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }
-    },
-    'breaking-bad': {
-        name: 'breaking bad',
-        images: {
-            background: chrome.runtime.getURL("assets/breakingbad/fondo.png"),
-            navbarBg: chrome.runtime.getURL("assets/breakingbad/navbar.png"),
-            calendarBg: '',
-            tarjeta: chrome.runtime.getURL("assets/breakingbad/tarjeta.png"),
-            iconoPDF: chrome.runtime.getURL("assets/breakingbad/pdf.png"),
-            logo: chrome.runtime.getURL("assets/breakingbad/logo.svg"),
-            userProfile: chrome.runtime.getURL("assets/breakingbad/pfp.png"),
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '#213C70',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }
-    },
-    'smiling-friends': {
-        name: 'smiling friends',
-        images: {
-            background: chrome.runtime.getURL("assets/smiling/fondo.gif"),
-            navbarBg: chrome.runtime.getURL("assets/smiling/navbar.png"),
-            calendarBg: '',
-            tarjeta: chrome.runtime.getURL("assets/smiling/tarjeta.png"),
-            iconoPDF: '',
-            logo: chrome.runtime.getURL("assets/smiling/logo.png"),
-            userProfile: '',
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }
-    },
-    'rick-morty-irl': {
-        name: 'rick y morty irl',
-        images: {
-            background: chrome.runtime.getURL("assets/rym/fondo.png"),
-            navbarBg: chrome.runtime.getURL("assets/rym/navbar.png"),
-            calendarBg: '',
-            tarjeta: '',
-            iconoPDF: '',
-            logo: chrome.runtime.getURL("assets/rym/logo.png"),
-            userProfile: chrome.runtime.getURL("assets/rym/rickkkk.png"),
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }
-    },
-    'pipotam': {
-        name: 'pipotam',
-        images: {
-            background: chrome.runtime.getURL("assets/pipotam/fondo.gif"),
-            navbarBg: chrome.runtime.getURL("assets/pipotam/navbar.png"),
-            calendarBg: chrome.runtime.getURL("assets/pipotam/fondo.gif"),
-            tarjeta: chrome.runtime.getURL("assets/pipotam/fondo.gif"),
-            iconoPDF: chrome.runtime.getURL("assets/pipotam/fondo.gif"),
-            logo: chrome.runtime.getURL("assets/pipotam/logo.gif"),
-            userProfile:chrome.runtime.getURL("assets/pipotam/fondo.gif"),
-            screamer1: chrome.runtime.getURL("assets/pipotam/fondo.gif")
-        },
-        fontFamily: '',
-        navbarColor: '',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }
-    },
-    'whatsapp': {
-        name: 'whatsapp',
-        images: {
-            background: '',
-            navbarBg: '',
-            calendarBg: '',
-            tarjeta: '',
-            iconoPDF: '',
-            logo: chrome.runtime.getURL("assets/whatsapp/Digital_Inline_White.svg"),
-            userProfile: '',
-            screamer1: ''
-        },
-        fontFamily: '',
-        navbarColor: '#25D366',
-        features: {
-            enableBackgroundImages: true,
-            enableImageReplacements: true,
-            enableHideElements: true,
-            enableCustomParagraph: true,
-            enableCustomFont: true,
-            enableOneko: true
-        }
-    },
-};
 
-// Configuración por defecto
-const DEFAULT_CONFIG = {
-    selectedTheme: 'default',
-        images: {
-            background: chrome.runtime.getURL("assets/default/peterIRL.png"),
-            navbarBg: chrome.runtime.getURL("assets/default/giggity.png"),
-            calendarBg: "https://raw.githubusercontent.com/carmoran0/carmoran0.github.io/refs/heads/main/images/gatos.gif",
-            tarjeta: chrome.runtime.getURL("assets/default/peter.jpg"),
-            iconoPDF: chrome.runtime.getURL("assets/default/PETERRRRR.png"),
-            logo: chrome.runtime.getURL("assets/mooodle.png"),
-            userProfile: 'https://www.thispersondoesnotexist.com/',
-            screamer1:'https://raw.githubusercontent.com/carmoran0/carmoran0.github.io/refs/heads/main/images/screamer1.jpeg'
-        },
-
-    fontFamily: 'Comic Sans MS',
-    navbarColor: '#213C70',
-    textsToHide: ['Recursos y manuales', 'ADD', 'Política de privacidad'],
-    urlsToHide: ['add.unizar.es', 'privacidad', 'recursos', 'manuales'],
-    features: {
-        enableBackgroundImages: true,
-        enableImageReplacements: true,
-        enableHideElements: true,
-        enableCustomParagraph: true,
-        enableCustomFont: true,
-        enableOneko: true
-    },
-    enableAutoTheme: false
-};
-
-// Cargar configuración guardada
-async function loadConfig() {
-    try {
-        const result = await browser.storage.sync.get('moodleConfig');
-        return result.moodleConfig || DEFAULT_CONFIG;
-    } catch (error) { 
-        console.error('Error loading config:', error);
-        return DEFAULT_CONFIG;
-    }
-}
+// Las opciones nunca han guardado `selectors` (el content script los toma de
+// DEFAULT_CONFIG): al restaurar o importar se siguen guardando sin ellos.
+const { selectors, ...DEFAULT_CONFIG } = FULL_DEFAULT_CONFIG;
 
 // Guardar configuración
 async function saveConfig(config) {
     try {
-        await browser.storage.sync.set({ moodleConfig: config });
+        await storeConfig(config);
         return true;
     } catch (error) {
         console.error('Error saving config:', error);
@@ -491,6 +135,23 @@ function fillForm(config) {
         const checkbox = document.getElementById(key);
         if (checkbox) checkbox.checked = config.features[key];
     });
+    // Abren archivos en Moodle (registra visitas): solo activadas si la clave es true; sin clave (configuraciones
+    // anteriores a 2.0, temas) cuentan como desactivadas
+    const changeDetector = document.getElementById('enableChangeDetector');
+    if (changeDetector) changeDetector.checked = config.features.enableChangeDetector === true;
+    const search = document.getElementById('enableSearch');
+    if (search) search.checked = config.features.enableSearch === true;
+
+    // Velocidad de oneko (sin clave -> la de siempre)
+    document.getElementById('onekoSpeed').value = onekoSpeed(config);
+    updateOnekoSpeedControl();
+}
+
+// Valor visible del slider de oneko; deshabilitado si el gato está desactivado
+function updateOnekoSpeedControl() {
+    const slider = document.getElementById('onekoSpeed');
+    document.getElementById('onekoSpeedValue').textContent = slider.value;
+    slider.disabled = !document.getElementById('enableOneko').checked;
 }
 
 // Obtener configuración del formulario
@@ -551,6 +212,8 @@ function getFormConfig() {
         const checkbox = document.getElementById(key);
         if (checkbox) config.features[key] = checkbox.checked;
     });
+
+    config.onekoSpeed = onekoSpeed({ onekoSpeed: document.getElementById('onekoSpeed').value });
     
     return config;
 }
@@ -691,22 +354,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         
         if (success) {
             showStatus('Configuración guardada correctamente', 'success');
-            // Notificar a content script para actualizar
+            // Notificar a content script para actualizar. Chrome no inyecta el content script en las
+            // pestañas que ya estaban abiertas al instalar o recargar la extensión: ahí el mensaje falla
+            // («Receiving end does not exist») y el cambio solo se ve al recargar la página.
+            let unreached = 0;
             try {
                 const tabs = await browser.tabs.query({ url: "https://moodle.unizar.es/*" });
-                if (tabs.length > 0) {
-                    for (const tab of tabs) {
-                        try {
-                            await browser.tabs.sendMessage(tab.id, { action: 'updateConfig', config });
-                        } catch (msgError) {
-                            console.log(`No se pudo enviar mensaje a la pestaña ${tab.id}:`, msgError);
-                            // Continuar con otras pestañas si hay error en una
-                        }
+                for (const tab of tabs) {
+                    try {
+                        await browser.tabs.sendMessage(tab.id, { action: 'updateConfig', config });
+                    } catch (msgError) {
+                        unreached++;
+                        console.log(`No se pudo enviar mensaje a la pestaña ${tab.id}:`, msgError);
+                        // Continuar con otras pestañas si hay error en una
                     }
                 }
             } catch (error) {
                 console.log('Error al buscar tabs de Moodle:', error);
                 // No afecta a la funcionalidad principal, solo es una notificación
+            }
+            if (unreached > 0) {
+                showStatus('Configuración guardada. Recarga Moodle para ver los cambios', 'info', 6000);
             }
         } else {
             showStatus('❌ Error al guardar la configuración', 'error');
@@ -777,6 +445,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         checkbox.checked = theme.features[featureKey];
                         
                         // Manejar casos especiales
+                        if (featureKey === 'enableOneko') updateOnekoSpeedControl();
                         if (featureKey === 'enableCustomFont') {
                             const fontSection = document.getElementById('fontSection');
                             if (fontSection) {
@@ -800,6 +469,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             fontSection.style.pointerEvents = isEnabled ? 'auto' : 'none';
         }
     });
+
+    // Slider de velocidad de oneko
+    document.getElementById('onekoSpeed').addEventListener('input', updateOnekoSpeedControl);
+    document.getElementById('enableOneko').addEventListener('change', updateOnekoSpeedControl);
 
     // Manejar fuente personalizada
     document.getElementById('fontFamily').addEventListener('change', (e) => {
@@ -887,6 +560,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (/^#[0-9A-Fa-f]{6}$/.test(color)) {
                 navbarColorPreview.style.backgroundColor = color;
                 e.target.style.borderColor = '#ccc';
+                // La imagen de la barra (en mosaico) tapa el color: si se elige un color a mano, se quita.
+                // Elegir un tema la vuelve a poner.
+                const navbarBgInput = document.getElementById('navbarBg');
+                if (navbarBgInput) navbarBgInput.value = '';
             } else {
                 e.target.style.borderColor = '#ff0000';
             }

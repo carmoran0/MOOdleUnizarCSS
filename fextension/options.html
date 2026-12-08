@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MOOdle Personalizado - Configuración</title>
+    <title>Moodle Unizar 2: mejoras para el Moodle - Configuración</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -13,8 +13,8 @@
     <div class="container">
 
         <header>
-            <h1>MOOdle 2</h1>
-            <p style="font-weight: var(--font-weight-bold); font-size: var(--font-size-large); margin-bottom: 5px;">Premium edition</p>
+            <h1>Moodle Unizar 2</h1>
+            <p style="font-weight: var(--font-weight-bold); font-size: var(--font-size-large); margin-bottom: 5px;">mejoras para el Moodle</p>
             <p style="font-size: var(--font-size-small); text-align: left;">Para algunos cambios es necesario recargar la página</p>
         </header>
 
@@ -184,6 +184,7 @@
                     <option value="Impact">Impact</option>
                     <option value="Trebuchet MS">Trebuchet MS</option>
                     <option value="Tahoma">Tahoma</option>
+                    <option value="Segoe UI">Segoe UI</option>
                     <option value="custom">Personalizada...</option>
                 </select>
                 <input type="text" id="customFont" placeholder="Nombre de fuente personalizada" style="display: none;">
@@ -239,6 +240,30 @@
                         <input type="checkbox" id="enableOneko"> 
                         Habilitar gato (oneko)
                     </label>
+                </div>
+
+                <div class="config-item compact" id="onekoSpeedSection">
+                    <label for="onekoSpeed">Velocidad de oneko:</label>
+                    <div class="range-with-value">
+                        <input type="range" id="onekoSpeed" min="2" max="40" step="1" value="10">
+                        <output id="onekoSpeedValue" for="onekoSpeed">10</output>
+                    </div>
+                </div>
+
+                <div class="config-item compact">
+                    <label>
+                        <input type="checkbox" id="enableChangeDetector" aria-describedby="enableChangeDetectorWarning"> 
+                        Novedades por asignatura
+                    </label>
+                    <p class="feature-warning" id="enableChangeDetectorWarning"><img src="assets/information-16.svg" alt="" width="16" height="16"><span>Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.</span></p>
+                </div>
+
+                <div class="config-item compact">
+                    <label>
+                        <input type="checkbox" id="enableSearch" aria-describedby="enableSearchWarning"> 
+                        Buscador en apuntes
+                    </label>
+                    <p class="feature-warning" id="enableSearchWarning"><img src="assets/information-16.svg" alt="" width="16" height="16"><span>Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.</span></p>
                 </div>
             </div>
         </div>
