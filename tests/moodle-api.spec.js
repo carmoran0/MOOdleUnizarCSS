@@ -90,6 +90,15 @@ test.describe('cliente de Moodle', () => {
     expect(name).toBe('MoodleSessionError');
   });
 
+  test('HTTP 500 con HTML no es error de sesión y permite el fallback', async ({ page }) => {
+    await open(page, { files: { 'lib/ajax/service.php': { status: 500, headers: { 'content-type': 'text/html' }, body: '<html>bad gateway</html>' } } });
+    const name = await page.evaluate(() => MoodleClient.ajax('core_x', {}).then(() => 'ok', (e) => e.name));
+    expect(name).toBe('Error');
+    const { items, complete } = await page.evaluate(() => MoodleClient.fetchCourseItems(900006));
+    expect(complete).toBe(false);
+    expect(items.length).toBeGreaterThan(0);
+  });
+
   test('ajax envía sesskey, info y cuerpo', async ({ page }) => {
     let seen;
     await open(page, { ajax: { core_x: (args, ctx) => { seen = { args, sesskey: ctx.sesskey }; return [{ error: false, data: { ok: 1 } }]; } } });

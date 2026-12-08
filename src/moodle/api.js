@@ -23,6 +23,7 @@ export async function ajax(method, args = {}) {
   try {
     payload = JSON.parse(text);
   } catch {
+    if (!response.ok) throw new Error(`${method}: HTTP ${response.status}`);
     throw new MoodleSessionError(`${method}: respuesta no JSON (sesión caducada?)`);
   }
   const first = Array.isArray(payload) ? payload[0] : payload;
