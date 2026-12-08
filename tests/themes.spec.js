@@ -99,3 +99,16 @@ for (const on of [true, false]) {
     await expect(page.locator(BOX)).toHaveCount(expected);
   });
 }
+
+// La piel CSS de Frutiger Aero va con su tema y solo con él
+for (const key of ['frutiger-aero', 'default']) {
+  test(`piel de tema: ${key} ${key === 'frutiger-aero' ? 'lleva' : 'no lleva'} el CSS de Frutiger Aero`, async ({ page }) => {
+    await routeMoodle(page);
+    const { selectors, ...base } = DEFAULT_CONFIG;
+    await stubExtension(page, { config: withTheme(base, key, PREDEFINED_THEMES[key]) });
+    await page.goto(MY);
+    await loadContentScript(page, 'dist/extension/content.js');
+    const css = await page.locator('style#moodle-custom-styles').textContent();
+    expect(css.includes('mup-aero-shine')).toBe(key === 'frutiger-aero');
+  });
+}

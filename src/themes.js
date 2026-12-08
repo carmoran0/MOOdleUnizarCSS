@@ -327,6 +327,29 @@ export const PREDEFINED_THEMES = {
             enableOneko: true
         }
     },
+    'frutiger-aero': {
+        name: 'frutiger aero',
+        images: {
+            background: asset('aero/fondo.svg'),
+            navbarBg: '',
+            calendarBg: '',
+            tarjeta: asset('aero/tarjeta.jpg'),
+            iconoPDF: asset('aero/pdf.svg'),
+            logo: asset('aero/logo.svg'),
+            userProfile: asset('aero/pfp.svg'),
+            screamer1: ''
+        },
+        fontFamily: 'Segoe UI',
+        navbarColor: '#0F6CBD',
+        features: {
+            enableBackgroundImages: true,
+            enableImageReplacements: true,
+            enableHideElements: true,
+            enableCustomParagraph: true,
+            enableCustomFont: true,
+            enableOneko: true
+        }
+    },
 };
 
 // Tema aleatorio para el auto-tema (sin 'moodle', que es el aspecto original)

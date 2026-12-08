@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 72">
+  <!-- Logo «MOOdle 2 · Premium edition» (el de mooodle.png) en versión Frutiger Aero: gel rojo brillante con borde blanco -->
+  <defs>
+    <linearGradient id="gel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9a8c"/>
+      <stop offset="0.48" stop-color="#f0302a"/>
+      <stop offset="0.52" stop-color="#c8000c"/>
+      <stop offset="1" stop-color="#ff3b2f"/>
+    </linearGradient>
+    <linearGradient id="gel2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8a7c"/>
+      <stop offset="0.5" stop-color="#e8221c"/>
+      <stop offset="0.52" stop-color="#bf000b"/>
+      <stop offset="1" stop-color="#f23a2e"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-20%" width="110%" height="140%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#00305e" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+  <g font-family="Comic Sans MS, Comic Neue, Chalkboard SE, Segoe UI, sans-serif" font-style="italic" font-weight="700" stroke="#ffffff" stroke-linejoin="round" paint-order="stroke" filter="url(#shadow)">
+    <text x="6" y="38" font-size="40" fill="url(#gel)" stroke-width="4">MOOdle 2</text>
+    <text x="6" y="66" font-size="27" font-weight="400" fill="url(#gel2)" stroke-width="3.5">Premium edition</text>
+  </g>
+</svg>

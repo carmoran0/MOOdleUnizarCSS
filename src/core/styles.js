@@ -1,4 +1,5 @@
 import { safeColor, safeFont, safeUrl } from './sanitize.js';
+import { themeSkin } from '../skins.js';
 
 // <style> inyectado; se sustituye en cada llamada
 let styleElement = null;
@@ -126,6 +127,7 @@ export function applyCustomStyles(config) {
             background-image: url("${screamerUrl}");
             background-blend-mode: color-burn;` : ''}
         }
+        ${themeSkin(config, { navbarBgUrl })}
     `;
     
     (document.head || document.documentElement).appendChild(style);
