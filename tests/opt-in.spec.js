@@ -8,7 +8,7 @@ import { routeMoodle, stubExtension, stubUserscript, loadContentScript } from '.
 const COURSE = 'https://moodle.unizar.es/add/course/view.php?id=900006';
 const USERSCRIPT = 'MOOdle-Unizar-Personalizado.user.js';
 const TAB = 'li[data-mup="changes-tab"]';
-const BOX = 'li[data-mup="search"]';
+const BOX = '[data-mup="search"]';
 const WARNING = 'Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.';
 const ON = { features: { enableChangeDetector: true, enableSearch: true } };
 // Configuración guardada por la 1.9.5: sin las claves nuevas

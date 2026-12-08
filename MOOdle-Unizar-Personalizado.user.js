@@ -38238,7 +38238,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
 
         /* «Buscar en apuntes» en la barra: hueco de cristal oscuro con texto blanco (no el campo blanco general) */
-        .navbar li[data-mup="search"] input[type=search] {
+        .navbar [data-mup="search"] input[type=search] {
             background-color: rgba(0, 40, 95, 0.38) !important;
             background-image: linear-gradient(to bottom, rgba(0, 30, 70, 0.25), rgba(255, 255, 255, 0.08)) !important;
             border: 1px solid rgba(255, 255, 255, 0.7) !important;
@@ -38246,10 +38246,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             color: #ffffff !important;
             box-shadow: inset 0 2px 4px rgba(0, 25, 60, 0.45), 0 1px 0 rgba(255, 255, 255, 0.35) !important;
         }
-        .navbar li[data-mup="search"] input[type=search]::placeholder {
+        .navbar [data-mup="search"] input[type=search]::placeholder {
             color: rgba(255, 255, 255, 0.9) !important;
         }
-        .navbar li[data-mup="search"] input[type=search]:focus {
+        .navbar [data-mup="search"] input[type=search]:focus {
             background-color: rgba(0, 40, 95, 0.5) !important;
             border-color: #bff0ff !important;
             box-shadow: inset 0 2px 4px rgba(0, 25, 60, 0.45), 0 0 12px rgba(150, 230, 255, 0.85) !important;
@@ -39043,7 +39043,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   // src/search/ui.js
   init_api();
   var NAV2 = ".primary-navigation ul[role=menubar]";
-  var BOX = 'li[data-mup="search"]';
+  var BOX = '[data-mup="search"]';
   var STYLE_ID = "mup-search-styles";
   var PLACEHOLDER = "Buscar en apuntes…";
   var DEBOUNCE_MS = 200;
@@ -39065,29 +39065,31 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     return node;
   }
   var css = (navbarImage) => `
-li[data-mup="search"] { position: relative; display: flex; align-items: center; }
-li[data-mup="search"] input[type=search] {
-    width: 11rem; margin: 0 4px; padding: 6px 10px; border-radius: 6px;
+[data-mup="search"] { position: relative; display: flex; align-items: center; flex: 0 1 auto; min-width: 0; }
+/* Como el menú principal del tema, que se oculta por debajo de 768 px */
+@media (max-width: 767.98px) { [data-mup="search"] { display: none; } }
+[data-mup="search"] input[type=search] {
+    width: 11rem; max-width: 100%; min-width: 6rem; margin: 0 4px; padding: 6px 10px; border-radius: 6px;
     border: 1px solid var(--mup-nav-text, #fff);
     background: ${navbarImage ? "rgba(0,0,0,0.55)" : "transparent"};
     color: var(--mup-nav-text, #fff); text-shadow: none;
 }
-li[data-mup="search"] input[type=search]::placeholder { color: var(--mup-nav-text, #fff); opacity: 1; }
-li[data-mup="search"] [data-mup-panel] {
+[data-mup="search"] input[type=search]::placeholder { color: var(--mup-nav-text, #fff); opacity: 1; }
+[data-mup="search"] [data-mup-panel] {
     position: absolute; top: 100%; left: 0; z-index: 1050; width: 26rem; max-width: 90vw; max-height: 70vh;
     overflow: auto; background: #fff; color: #1a1a1a; border: 1px solid #bbb; border-radius: 8px;
     box-shadow: 0 6px 20px rgba(0,0,0,0.25); text-shadow: none; font-size: 0.875rem;
 }
-li[data-mup="search"] [data-mup-panel][hidden] { display: none; }
-li[data-mup="search"] [data-mup-results] a { display: block; padding: 8px 12px; color: #1a1a1a; text-decoration: none; border-bottom: 1px solid #eee; }
-li[data-mup="search"] [data-mup-results] a:hover, li[data-mup="search"] [data-mup-results] a[aria-selected=true] { background: #e8f0fe; }
-li[data-mup="search"] .mup-file { font-weight: 600; word-break: break-word; }
-li[data-mup="search"] .mup-meta { color: #555; font-size: 0.8rem; }
-li[data-mup="search"] .mup-snippet { margin-top: 2px; }
-li[data-mup="search"] mark { background: #ffe58a; color: #1a1a1a; padding: 0; }
-li[data-mup="search"] [data-mup-footer] { padding: 8px 12px; color: #1a1a1a; background: #f6f6f6; }
-li[data-mup="search"] [data-mup-footer] button { border: 0; background: none; color: #0b57d0; text-decoration: underline; padding: 0; cursor: pointer; }
-li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50e0e; }
+[data-mup="search"] [data-mup-panel][hidden] { display: none; }
+[data-mup="search"] [data-mup-results] a { display: block; padding: 8px 12px; color: #1a1a1a; text-decoration: none; border-bottom: 1px solid #eee; }
+[data-mup="search"] [data-mup-results] a:hover, [data-mup="search"] [data-mup-results] a[aria-selected=true] { background: #e8f0fe; }
+[data-mup="search"] .mup-file { font-weight: 600; word-break: break-word; }
+[data-mup="search"] .mup-meta { color: #555; font-size: 0.8rem; }
+[data-mup="search"] .mup-snippet { margin-top: 2px; }
+[data-mup="search"] mark { background: #ffe58a; color: #1a1a1a; padding: 0; }
+[data-mup="search"] [data-mup-footer] { padding: 8px 12px; color: #1a1a1a; background: #f6f6f6; }
+[data-mup="search"] [data-mup-footer] button { border: 0; background: none; color: #0b57d0; text-decoration: underline; padding: 0; cursor: pointer; }
+[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50e0e; }
 `;
   function ensureStyle(config) {
     const text = css(!!safeUrl(config?.images?.navbarBg));
@@ -39205,7 +39207,7 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
     const results = el2("div", { "data-mup-results": "", id: "mup-search-results", role: "listbox" });
     const footer = el2("div", { "data-mup-footer": "" });
     const panel = el2("div", { "data-mup-panel": "", hidden: "" }, results, footer);
-    const box = el2("li", { class: "nav-item", role: "none", "data-mup": "search" }, input, panel);
+    const box = el2("div", { "data-mup": "search" }, input, panel);
     const setOpen = (open) => {
       panel.hidden = !open;
       input.setAttribute("aria-expanded", String(open));
@@ -39274,12 +39276,14 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
     const mine = document.querySelector(`${NAV2} > li > a.nav-link[href$="/add/my/courses.php"]`)?.closest("li");
     if (!mine) return;
     ensureStyle(config);
+    const nav = mine.closest(".primary-navigation");
+    if (!nav) return;
     const existing = document.querySelector(BOX);
     if (existing) {
-      if (existing.previousElementSibling !== mine) mine.after(existing);
+      if (existing.previousElementSibling !== nav) nav.after(existing);
       return;
     }
-    mine.after(buildBox());
+    nav.after(buildBox());
   }
 
   // src/core/index.js

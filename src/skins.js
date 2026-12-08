@@ -59,7 +59,7 @@ function frutigerAero({ navbarBgUrl }) {
         }
 
         /* «Buscar en apuntes» en la barra: hueco de cristal oscuro con texto blanco (no el campo blanco general) */
-        .navbar li[data-mup="search"] input[type=search] {
+        .navbar [data-mup="search"] input[type=search] {
             background-color: rgba(0, 40, 95, 0.38) !important;
             background-image: linear-gradient(to bottom, rgba(0, 30, 70, 0.25), rgba(255, 255, 255, 0.08)) !important;
             border: 1px solid rgba(255, 255, 255, 0.7) !important;
@@ -67,10 +67,10 @@ function frutigerAero({ navbarBgUrl }) {
             color: #ffffff !important;
             box-shadow: inset 0 2px 4px rgba(0, 25, 60, 0.45), 0 1px 0 rgba(255, 255, 255, 0.35) !important;
         }
-        .navbar li[data-mup="search"] input[type=search]::placeholder {
+        .navbar [data-mup="search"] input[type=search]::placeholder {
             color: rgba(255, 255, 255, 0.9) !important;
         }
-        .navbar li[data-mup="search"] input[type=search]:focus {
+        .navbar [data-mup="search"] input[type=search]:focus {
             background-color: rgba(0, 40, 95, 0.5) !important;
             border-color: #bff0ff !important;
             box-shadow: inset 0 2px 4px rgba(0, 25, 60, 0.45), 0 0 12px rgba(150, 230, 255, 0.85) !important;

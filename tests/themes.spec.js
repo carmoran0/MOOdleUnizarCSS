@@ -8,7 +8,7 @@ import { routeMoodle, stubExtension, stubUserscript, loadContentScript } from '.
 // tema: Novedades y Buscador se conservan, activados o no.
 const MY = 'https://moodle.unizar.es/add/my/';
 const USERSCRIPT = 'MOOdle-Unizar-Personalizado.user.js';
-const BOX = 'li[data-mup="search"]';
+const BOX = '[data-mup="search"]';
 
 const { text: themeBundle } = (await esbuild.build({
   stdin: {

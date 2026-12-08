@@ -10,7 +10,7 @@ const PDF_PATH = 'pluginfile.php/1/mod_resource/content/1/laplace.pdf';
 const PDF = readFileSync('tests/fixtures/pdf/laplace.pdf');
 const state = JSON.parse(JSON.parse(readFileSync('tests/fixtures/moodle/ajax/get_state.json', 'utf8'))[0].data);
 const [R1, R2] = state.cm.filter((c) => c.module === 'resource').map((c) => Number(c.id));
-const BOX = 'li[data-mup="search"]';
+const BOX = '[data-mup="search"]';
 const EVIL = '<img src=x onerror=window.__xss=1>.pdf';
 // La función viene desactivada por defecto: los tests la activan explícitamente.
 const ON = { features: { enableSearch: true } };
@@ -93,12 +93,16 @@ async function index(page) {
 
 for (const target of targets) {
   test.describe(`buscador en apuntes: ${target.name}`, () => {
-    test('una caja justo después de «Mis cursos», con placeholder y aria-label', async ({ page }) => {
+    test('una caja justo después del menú principal (fuera de él), con placeholder y aria-label', async ({ page }) => {
       await open(page, target);
       const box = page.locator(BOX);
       await expect(box).toHaveCount(1);
-      expect(await box.evaluate((li) => li.previousElementSibling.querySelector('a')?.getAttribute('href'))).toMatch(/\/add\/my\/courses\.php$/);
-      expect(await box.evaluate((li) => li.parentElement.matches('.primary-navigation ul[role=menubar]'))).toBe(true);
+      expect(await box.evaluate((b) => b.previousElementSibling.matches('.primary-navigation'))).toBe(true);
+      // El «Más» de Moodle (core/moremenu) mueve hijos del menubar y espera un .nav-link en cada uno:
+      // sin él lanza un TypeError, deja de recolocar y los elementos se salen de la barra.
+      expect(await box.evaluate((b) => b.closest('ul[role=menubar]'))).toBeNull();
+      expect(await page.evaluate(() => [...document.querySelector('.primary-navigation ul[role=menubar]').children]
+        .filter((li) => !li.classList.contains('dropdownmoremenu') && !li.querySelector('.nav-link')).length)).toBe(0);
       const input = box.locator('input[type=search]');
       await expect(input).toHaveAttribute('placeholder', 'Buscar en apuntes…');
       await expect(input).toHaveAttribute('aria-label', 'Buscar en apuntes…');
@@ -161,25 +165,25 @@ for (const target of targets) {
       expect(await page.evaluate(() => window.__xss)).toBeUndefined();
     });
 
-    test('mutaciones del DOM mantienen una sola caja, recreada tras «Mis cursos», sin relanzar el indexado', async ({ page }) => {
+    test('mutaciones del DOM mantienen una sola caja, recreada tras el menú principal, sin relanzar el indexado', async ({ page }) => {
       await open(page, target);
       await expect(page.locator(BOX)).toHaveCount(1);
       await page.waitForTimeout(700); // el observer de mutaciones arranca 500 ms después del inicio
-      const rightAfterMyCourses = () => page.locator(BOX).evaluate((li) => li.previousElementSibling.querySelector('a')?.getAttribute('href'));
+      const rightAfterNav = () => page.locator(BOX).evaluate((b) => b.previousElementSibling.matches('.primary-navigation'));
       // (a) se quita la caja y se añade un .nav-link (relevante para el observer): se recrea una sola
       await page.evaluate(() => {
-        document.querySelector('li[data-mup="search"]').remove();
+        document.querySelector('[data-mup="search"]').remove();
         document.querySelector('.primary-navigation ul[role=menubar]').append(Object.assign(document.createElement('a'), { className: 'nav-link' }));
       });
       await expect(page.locator(BOX)).toHaveCount(1);
-      expect(await rightAfterMyCourses()).toMatch(/\/add\/my\/courses\.php$/);
+      expect(await rightAfterNav()).toBe(true);
       // (b) varias aplicaciones seguidas siguen dejando una sola
       for (let i = 0; i < 3; i++) {
         await page.evaluate(() => document.querySelector('.primary-navigation ul[role=menubar]').append(Object.assign(document.createElement('a'), { className: 'nav-link' })));
         await page.waitForTimeout(150);
       }
       await expect(page.locator(BOX)).toHaveCount(1);
-      expect(await rightAfterMyCourses()).toMatch(/\/add\/my\/courses\.php$/);
+      expect(await rightAfterNav()).toBe(true);
       expect(await page.evaluate(() => window.__heads)).toBe(0);
     });
 
@@ -306,7 +310,7 @@ test('contraste del texto y del placeholder de la caja en hatsune-miku >= 4,5', 
       const r = s.match(/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?\)/);
       return r ? { r: +r[1], g: +r[2], b: +r[3], a: r[4] === undefined ? 1 : +r[4] } : null;
     };
-    const input = document.querySelector('li[data-mup="search"] input');
+    const input = document.querySelector('[data-mup="search"] input');
     const layers = [];
     for (let e = input; e; e = e.parentElement) {
       const c = parse(getComputedStyle(e).backgroundColor);
