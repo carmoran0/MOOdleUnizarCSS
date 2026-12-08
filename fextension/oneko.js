@@ -20,7 +20,10 @@
   let idleAnimation = null;
   let idleAnimationFrame = 0;
 
-  const nekoSpeed = 10;
+  // Velocidad (px por tick) desde data-speed del <script> que lo inyecta; sin dato válido, 10 como siempre.
+  // Se lee aquí, al ejecutarse: document.currentScript solo vale durante la ejecución síncrona.
+  const speedAttr = Number(document.currentScript?.dataset?.speed);
+  const nekoSpeed = Number.isFinite(speedAttr) && speedAttr > 0 ? speedAttr : 10;
   const spriteSets = {
     idle: [[-3, -3]],
     alert: [[-7, -3]],

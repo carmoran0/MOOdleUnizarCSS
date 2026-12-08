@@ -1,6 +1,6 @@
 // Página de opciones de la extensión
 import { PREDEFINED_THEMES } from '../themes.js';
-import { DEFAULT_CONFIG as FULL_DEFAULT_CONFIG } from '../defaults.js';
+import { DEFAULT_CONFIG as FULL_DEFAULT_CONFIG, onekoSpeed } from '../defaults.js';
 import { loadConfig, saveConfig as storeConfig } from '#platform';
 
 globalThis.browser ??= chrome;
@@ -141,6 +141,17 @@ function fillForm(config) {
     if (changeDetector) changeDetector.checked = config.features.enableChangeDetector === true;
     const search = document.getElementById('enableSearch');
     if (search) search.checked = config.features.enableSearch === true;
+
+    // Velocidad de oneko (sin clave -> la de siempre)
+    document.getElementById('onekoSpeed').value = onekoSpeed(config);
+    updateOnekoSpeedControl();
+}
+
+// Valor visible del slider de oneko; deshabilitado si el gato está desactivado
+function updateOnekoSpeedControl() {
+    const slider = document.getElementById('onekoSpeed');
+    document.getElementById('onekoSpeedValue').textContent = slider.value;
+    slider.disabled = !document.getElementById('enableOneko').checked;
 }
 
 // Obtener configuración del formulario
@@ -201,6 +212,8 @@ function getFormConfig() {
         const checkbox = document.getElementById(key);
         if (checkbox) config.features[key] = checkbox.checked;
     });
+
+    config.onekoSpeed = onekoSpeed({ onekoSpeed: document.getElementById('onekoSpeed').value });
     
     return config;
 }
@@ -432,6 +445,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         checkbox.checked = theme.features[featureKey];
                         
                         // Manejar casos especiales
+                        if (featureKey === 'enableOneko') updateOnekoSpeedControl();
                         if (featureKey === 'enableCustomFont') {
                             const fontSection = document.getElementById('fontSection');
                             if (fontSection) {
@@ -455,6 +469,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             fontSection.style.pointerEvents = isEnabled ? 'auto' : 'none';
         }
     });
+
+    // Slider de velocidad de oneko
+    document.getElementById('onekoSpeed').addEventListener('input', updateOnekoSpeedControl);
+    document.getElementById('enableOneko').addEventListener('change', updateOnekoSpeedControl);
 
     // Manejar fuente personalizada
     document.getElementById('fontFamily').addEventListener('change', (e) => {

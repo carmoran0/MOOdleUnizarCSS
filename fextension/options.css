@@ -192,6 +192,28 @@ header p {
     cursor: pointer;
 }
 
+.range-with-value {
+    display: flex;
+    align-items: center;
+    gap: var(--space-small);
+}
+
+.range-with-value input[type="range"] {
+    flex: 1;
+    min-width: 0;
+}
+
+.range-with-value output {
+    min-width: 2ch;
+    text-align: right;
+    font-size: var(--font-size-small);
+    font-variant-numeric: tabular-nums;
+}
+
+#onekoSpeedSection:has(input:disabled) {
+    opacity: 0.5;
+}
+
 .input-with-preview {
     display: flex;
     gap: 6px;

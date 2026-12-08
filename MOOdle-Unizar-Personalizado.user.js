@@ -421,7 +421,12 @@
   });
 
   // src/defaults.js
-  var DEFAULT_CONFIG, OPT_IN_WARNING;
+  function onekoSpeed(config) {
+    const speed = Math.round(parseFloat(config?.onekoSpeed));
+    if (!Number.isFinite(speed)) return ONEKO_SPEED.default;
+    return Math.min(ONEKO_SPEED.max, Math.max(ONEKO_SPEED.min, speed));
+  }
+  var DEFAULT_CONFIG, OPT_IN_WARNING, ONEKO_SPEED;
   var init_defaults = __esm({
     "src/defaults.js"() {
       init_userscript();
@@ -452,6 +457,7 @@
           enableSearch: false
         },
         enableAutoTheme: false,
+        onekoSpeed: 10,
         selectors: {
           navbar: ".navbar .nav-link, .navbar .dropdown-toggle, .navbar a",
           dropdowns: ".dropdown-menu .dropdown-item, .nav-item",
@@ -463,6 +469,7 @@
         }
       };
       OPT_IN_WARNING = "Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.";
+      ONEKO_SPEED = { default: 10, min: 2, max: 40 };
     }
   });
 
@@ -36078,6 +36085,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
 
   // src/core/oneko.js
   init_userscript();
+  init_defaults();
   function loadOnekoScript(config) {
     const existingOneko = document.getElementById("oneko");
     const existingScript = document.getElementById("oneko-script");
@@ -36086,13 +36094,16 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       if (existingScript) existingScript.remove();
       return;
     }
+    const speed = String(onekoSpeed(config));
     if (existingScript) {
-      if (existingOneko) return;
+      if (existingOneko && existingScript.dataset.speed === speed) return;
+      if (existingOneko) existingOneko.remove();
       existingScript.remove();
     }
     const script = document.createElement("script");
     script.id = "oneko-script";
     script.dataset.cat = assetUrl("oneko.gif");
+    script.dataset.speed = speed;
     script.src = assetUrl("oneko.js");
     document.head.appendChild(script);
   }
@@ -36740,6 +36751,19 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
       currentConfig.features.enableOneko = saved.features.enableOneko;
       await saveConfig(saved);
       alert(`Oneko ${saved.features.enableOneko ? "activado" : "desactivado"}. Recarga la página para aplicar cambios.`);
+    });
+    GM_registerMenuCommand("🐱 Velocidad de oneko", async () => {
+      const saved = savedUserConfig || currentConfig;
+      const answer = prompt(`Velocidad de oneko (${ONEKO_SPEED.min}-${ONEKO_SPEED.max}, por defecto ${ONEKO_SPEED.default}):`, onekoSpeed(saved));
+      if (answer === null) return;
+      const speed = Number(answer.trim());
+      if (!Number.isInteger(speed) || speed < ONEKO_SPEED.min || speed > ONEKO_SPEED.max) {
+        alert(`La velocidad debe ser un número entero entre ${ONEKO_SPEED.min} y ${ONEKO_SPEED.max}.`);
+        return;
+      }
+      saved.onekoSpeed = speed;
+      await saveConfig(saved);
+      location.reload();
     });
     for (const [key2, label] of [["enableChangeDetector", "Novedades por asignatura"], ["enableSearch", "Buscador en apuntes"]]) {
       GM_registerMenuCommand(`Activar/Desactivar ${label}`, async () => {

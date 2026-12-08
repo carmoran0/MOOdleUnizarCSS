@@ -1,5 +1,5 @@
 // Userscript (Tampermonkey): mismo núcleo que la extensión, configuración por menú
-import { DEFAULT_CONFIG, OPT_IN_WARNING } from '../defaults.js';
+import { DEFAULT_CONFIG, OPT_IN_WARNING, ONEKO_SPEED, onekoSpeed } from '../defaults.js';
 import { PREDEFINED_THEMES, withTheme } from '../themes.js';
 import { loadConfig, saveConfig, getRandomTheme } from '#platform';
 import { start } from '../core/index.js';
@@ -48,6 +48,20 @@ function setupConfigMenu() {
         currentConfig.features.enableOneko = saved.features.enableOneko;
         await saveConfig(saved);
         alert(`Oneko ${saved.features.enableOneko ? 'activado' : 'desactivado'}. Recarga la página para aplicar cambios.`);
+    });
+
+    GM_registerMenuCommand('🐱 Velocidad de oneko', async () => {
+        const saved = savedUserConfig || currentConfig;
+        const answer = prompt(`Velocidad de oneko (${ONEKO_SPEED.min}-${ONEKO_SPEED.max}, por defecto ${ONEKO_SPEED.default}):`, onekoSpeed(saved));
+        if (answer === null) return;
+        const speed = Number(answer.trim());
+        if (!Number.isInteger(speed) || speed < ONEKO_SPEED.min || speed > ONEKO_SPEED.max) {
+            alert(`La velocidad debe ser un número entero entre ${ONEKO_SPEED.min} y ${ONEKO_SPEED.max}.`);
+            return;
+        }
+        saved.onekoSpeed = speed;
+        await saveConfig(saved);
+        location.reload();
     });
 
     // Desactivadas por defecto: al activarlas se avisa de que abren cada archivo en Moodle
