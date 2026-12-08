@@ -6,6 +6,10 @@ import { getDocument, GlobalWorkerOptions, VerbosityLevel } from 'pdfjs-dist/leg
 import workerSource from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs' with { type: 'text' };
 
 const WORKER_TIMEOUT = 10000;
+let extractTimeout = 60000;
+
+/** Solo para tests: tiempo máximo por documento. */
+export const setExtractTimeout = (ms) => { extractTimeout = ms; };
 
 /** Minúsculas y sin tildes: «Transformación» -> «transformacion». */
 export const foldText = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -61,7 +65,15 @@ const setupWorker = () => (setup ??= startWorker().then(
 async function extract(data) {
     await setupWorker();
     const task = getDocument({ data, verbosity: VerbosityLevel.ERRORS, isEvalSupported: false });
-    try {
+    let timer;
+    // Si se cuelga, destruir la tarea libera la cola; un Promise.race por fuera la dejaría atascada.
+    const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+            task.destroy().catch(() => {});
+            reject(new Error(`pdf.js extraction timed out after ${extractTimeout} ms`));
+        }, extractTimeout);
+    });
+    const read = async () => {
         const pdf = await task.promise;
         const pages = [];
         for (let n = 1; n <= pdf.numPages; n++) {
@@ -71,7 +83,13 @@ async function extract(data) {
             page.cleanup();
         }
         return pages;
+    };
+    const reading = read();
+    reading.catch(() => {}); // tras el timeout, su rechazo ya no importa
+    try {
+        return await Promise.race([reading, timeout]);
     } finally {
+        clearTimeout(timer);
         await task.destroy();
     }
 }

@@ -1,0 +1,134 @@
+// Indexado incremental de los PDF de las asignaturas en curso (texto -> store local).
+import { storage } from '#platform';
+import { fetchInProgressCourses, fetchCourseItems, resolveResourceRevision, MoodleSessionError } from '../moodle/api.js';
+import { extractPdfPages } from './pdftext.js';
+import { openStore } from './store.js';
+
+const LAST_RUN_KEY = 'mup:search:lastRun';
+const MAX_SIZE = 25 * 1024 * 1024;
+const CONCURRENCY = 2;
+const REFRESH_AFTER = 24 * 60 * 60 * 1000;
+
+const isPdf = ({ fileName, mime }) => /\.pdf$/i.test(fileName) || mime === 'application/pdf';
+const isQuota = (e) => e?.name === 'QuotaExceededError';
+
+/** `true` si hubo una ejecución y fue hace más de 24 h. */
+export async function needsRefresh(now = Date.now()) {
+    const last = await storage.get(LAST_RUN_KEY);
+    return typeof last === 'number' && now - last > REFRESH_AFTER;
+}
+
+/**
+ * Indexa los PDF nuevos o con otra revisión. Devuelve el balance; una sesión caducada o la cuota
+ * llena paran la ejecución (sin borrar nada) y conservan lo ya indexado.
+ */
+export async function runIndex({ onProgress, signal } = {}) {
+    const report = { indexed: 0, unchanged: 0, skipped: 0, empty: 0, errors: 0, removed: 0, sessionExpired: false };
+    const store = await openStore();
+    let stopped = false;
+
+    const stopOn = (e) => {
+        if (e instanceof MoodleSessionError) { report.sessionExpired = true; stopped = true; return true; }
+        if (isQuota(e)) { stopped = true; return true; }
+        return false;
+    };
+
+    // 1. Qué recursos hay. Solo las asignaturas con lista completa permiten borrar lo que falte.
+    const tasks = [];
+    const complete = new Map(); // courseId -> Set<cmid> vigentes
+    try {
+        for (const course of await fetchInProgressCourses()) {
+            if (signal?.aborted) { stopped = true; break; }
+            let list;
+            try {
+                list = await fetchCourseItems(course.id);
+            } catch (e) {
+                if (stopOn(e)) break;
+                continue; // esta asignatura falla: no se indexa ni se le borra nada
+            }
+            const resources = list.items.filter((i) => i.modname === 'resource');
+            if (list.complete) complete.set(course.id, new Set(resources.map((i) => i.cmid)));
+            for (const item of resources) tasks.push({ course, item });
+        }
+    } catch (e) {
+        if (!stopOn(e)) throw e;
+    }
+
+    // 2. Procesar cada recurso (concurrencia 2).
+    let done = 0;
+    const total = tasks.length;
+
+    async function process({ course, item }) {
+        const resolved = await resolveResourceRevision(item.cmid);
+        if (!resolved) return; // no es un archivo de pluginfile
+        const fileName = resolved.fileName.split('/').pop();
+        if (!isPdf({ fileName, mime: resolved.mime })) return;
+
+        const existing = await store.getFile(item.cmid);
+        if (existing && existing.revision === resolved.revision && existing.status !== 'error') {
+            report.unchanged++;
+            return;
+        }
+        const file = {
+            cmid: item.cmid,
+            courseId: course.id,
+            courseName: course.fullname,
+            fileName,
+            url: resolved.url,
+            revision: resolved.revision,
+            indexedAt: Date.now(),
+        };
+        if (resolved.size > MAX_SIZE) {
+            await store.putFile({ ...file, status: 'skipped' }, []);
+            report.skipped++;
+            return;
+        }
+        let pages;
+        try {
+            const response = await fetch(resolved.url);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            pages = await extractPdfPages(await response.arrayBuffer());
+        } catch (e) {
+            if (e instanceof MoodleSessionError) throw e;
+            await store.putFile({ ...file, status: 'error' }, []);
+            report.errors++;
+            return;
+        }
+        if (pages.every((p) => !p.trim())) {
+            await store.putFile({ ...file, status: 'empty' }, []);
+            report.empty++;
+            return;
+        }
+        await store.putFile({ ...file, status: 'ok' }, pages);
+        report.indexed++;
+    }
+
+    let next = 0;
+    async function worker() {
+        while (!stopped && !signal?.aborted && next < total) {
+            const task = tasks[next++];
+            try {
+                await process(task);
+            } catch (e) {
+                if (!stopOn(e)) report.errors++;
+            }
+            onProgress?.({ done: ++done, total, current: task.item.name });
+        }
+    }
+    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+    if (signal?.aborted) stopped = true;
+
+    // 3. Recursos que ya no existen en asignaturas con lista completa.
+    if (!stopped) {
+        for (const file of await store.listFiles()) {
+            const current = complete.get(file.courseId);
+            if (current && !current.has(file.cmid)) {
+                await store.deleteFile(file.cmid);
+                report.removed++;
+            }
+        }
+    }
+
+    if (!report.sessionExpired) await storage.set(LAST_RUN_KEY, Date.now());
+    return report;
+}

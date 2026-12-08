@@ -1,0 +1,186 @@
+import { test, expect } from '@playwright/test';
+import * as esbuild from 'esbuild';
+import { readFileSync } from 'node:fs';
+import { routeMoodle } from './helpers/moodle.js';
+
+const MY = 'https://moodle.unizar.es/add/my/';
+const PDF_PATH = 'pluginfile.php/1/mod_resource/content/1/laplace.pdf';
+const PDF = readFileSync('tests/fixtures/pdf/laplace.pdf');
+const state = JSON.parse(JSON.parse(readFileSync('tests/fixtures/moodle/ajax/get_state.json', 'utf8'))[0].data);
+const [R1, R2] = state.cm.filter((c) => c.module === 'resource').map((c) => Number(c.id));
+const MB = 1024 * 1024;
+
+const { text: bundle } = (await esbuild.build({
+  stdin: {
+    contents: "export * from './src/search/indexer.js'; export * from './src/search/store.js'; export * from './src/moodle/api.js';",
+    resolveDir: process.cwd(),
+  },
+  bundle: true,
+  format: 'iife',
+  globalName: 'Idx',
+  target: ['firefox115', 'chrome120'],
+  write: false,
+  outdir: 'out',
+  logLevel: 'silent',
+  alias: { '#platform': './tests/helpers/platform-stub.js' },
+})).outputFiles[0];
+
+// `world.ids`: cmids de recurso que devuelve get_state para la primera asignatura (el resto, vacías).
+// En la página: window.__revs (cmid -> revisión, por defecto 1), __sizes, __corrupt, __sessionDown (cmid)
+// y contadores de HEAD/GET. Playwright no enruta el destino de redirecciones: el HEAD se simula con un
+// wrapper de fetch y el GET del pluginfile se sirve con el PDF de prueba.
+async function open(page, world) {
+  let firstCourse;
+  await routeMoodle(page, {
+    files: { [PDF_PATH]: { headers: { 'content-type': 'application/pdf' }, body: PDF } },
+    ajax: {
+      core_courseformat_get_state: (args) => {
+        firstCourse ??= args.courseid;
+        const cm = args.courseid === firstCourse ? state.cm.filter((c) => world.ids.includes(Number(c.id))) : [];
+        return [{ error: false, data: JSON.stringify({ ...state, cm }) }];
+      },
+    },
+  });
+  await page.goto(MY);
+  await page.addScriptTag({ content: bundle });
+  await page.evaluate((path) => {
+    Object.assign(window, { __revs: {}, __sizes: {}, __corrupt: [], __sessionDown: [], __calls: { head: 0, get: 0, getUrls: [] } });
+    const realFetch = window.fetch;
+    window.fetch = async (input, init) => {
+      const url = String(input);
+      const m = init?.method === 'HEAD' && url.match(/mod\/resource\/view\.php\?id=(\d+)&redirect=1/);
+      if (m) {
+        const id = Number(m[1]);
+        window.__calls.head++;
+        if (window.__sessionDown.includes(id)) throw new Idx.MoodleSessionError('login');
+        const headers = { 'content-type': 'application/pdf' };
+        if (window.__sizes[id]) headers['content-length'] = String(window.__sizes[id]);
+        const res = new Response(null, { status: 200, headers });
+        Object.defineProperty(res, 'url', { value: `https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/${window.__revs[id] ?? 1}/f${id}.pdf` });
+        return res;
+      }
+      if (url.includes('/pluginfile.php/9/')) {
+        window.__calls.get++;
+        window.__calls.getUrls.push(url);
+        const id = Number(url.match(/\/f(\d+)\.pdf/)[1]);
+        return window.__corrupt.includes(id) ? new Response('esto no es un pdf') : realFetch('/add/' + path);
+      }
+      return realFetch(input, init);
+    };
+  }, PDF_PATH);
+}
+
+const run = (page) => page.evaluate(() => Idx.runIndex());
+const calls = (page) => page.evaluate(() => ({ ...window.__calls }));
+const search = (page, q) => page.evaluate((q) => Idx.openStore().then((s) => s.search(q)), q);
+const files = (page) => page.evaluate(() => Idx.openStore().then((s) => s.listFiles()));
+const REPORT = { indexed: 0, unchanged: 0, skipped: 0, empty: 0, errors: 0, removed: 0, sessionExpired: false };
+
+test.describe('indexador incremental', () => {
+  test('primera ejecución indexa; la segunda no descarga nada; otra revisión reindexa', async ({ page }) => {
+    await open(page, { ids: [R1] });
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1 });
+    expect(await search(page, 'laplace')).toHaveLength(1);
+    const [file] = await files(page);
+    expect(file).toMatchObject({ cmid: R1, fileName: `f${R1}.pdf`, revision: 1, status: 'ok', pages: 2, courseName: expect.any(String) });
+    expect((await calls(page)).get).toBe(1);
+
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 1 });
+    expect((await calls(page)).get).toBe(1); // 0 GET de PDF en la segunda
+
+    await page.evaluate((id) => { window.__revs[id] = 8; }, R1);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1 });
+    expect((await calls(page)).get).toBe(2);
+    expect((await files(page))[0].revision).toBe(8);
+  });
+
+  test('un PDF de más de 25 MB se salta sin descargarlo y no se reintenta', async ({ page }) => {
+    await open(page, { ids: [R1, R2] });
+    await page.evaluate((id) => { window.__sizes[id] = 30 * 1024 * 1024; }, R1);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1, skipped: 1 });
+    expect((await calls(page)).get).toBe(1);
+    expect((await files(page)).find((f) => f.cmid === R1).status).toBe('skipped');
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 2 });
+    expect((await calls(page)).get).toBe(1);
+  });
+
+  test('un PDF corrupto cuenta como error, el otro se indexa y el error se reintenta', async ({ page }) => {
+    await open(page, { ids: [R1, R2] });
+    await page.evaluate((id) => { window.__corrupt.push(id); }, R1);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1, errors: 1 });
+    expect((await files(page)).find((f) => f.cmid === R1).status).toBe('error');
+    expect(await search(page, 'laplace')).toHaveLength(1);
+
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 1, errors: 1 }); // R2 intacto, R1 reintentado
+    await page.evaluate(() => { window.__corrupt.length = 0; });
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 1, indexed: 1 });
+  });
+
+  test('sesión caducada a mitad: se para, lo indexado sigue buscable y no se borra nada', async ({ page }) => {
+    const world = { ids: [R1] };
+    await open(page, world);
+    await run(page);
+    world.ids = [R2]; // R1 "desaparece", pero la ejecución no debe borrarlo
+    await page.evaluate((id) => { window.__sessionDown.push(id); }, R2);
+    expect(await run(page)).toEqual({ ...REPORT, sessionExpired: true });
+    expect(await search(page, 'laplace')).toHaveLength(1);
+    expect((await files(page)).map((f) => f.cmid)).toEqual([R1]);
+  });
+
+  test('un recurso desaparecido se borra del índice', async ({ page }) => {
+    const world = { ids: [R1, R2] };
+    await open(page, world);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 2 });
+    world.ids = [R1];
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 1, removed: 1 });
+    expect((await files(page)).map((f) => f.cmid)).toEqual([R1]);
+    expect((await search(page, 'laplace')).map((h) => h.cmid)).toEqual([R1]);
+  });
+
+  test('QuotaExceededError para la ejecución y devuelve lo hecho', async ({ page }) => {
+    await open(page, { ids: [R1, R2] });
+    const report = await page.evaluate(async () => {
+      const store = await Idx.openStore();
+      const put = store.putFile;
+      let n = 0; // la primera escritura entra; la segunda llena la cuota
+      store.putFile = (f, p) => (n++ ? Promise.reject(new DOMException('full', 'QuotaExceededError')) : put(f, p));
+      return Idx.runIndex();
+    });
+    expect(report).toEqual({ ...REPORT, indexed: 1 });
+    expect(await files(page)).toHaveLength(1);
+  });
+
+  test('onProgress informa y signal aborta', async ({ page }) => {
+    await open(page, { ids: [R1, R2] });
+    const progress = await page.evaluate(async () => {
+      const seen = [];
+      await Idx.runIndex({ onProgress: (p) => seen.push(p) });
+      return seen;
+    });
+    expect(progress.map((p) => [p.done, p.total])).toEqual([[1, 2], [2, 2]]);
+    expect(progress[0].current).toEqual(expect.any(String));
+    const aborted = await page.evaluate(() => {
+      const c = new AbortController();
+      c.abort();
+      return Idx.runIndex({ signal: c.signal });
+    });
+    expect(aborted).toEqual(REPORT);
+  });
+
+  test('needsRefresh: true solo si hubo ejecución hace más de 24 h', async ({ page }) => {
+    await open(page, { ids: [] });
+    const now = 2_000_000_000_000;
+    const needs = (n) => page.evaluate((n) => Idx.needsRefresh(n), n);
+    expect(await needs(now)).toBe(false);
+    await page.evaluate((t) => { window.__stubStorage['mup:search:lastRun'] = JSON.stringify(t); }, now - 23 * 3600_000);
+    expect(await needs(now)).toBe(false);
+    await page.evaluate((t) => { window.__stubStorage['mup:search:lastRun'] = JSON.stringify(t); }, now - 25 * 3600_000);
+    expect(await needs(now)).toBe(true);
+  });
+
+  test('runIndex guarda la hora de la última ejecución', async ({ page }) => {
+    await open(page, { ids: [] });
+    await run(page);
+    expect(await page.evaluate(() => JSON.parse(window.__stubStorage['mup:search:lastRun']))).toBeGreaterThan(0);
+  });
+});

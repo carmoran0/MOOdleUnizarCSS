@@ -92,6 +92,21 @@ test.describe('extractPdfPages', () => {
     expect(page.externalRequests).toEqual([]);
   });
 
+  test('un documento que excede el tiempo rechaza y libera la cola', async ({ page }) => {
+    await open(page);
+    const result = await page.evaluate(async (path) => {
+      const get = async () => (await fetch('/add/' + path)).arrayBuffer();
+      await Search.extractPdfPages(await get()); // calienta el worker
+      Search.setExtractTimeout(1);
+      const timedOut = await Search.extractPdfPages(await get()).then(() => null, (e) => e.message);
+      Search.setExtractTimeout(60000);
+      const next = await Search.extractPdfPages(await get());
+      return { timedOut, next: next.length };
+    }, PDF_PATH);
+    expect(result.timedOut).toMatch(/timed out/);
+    expect(result.next).toBe(2);
+  });
+
   test("con la CSP bloqueando Workers cae al hilo principal", async ({ page }) => {
     await open(page, { headers: { 'content-security-policy': "worker-src 'none'" } });
     const pages = await extract(page);
