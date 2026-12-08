@@ -179,7 +179,7 @@ function buildBox() {
             }
         } catch (e) {
             // Sin IndexedDB (p. ej. navegación privada), o no carga el módulo: que se vea
-            console.error('MOOdle Personalizado: buscador:', e);
+            console.error('Moodle Unizar 2: buscador:', e);
             state.message = START_ERROR;
             renderFooter(box);
         }

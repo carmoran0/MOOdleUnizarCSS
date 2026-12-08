@@ -1,4 +1,4 @@
-name: Release Firefox Extension
+name: Release (Firefox y Chrome)
 
 on:
   workflow_dispatch:
@@ -72,6 +72,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.manifest.outputs.version }}
+          name: Moodle Unizar 2 · ${{ steps.manifest.outputs.version }}
           files: |
             ${{ steps.xpi.outputs.file }}
             moodle-unizar-chrome-${{ steps.manifest.outputs.version }}.zip

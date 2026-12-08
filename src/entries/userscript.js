@@ -78,7 +78,7 @@ function setupConfigMenu() {
 }
 
 async function init() {
-    console.log('Inicializando MOOdle Unizar Personalizado...');
+    console.log('Inicializando Moodle Unizar 2...');
 
     try {
         let savedConfig = await loadConfig();
@@ -102,7 +102,7 @@ async function init() {
     setupConfigMenu();
     start(() => currentConfig);
 
-    console.log('MOOdle Unizar Personalizado inicializado correctamente');
+    console.log('Moodle Unizar 2 inicializado correctamente');
 }
 
 init();

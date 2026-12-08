@@ -26,7 +26,7 @@ function setupMessageListener() {
 }
 
 async function init() {
-    console.log('Inicializando MOOdle Personalizado...');
+    console.log('Inicializando Moodle Unizar 2...');
 
     try {
         let savedConfig = await loadConfig();
@@ -53,7 +53,7 @@ async function init() {
     setupMessageListener();
     start(() => currentConfig);
 
-    console.log('MOOdle Personalizado inicializado correctamente');
+    console.log('Moodle Unizar 2 inicializado correctamente');
 }
 
 init();

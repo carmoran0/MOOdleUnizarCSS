@@ -39,7 +39,7 @@ export function applyAllModifications(config) {
             try {
                 feature.apply(config);
             } catch (error) {
-                console.error(`MOOdle Personalizado: error en "${feature.id}":`, error);
+                console.error(`Moodle Unizar 2: error en "${feature.id}":`, error);
             }
         }
     });

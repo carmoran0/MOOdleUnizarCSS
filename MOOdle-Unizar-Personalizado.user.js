@@ -38099,7 +38099,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         pages = await extractPdfPages(await response.arrayBuffer());
       } catch (e2) {
         if (e2 instanceof MoodleSessionError) throw e2;
-        console.warn(`MOOdle Personalizado: buscador: no se pudo leer «${fileName}»:`, e2);
+        console.warn(`Moodle Unizar 2: buscador: no se pudo leer «${fileName}»:`, e2);
         if (!existing) await store.putFile({ ...file, status: "error" }, []);
         report.errors++;
         return;
@@ -38121,7 +38121,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         } catch (e2) {
           if (!stopOn(e2)) {
             report.errors++;
-            console.warn(`MOOdle Personalizado: buscador: falló «${task.item.name}»:`, e2);
+            console.warn(`Moodle Unizar 2: buscador: falló «${task.item.name}»:`, e2);
           }
         }
         onProgress?.({ done: ++done2, total, current: task.item.name });
@@ -39225,7 +39225,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           if (await (await getIndexer()).needsRefresh()) startIndex();
         }
       } catch (e2) {
-        console.error("MOOdle Personalizado: buscador:", e2);
+        console.error("Moodle Unizar 2: buscador:", e2);
         state.message = START_ERROR;
         renderFooter(box);
       }
@@ -39306,7 +39306,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         try {
           feature.apply(config);
         } catch (error) {
-          console.error(`MOOdle Personalizado: error en "${feature.id}":`, error);
+          console.error(`Moodle Unizar 2: error en "${feature.id}":`, error);
         }
       }
     });
@@ -39387,7 +39387,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
   }
   async function init() {
-    console.log("Inicializando MOOdle Unizar Personalizado...");
+    console.log("Inicializando Moodle Unizar 2...");
     try {
       let savedConfig = await loadConfig();
       savedUserConfig = { ...DEFAULT_CONFIG, ...savedConfig };
@@ -39405,7 +39405,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
     setupConfigMenu();
     start(() => currentConfig);
-    console.log("MOOdle Unizar Personalizado inicializado correctamente");
+    console.log("Moodle Unizar 2 inicializado correctamente");
   }
   init();
 })();
