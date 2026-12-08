@@ -100,6 +100,68 @@ function frutigerAero({ navbarBgUrl }) {
         .card .card, .card .list-group-item {
             box-shadow: none !important;
         }
+        /* Con fondo propio, cada actividad necesita relleno: las etiquetas de texto no traen y el texto tocaba el borde */
+        .activity-item, .format-topcoll .ctopics .activity-item:not(.activityinline) {
+            padding: 0.75rem 1rem !important;
+        }
+
+        /* Pestañas del curso (Curso, Participantes…): sin la franja blanca de lado a lado, pestañas de gel */
+        .secondary-navigation .navigation {
+            background: transparent !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.75) !important;
+            box-shadow: 0 1px 0 rgba(0, 70, 140, 0.12);
+            margin: 0 !important;
+            padding: 0 0 6px !important;
+        }
+        .secondary-navigation .navigation .nav-tabs, .secondary-navigation .moremenu, .secondary-navigation .nav-tabs .nav-item {
+            background: transparent !important;
+        }
+        .secondary-navigation .navigation .nav-tabs {
+            gap: 4px;
+        }
+        /* Moodle les da 60 px de alto: como pastilla queda una bola, mejor una pastilla baja centrada */
+        .secondary-navigation .nav-tabs .nav-link {
+            height: 38px !important;
+            margin: 10px 0 !important;
+            background-color: transparent !important;
+            border: 1px solid transparent !important;
+            border-radius: 999px !important;
+            color: #0a4f8f !important;
+            padding: 0 16px !important;
+        }
+        .secondary-navigation .nav-tabs .nav-link:hover {
+            background-image: ${gel('#ffffff', '#eaf7ff', '#d3eefe', '#eef9ff')} !important;
+            border-color: rgba(120, 190, 240, 0.8) !important;
+        }
+        .secondary-navigation .nav-tabs .nav-link.active, .secondary-navigation .nav-tabs .nav-link[aria-current="true"] {
+            background-image: ${gel('#a6e5ff', '#4cbaf5', '#1a8be0', '#4ec3ff')} !important;
+            border-color: #1468b3 !important;
+            color: #ffffff !important;
+            text-shadow: 0 1px 1px rgba(0, 50, 110, 0.6);
+            box-shadow: 0 2px 6px rgba(0, 80, 160, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+        }
+        .secondary-navigation .nav-tabs .nav-link.active::after {
+            display: none !important;
+        }
+
+        /* Índice del curso: elemento actual en gel azul en vez del azul marino plano */
+        .courseindex .courseindex-item.pageitem,
+        .courseindex .courseindex-item:hover.pageitem, .courseindex .courseindex-item:focus.pageitem {
+            background-color: #1a8be0 !important;
+            background-image: ${gel('#a6e5ff', '#4cbaf5', '#1a8be0', '#4ec3ff')} !important;
+            border: 1px solid #1468b3;
+            border-radius: 10px;
+            color: #ffffff !important;
+            text-shadow: 0 1px 1px rgba(0, 50, 110, 0.6);
+            box-shadow: 0 2px 6px rgba(0, 80, 160, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+        .courseindex .courseindex-item.pageitem a, .courseindex .courseindex-item.pageitem .courseindex-chevron {
+            color: #ffffff !important;
+        }
+        .courseindex .courseindex-item:not(.pageitem):hover {
+            background-image: ${gel('#ffffff', '#eaf7ff', '#d3eefe', '#eef9ff')};
+            border-radius: 10px;
+        }
         .card-img-top, .dashboard-card-img {
             border-radius: 12px 12px 0 0 !important;
         }
