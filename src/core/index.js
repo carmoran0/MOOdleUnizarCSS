@@ -9,6 +9,7 @@ import { observeRelevantMutations } from './observer.js';
 import { applyNavbarContrast } from './navbar-contrast.js';
 import { resetProcessed } from './processed.js';
 import { applyChanges, shouldRunChanges } from '../changes/ui.js';
+import { applySearch, shouldRunSearch } from '../search/ui.js';
 
 const features = [];
 
@@ -28,6 +29,7 @@ registerFeature({ id: 'hide', apply: hideNavbarElements });
 registerFeature({ id: 'paragraph', apply: addCustomParagraph });
 registerFeature({ id: 'oneko', apply: loadOnekoScript });
 registerFeature({ id: 'changes', apply: applyChanges, shouldRun: shouldRunChanges });
+registerFeature({ id: 'search', apply: applySearch, shouldRun: shouldRunSearch });
 
 // Función para aplicar todas las modificaciones de una vez
 export function applyAllModifications(config) {

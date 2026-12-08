@@ -1,0 +1,198 @@
+import { test, expect } from '@playwright/test';
+import * as esbuild from 'esbuild';
+import { readFileSync } from 'node:fs';
+import { routeMoodle, stubExtension, stubUserscript, loadContentScript } from './helpers/moodle.js';
+import { contrastRatio, parseColor } from '../src/core/contrast.js';
+
+const MY = 'https://moodle.unizar.es/add/my/';
+const QUIZ = 'https://moodle.unizar.es/add/mod/quiz/view.php?id=1';
+const PDF_PATH = 'pluginfile.php/1/mod_resource/content/1/laplace.pdf';
+const PDF = readFileSync('tests/fixtures/pdf/laplace.pdf');
+const state = JSON.parse(JSON.parse(readFileSync('tests/fixtures/moodle/ajax/get_state.json', 'utf8'))[0].data);
+const R1 = Number(state.cm.find((c) => c.module === 'resource').id);
+const BOX = 'li[data-mup="search"]';
+const EVIL = '<img src=x onerror=window.__xss=1>.pdf';
+
+const { text: themeBundle } = (await esbuild.build({
+  stdin: {
+    contents: "export { PREDEFINED_THEMES, withTheme } from './src/themes.js'; export { DEFAULT_CONFIG } from './src/defaults.js';",
+    resolveDir: process.cwd(),
+  },
+  bundle: true, format: 'esm', write: false, outdir: 'out', logLevel: 'silent',
+  alias: { '#platform': './tests/helpers/platform-stub.js' },
+})).outputFiles[0];
+const { PREDEFINED_THEMES, withTheme, DEFAULT_CONFIG } = await import('data:text/javascript;base64,' + Buffer.from(themeBundle).toString('base64'));
+
+const targets = [
+  { name: 'extension', file: 'dist/extension/content.js', stub: (page, config) => stubExtension(page, { config }) },
+  { name: 'userscript', file: 'MOOdle-Unizar-Personalizado.user.js',
+    stub: (page, config) => stubUserscript(page, { values: config ? { moodleConfig: JSON.stringify(config) } : {} }) },
+];
+
+// Playwright no enruta el destino de redirecciones: el HEAD se simula con un wrapper de fetch
+// y el GET del pluginfile se sirve con el PDF de prueba. window.__fileName fija el nombre del archivo.
+async function fakeFiles(page) {
+  await page.addInitScript((path) => {
+    window.__fileName = 'laplace.pdf';
+    window.__heads = 0;
+    const realFetch = window.fetch;
+    window.fetch = async (input, init) => {
+      const url = String(input);
+      const m = init?.method === 'HEAD' && url.match(/mod\/resource\/view\.php\?id=(\d+)&redirect=1/);
+      if (m) {
+        window.__heads++;
+        const res = new Response(null, { status: 200, headers: { 'content-type': 'application/pdf' } });
+        Object.defineProperty(res, 'url', { value: `https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/1/${encodeURIComponent(window.__fileName)}` });
+        return res;
+      }
+      if (url.includes('/pluginfile.php/9/')) return realFetch('/add/' + path);
+      return realFetch(input, init);
+    };
+  }, PDF_PATH);
+}
+
+async function open(page, { stub, file }, { url = MY, config } = {}) {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  let firstCourse;
+  await routeMoodle(page, {
+    files: { [PDF_PATH]: { headers: { 'content-type': 'application/pdf' }, body: PDF } },
+    ajax: {
+      core_courseformat_get_state: (args) => {
+        firstCourse ??= args.courseid;
+        const cm = args.courseid === firstCourse ? state.cm.filter((c) => Number(c.id) === R1) : [];
+        return [{ error: false, data: JSON.stringify({ ...state, cm }) }];
+      },
+    },
+  });
+  await stub(page, config);
+  await fakeFiles(page);
+  await page.goto(url);
+  await loadContentScript(page, file);
+}
+
+async function index(page) {
+  await page.locator(`${BOX} input`).focus();
+  await page.getByRole('button', { name: 'Indexar mis asignaturas' }).click();
+  await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('1 PDFs indexados', { timeout: 15000 });
+}
+
+for (const target of targets) {
+  test.describe(`buscador en apuntes: ${target.name}`, () => {
+    test('una caja justo después de «Mis cursos», con placeholder y aria-label', async ({ page }) => {
+      await open(page, target);
+      const box = page.locator(BOX);
+      await expect(box).toHaveCount(1);
+      expect(await box.evaluate((li) => li.previousElementSibling.querySelector('a')?.getAttribute('href'))).toMatch(/\/add\/my\/courses\.php$/);
+      expect(await box.evaluate((li) => li.parentElement.matches('.primary-navigation ul[role=menubar]'))).toBe(true);
+      const input = box.locator('input[type=search]');
+      await expect(input).toHaveAttribute('placeholder', 'Buscar en apuntes…');
+      await expect(input).toHaveAttribute('aria-label', 'Buscar en apuntes…');
+      await expect(input).toBeVisible();
+    });
+
+    test('sin índice se ofrece indexar; tras indexar hay 1 PDF y la búsqueda devuelve un enlace a la página', async ({ page }) => {
+      await open(page, target);
+      await index(page);
+      await page.locator(`${BOX} input`).fill('laplace');
+      const links = page.locator(`${BOX} [data-mup-results] a`);
+      await expect(links).toHaveCount(1);
+      await expect(links.first()).toHaveAttribute('href', /laplace\.pdf#page=1$/);
+      await expect(links.first()).toHaveAttribute('target', '_blank');
+      await expect(links.first()).toHaveAttribute('rel', 'noopener');
+      await expect(links.first()).toContainText('pág. 1');
+      await expect(links.first().locator('mark').first()).toBeVisible();
+    });
+
+    test('Esc cierra; flechas y Enter abren el resultado activo', async ({ page }) => {
+      await open(page, target);
+      await index(page);
+      const input = page.locator(`${BOX} input`);
+      await input.fill('laplace');
+      const panel = page.locator(`${BOX} [data-mup-panel]`);
+      await expect(page.locator(`${BOX} [data-mup-results] a`)).toHaveCount(1);
+      await input.press('Escape');
+      await expect(panel).toBeHidden();
+      await input.press('ArrowDown');
+      await expect(panel).toBeVisible();
+      await expect(page.locator(`${BOX} [data-mup-results] a[aria-selected=true]`)).toHaveCount(1);
+      const popup = page.waitForEvent('popup');
+      await input.press('Enter');
+      expect((await popup).url()).toMatch(/laplace\.pdf#page=1$/);
+      await page.bringToFront();
+      await input.press('Escape');
+      await expect(panel).toBeHidden();
+    });
+
+    test('un nombre de archivo con HTML se muestra como texto', async ({ page }) => {
+      await open(page, target);
+      await page.evaluate((n) => { window.__fileName = n; }, EVIL);
+      await index(page);
+      await page.locator(`${BOX} input`).fill('laplace');
+      const link = page.locator(`${BOX} [data-mup-results] a`);
+      await expect(link).toHaveCount(1);
+      await expect(link).toContainText(EVIL);
+      expect(await page.locator(`${BOX} img`).count()).toBe(0);
+      expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    });
+
+    test('cambio de tema y mutaciones mantienen una sola caja y no relanzan el indexado', async ({ page }) => {
+      await open(page, target);
+      await page.locator(`${BOX} input`).focus();
+      await page.evaluate(() => {
+        document.querySelector('.primary-navigation ul[role=menubar]').append(document.createElement('li'));
+        for (const fn of window.__extMessageListeners ?? []) fn({ action: 'updateConfig', config: { selectedTheme: 'dark', features: { enableSearch: true } } }, {}, () => {});
+      });
+      await page.waitForTimeout(700);
+      await expect(page.locator(BOX)).toHaveCount(1);
+      expect(await page.evaluate(() => window.__heads)).toBe(0);
+    });
+
+    test('en un cuestionario no hay caja', async ({ page }) => {
+      await open(page, target, { url: QUIZ });
+      await page.waitForTimeout(800);
+      await expect(page.locator(BOX)).toHaveCount(0);
+    });
+
+    test('enableSearch:false -> sin caja', async ({ page }) => {
+      await open(page, target, { config: { features: { enableSearch: false } } });
+      await page.waitForTimeout(800);
+      await expect(page.locator(BOX)).toHaveCount(0);
+    });
+  });
+}
+
+test('indexado con el último pasado hace más de 24 h: al enfocar se actualiza solo', async ({ page }) => {
+  await open(page, targets[0], { config: undefined });
+  await page.evaluate(() => { window.chrome.storage.local.set({ 'mup:search:lastRun': Date.now() - 25 * 3600 * 1000 }); });
+  await page.locator(`${BOX} input`).focus();
+  await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('1 PDFs indexados', { timeout: 15000 });
+});
+
+test('contraste del texto y del placeholder de la caja en hatsune-miku >= 4,5', async ({ page }) => {
+  await open(page, targets[0], { config: withTheme(DEFAULT_CONFIG, 'hatsune-miku', PREDEFINED_THEMES['hatsune-miku']) });
+  await expect(page.locator(BOX)).toHaveCount(1);
+  await page.waitForTimeout(400);
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+  const m = await page.evaluate(() => {
+    const parse = (s) => {
+      const r = s.match(/rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[,/ ]+([\d.]+))?\)/);
+      return r ? { r: +r[1], g: +r[2], b: +r[3], a: r[4] === undefined ? 1 : +r[4] } : null;
+    };
+    const input = document.querySelector('li[data-mup="search"] input');
+    const layers = [];
+    for (let e = input; e; e = e.parentElement) {
+      const c = parse(getComputedStyle(e).backgroundColor);
+      if (c && c.a > 0) layers.push(c);
+      if (c && c.a === 1) break;
+    }
+    let base = layers.some((l) => l.a === 1) ? layers.pop() : { r: 255, g: 255, b: 255, a: 1 };
+    while (layers.length) {
+      const t = layers.pop();
+      base = { r: t.r * t.a + base.r * (1 - t.a), g: t.g * t.a + base.g * (1 - t.a), b: t.b * t.a + base.b * (1 - t.a), a: 1 };
+    }
+    return { bg: base, text: getComputedStyle(input).color, placeholder: getComputedStyle(input, '::placeholder').color, opacity: getComputedStyle(input, '::placeholder').opacity };
+  });
+  expect(m.opacity).toBe('1');
+  expect(contrastRatio(parseColor(m.text), m.bg)).toBeGreaterThanOrEqual(4.5);
+  expect(contrastRatio(parseColor(m.placeholder), m.bg)).toBeGreaterThanOrEqual(4.5);
+});

@@ -1,0 +1,205 @@
+// Caja «Buscar en apuntes» en la barra superior: busca en el texto de los PDF indexados.
+// El store y pdf.js no se tocan hasta que el usuario enfoca la caja.
+import { openStore } from './store.js';
+import { runIndex, needsRefresh } from './indexer.js';
+import { isQuizPage, MoodleSessionError } from '../moodle/api.js';
+import { safeUrl } from '../core/sanitize.js';
+
+const NAV = '.primary-navigation ul[role=menubar]';
+const BOX = 'li[data-mup="search"]';
+const STYLE_ID = 'mup-search-styles';
+const PLACEHOLDER = 'Buscar en apuntes…';
+const DEBOUNCE_MS = 200;
+const MIN_CHARS = 2;
+
+// Estado del indexado: uno solo por página aunque la caja se vuelva a crear
+const state = { running: false, progress: null, message: '', count: null, autoTried: false };
+let searchSeq = 0;
+let outsideListener = false;
+
+export const shouldRunSearch = (loc) => !isQuizPage(loc);
+
+function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+        if (k === 'class') node.className = v;
+        else node.setAttribute(k, v);
+    }
+    node.append(...children);
+    return node;
+}
+
+const css = (navbarImage) => `
+li[data-mup="search"] { position: relative; display: flex; align-items: center; }
+li[data-mup="search"] input[type=search] {
+    width: 11rem; margin: 0 4px; padding: 6px 10px; border-radius: 6px;
+    border: 1px solid var(--mup-nav-text, #fff);
+    background: ${navbarImage ? 'rgba(0,0,0,0.55)' : 'transparent'};
+    color: var(--mup-nav-text, #fff); text-shadow: none;
+}
+li[data-mup="search"] input[type=search]::placeholder { color: var(--mup-nav-text, #fff); opacity: 1; }
+li[data-mup="search"] [data-mup-panel] {
+    position: absolute; top: 100%; left: 0; z-index: 1050; width: 26rem; max-width: 90vw; max-height: 70vh;
+    overflow: auto; background: #fff; color: #1a1a1a; border: 1px solid #bbb; border-radius: 8px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25); text-shadow: none; font-size: 0.875rem;
+}
+li[data-mup="search"] [data-mup-panel][hidden] { display: none; }
+li[data-mup="search"] [data-mup-results] a { display: block; padding: 8px 12px; color: #1a1a1a; text-decoration: none; border-bottom: 1px solid #eee; }
+li[data-mup="search"] [data-mup-results] a:hover, li[data-mup="search"] [data-mup-results] a[aria-selected=true] { background: #e8f0fe; }
+li[data-mup="search"] .mup-file { font-weight: 600; word-break: break-word; }
+li[data-mup="search"] .mup-meta { color: #555; font-size: 0.8rem; }
+li[data-mup="search"] .mup-snippet { margin-top: 2px; }
+li[data-mup="search"] mark { background: #ffe58a; color: #1a1a1a; padding: 0; }
+li[data-mup="search"] [data-mup-footer] { padding: 8px 12px; color: #1a1a1a; background: #f6f6f6; }
+li[data-mup="search"] [data-mup-footer] button { border: 0; background: none; color: #0b57d0; text-decoration: underline; padding: 0; cursor: pointer; }
+li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50e0e; }
+`;
+
+function ensureStyle(config) {
+    const text = css(!!safeUrl(config?.images?.navbarBg));
+    let style = document.getElementById(STYLE_ID);
+    if (!style) {
+        style = el('style', { id: STYLE_ID });
+        document.head.append(style);
+    }
+    if (style.textContent !== text) style.textContent = text;
+}
+
+function renderFooter(box) {
+    const footer = box.querySelector('[data-mup-footer]');
+    if (!footer) return;
+    footer.replaceChildren();
+    if (state.running) {
+        const p = state.progress;
+        footer.append(`Indexando ${p ? p.done : 0}/${p ? p.total : 0}…`);
+        return;
+    }
+    if (state.message) footer.append(el('span', { class: 'mup-error' }, state.message));
+    const button = el('button', { type: 'button' }, state.count > 0 ? 'Actualizar' : 'Indexar mis asignaturas');
+    button.addEventListener('click', () => startIndex());
+    if (state.count > 0) footer.append(`${state.count} PDFs indexados · `);
+    footer.append(button);
+}
+
+const rerender = () => { const box = document.querySelector(BOX); if (box) renderFooter(box); };
+
+async function loadCount() {
+    const files = await (await openStore()).listFiles();
+    state.count = files.filter((f) => f.status === 'ok').length;
+}
+
+async function startIndex() {
+    if (state.running) return;
+    state.running = true;
+    state.progress = null;
+    state.message = '';
+    rerender();
+    try {
+        const report = await runIndex({ onProgress: (p) => { state.progress = p; rerender(); } });
+        if (report.sessionExpired) state.message = 'Sesión caducada, recarga Moodle';
+        else if (report.quotaExceeded) state.message = 'Sin espacio para el índice';
+    } catch (e) {
+        state.message = e instanceof MoodleSessionError ? 'Sesión caducada, recarga Moodle' : 'No se pudo indexar';
+    }
+    state.running = false;
+    try { await loadCount(); } catch { /* el pie sigue con el recuento anterior */ }
+    rerender();
+    const input = document.querySelector(`${BOX} input`);
+    if (input) runSearch(input);
+}
+
+function renderResults(box, hits) {
+    const list = box.querySelector('[data-mup-results]');
+    list.replaceChildren();
+    for (const hit of hits) {
+        const { before, match, after } = hit.snippet;
+        const link = el('a', { href: `${hit.url}#page=${hit.page}`, target: '_blank', rel: 'noopener', role: 'option', 'aria-selected': 'false' },
+            el('div', { class: 'mup-file' }, hit.fileName),
+            el('div', { class: 'mup-meta' }, `${hit.courseName} · pág. ${hit.page}`),
+            el('div', { class: 'mup-snippet' }, before, el('mark', {}, match), after));
+        list.append(link);
+    }
+}
+
+async function runSearch(input) {
+    const box = input.closest(BOX);
+    const query = input.value.trim();
+    const seq = ++searchSeq;
+    if (query.length < MIN_CHARS) return renderResults(box, []);
+    let hits = [];
+    try { hits = await (await openStore()).search(query, 20); } catch { /* sin resultados */ }
+    if (seq === searchSeq && box.isConnected) renderResults(box, hits);
+}
+
+function setActive(box, delta) {
+    const links = [...box.querySelectorAll('[data-mup-results] a')];
+    if (!links.length) return;
+    const current = links.findIndex((l) => l.getAttribute('aria-selected') === 'true');
+    const next = current < 0 ? (delta > 0 ? 0 : links.length - 1) : (current + delta + links.length) % links.length;
+    links.forEach((l, i) => l.setAttribute('aria-selected', String(i === next)));
+    links[next].scrollIntoView({ block: 'nearest' });
+}
+
+function buildBox() {
+    const input = el('input', { type: 'search', class: 'form-control', placeholder: PLACEHOLDER, 'aria-label': PLACEHOLDER, autocomplete: 'off' });
+    const results = el('div', { 'data-mup-results': '', role: 'listbox' });
+    const footer = el('div', { 'data-mup-footer': '' });
+    const panel = el('div', { 'data-mup-panel': '', hidden: '' }, results, footer);
+    const box = el('li', { class: 'nav-item', role: 'none', 'data-mup': 'search' }, input, panel);
+
+    let timer;
+    input.addEventListener('focus', async () => {
+        panel.hidden = false;
+        renderFooter(box);
+        try {
+            await loadCount();
+            renderFooter(box);
+            if (!state.running && !state.autoTried) {
+                state.autoTried = true;
+                if (await needsRefresh()) startIndex();
+            }
+        } catch { /* sin almacenamiento disponible: la caja queda sin resultados */ }
+    });
+    input.addEventListener('input', () => {
+        panel.hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(() => runSearch(input), DEBOUNCE_MS);
+    });
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); panel.hidden = true; return; } // sin preventDefault el navegador vacía la caja y el input la reabre
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            panel.hidden = false;
+            setActive(box, e.key === 'ArrowDown' ? 1 : -1);
+        } else if (e.key === 'Enter') {
+            const link = box.querySelector('[data-mup-results] a[aria-selected=true]') ?? box.querySelector('[data-mup-results] a');
+            if (link) { e.preventDefault(); link.click(); }
+        }
+    });
+
+    if (!outsideListener) {
+        outsideListener = true;
+        document.addEventListener('mousedown', (e) => {
+            const current = document.querySelector(BOX);
+            if (current && !current.contains(e.target)) current.querySelector('[data-mup-panel]').hidden = true;
+        });
+    }
+    return box;
+}
+
+export function applySearch(config) {
+    if (config?.features?.enableSearch === false) {
+        document.querySelector(BOX)?.remove();
+        document.getElementById(STYLE_ID)?.remove();
+        return;
+    }
+    const mine = document.querySelector(`${NAV} > li > a.nav-link[href$="/add/my/courses.php"]`)?.closest('li');
+    if (!mine) return;
+    ensureStyle(config);
+    const existing = document.querySelector(BOX);
+    if (existing) {
+        if (existing.previousElementSibling !== mine) mine.after(existing);
+        return;
+    }
+    mine.after(buildBox());
+}

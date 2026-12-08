@@ -138,6 +138,8 @@ function fillForm(config) {
     // Configuraciones guardadas antes de esta función (o temas) no traen la clave: cuenta como activada
     const changeDetector = document.getElementById('enableChangeDetector');
     if (changeDetector) changeDetector.checked = config.features.enableChangeDetector !== false;
+    const search = document.getElementById('enableSearch');
+    if (search) search.checked = config.features.enableSearch !== false;
 }
 
 // Obtener configuración del formulario

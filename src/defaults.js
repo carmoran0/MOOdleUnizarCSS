@@ -26,7 +26,8 @@ export const DEFAULT_CONFIG = {
         enableCustomParagraph: true,
         enableCustomFont: true,
         enableOneko: true,
-        enableChangeDetector: true
+        enableChangeDetector: true,
+        enableSearch: true
     },
     enableAutoTheme: false,
     selectors: {

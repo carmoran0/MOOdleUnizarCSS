@@ -159,7 +159,7 @@ test.describe('indexador incremental', () => {
       store.putFile = (f, p) => (n++ ? Promise.reject(new DOMException('full', 'QuotaExceededError')) : put(f, p));
       return Idx.runIndex();
     });
-    expect(report).toEqual({ ...REPORT, indexed: 1 });
+    expect(report).toEqual({ ...REPORT, indexed: 1, quotaExceeded: true });
     expect(await files(page)).toHaveLength(1);
   });
 

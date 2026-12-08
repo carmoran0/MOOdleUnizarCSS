@@ -29,7 +29,7 @@ export async function runIndex({ onProgress, signal } = {}) {
 
     const stopOn = (e) => {
         if (e instanceof MoodleSessionError) { report.sessionExpired = true; stopped = true; return true; }
-        if (isQuota(e)) { stopped = true; return true; }
+        if (isQuota(e)) { report.quotaExceeded = true; stopped = true; return true; }
         return false;
     };
 
