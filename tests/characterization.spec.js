@@ -9,6 +9,15 @@ const targets = [
   { name: 'userscript', file: 'MOOdle-Unizar-Personalizado.user.js', stub: (page) => stubUserscript(page) },
 ];
 
+// Hosts externos que el código actual carga legítimamente (temas, oneko, avatar).
+// Un host nuevo e inesperado hará fallar el test.
+const ALLOWED_EXTERNAL_HOSTS = [
+  'raw.githubusercontent.com',
+  'cdn.jsdelivr.net',
+  'www.thispersondoesnotexist.com',
+  'images.unsplash.com',
+];
+
 for (const { name, file, stub } of targets) {
   test.describe(`caracterización: ${name}`, () => {
     test.beforeEach(async ({ page }) => {
@@ -36,6 +45,14 @@ for (const { name, file, stub } of targets) {
       for (const img of await logos.all()) {
         await expect(img).toHaveAttribute('src', /assets\/mooodle\.png$/);
       }
+    });
+
+    test('solo carga hosts externos conocidos', async ({ page }) => {
+      await expect(page.locator('style#moodle-custom-styles')).toHaveCount(1);
+      await page.waitForTimeout(500);
+      const hosts = new Set(page.externalRequests.map((u) => new URL(u).host));
+      expect(hosts.size, 'la detección debe registrar algo').toBeGreaterThan(0);
+      for (const host of hosts) expect(ALLOWED_EXTERNAL_HOSTS, `host inesperado ${host}`).toContain(host);
     });
 
     test('oculta enlaces configurados', async ({ page }) => {

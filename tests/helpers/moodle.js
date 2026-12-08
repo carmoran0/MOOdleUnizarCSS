@@ -36,6 +36,7 @@ export async function routeMoodle(page, { pages = {}, ajax = {}, files = {} } = 
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (url.protocol === 'data:') return route.continue();
+    if (url.host === 'ext.invalid') return route.fulfill({ status: 404, body: '' }); // assets de la extensión (stub)
     if (url.host !== 'moodle.unizar.es') {
       page.externalRequests.push(url.href);
       return route.abort();
@@ -54,7 +55,7 @@ export async function routeMoodle(page, { pages = {}, ajax = {}, files = {} } = 
       const custom = ajax[info];
       if (custom !== undefined) {
         const args = (() => { try { return JSON.parse(route.request().postData() || '[]')[0]?.args; } catch { return undefined; } })();
-        return route.fulfill(json(typeof custom === 'function' ? custom({ args, url }) : custom));
+        return route.fulfill(json(typeof custom === 'function' ? custom(args, { url, sesskey: url.searchParams.get('sesskey') }) : custom));
       }
       if (DEFAULT_AJAX[info]) return route.fulfill(json(fixture(DEFAULT_AJAX[info]).toString('utf8')));
       return route.fulfill(json(fixture('ajax/ajax-login-error.json').toString('utf8')));
