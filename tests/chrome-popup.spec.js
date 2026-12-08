@@ -103,3 +103,27 @@ test.describe('selector de temas en Chrome', () => {
     expect(reply.theme.images.background).toMatch(/^https:\/\/ext\.invalid\/assets\//);
   });
 });
+
+test.describe('color de la navbar', () => {
+  test('cambiar el color a mano en las opciones se ve en Moodle aunque el tema tenga imagen en la barra', async ({ page, context }) => {
+    const moodle = await openMoodleTab(context);
+    await connectTab(page, moodle, MOODLE_TAB.id);
+    const errors = await openOptions(page, { tabs: [MOODLE_TAB] });
+    await expect(page.locator('#navbarBg')).toHaveValue(/default\/giggity\.png$/); // el tema por defecto lleva imagen
+
+    await page.locator('#navbarColor').fill('#ff0000');
+    await page.locator('#saveConfig').click();
+
+    await expect.poll(() => page.evaluate(() => window.__extSyncStorage.moodleConfig?.navbarColor)).toBe('#ff0000');
+    await expect.poll(() => navbarBackground(moodle)).toEqual({ color: 'rgb(255, 0, 0)', image: 'none' });
+    expect(errors).toEqual([]);
+  });
+
+  test('elegir un tema después vuelve a poner su imagen y su color', async ({ page }) => {
+    await openOptions(page);
+    await page.locator('#navbarColor').fill('#ff0000');
+    await page.locator('#selectedTheme').selectOption('dark');
+    await expect(page.locator('#navbarBg')).toHaveValue(/dark\/clevnavb\.jpeg$/);
+    await expect(page.locator('#navbarColor')).toHaveValue('#2c3e50');
+  });
+});

@@ -542,6 +542,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (/^#[0-9A-Fa-f]{6}$/.test(color)) {
                 navbarColorPreview.style.backgroundColor = color;
                 e.target.style.borderColor = '#ccc';
+                // La imagen de la barra (en mosaico) tapa el color: si se elige un color a mano, se quita.
+                // Elegir un tema la vuelve a poner.
+                const navbarBgInput = document.getElementById('navbarBg');
+                if (navbarBgInput) navbarBgInput.value = '';
             } else {
                 e.target.style.borderColor = '#ff0000';
             }
