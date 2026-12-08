@@ -90,7 +90,8 @@ export async function runIndex({ onProgress, signal } = {}) {
             pages = await extractPdfPages(await response.arrayBuffer());
         } catch (e) {
             if (e instanceof MoodleSessionError) throw e;
-            await store.putFile({ ...file, status: 'error' }, []);
+            // Con un registro previo se conserva (su texto sigue buscable y, al diferir la revisión, se reintenta).
+            if (!existing) await store.putFile({ ...file, status: 'error' }, []);
             report.errors++;
             return;
         }

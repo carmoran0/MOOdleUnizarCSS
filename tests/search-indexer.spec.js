@@ -116,6 +116,19 @@ test.describe('indexador incremental', () => {
     expect(await run(page)).toEqual({ ...REPORT, unchanged: 1, indexed: 1 });
   });
 
+  test('si falla una revisión nueva se conserva el texto de la anterior y se reintenta', async ({ page }) => {
+    await open(page, { ids: [R1] });
+    await page.evaluate((id) => { window.__revs[id] = 7; }, R1);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1 });
+    await page.evaluate((id) => { window.__revs[id] = 8; window.__corrupt.push(id); }, R1);
+    expect(await run(page)).toEqual({ ...REPORT, errors: 1 });
+    expect(await search(page, 'laplace')).toHaveLength(1);
+    expect((await files(page))[0]).toMatchObject({ revision: 7, status: 'ok' });
+    await page.evaluate(() => { window.__corrupt.length = 0; });
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1 });
+    expect((await files(page))[0].revision).toBe(8);
+  });
+
   test('sesión caducada a mitad: se para, lo indexado sigue buscable y no se borra nada', async ({ page }) => {
     const world = { ids: [R1] };
     await open(page, world);
