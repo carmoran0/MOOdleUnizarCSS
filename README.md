@@ -165,6 +165,7 @@ Los temas se definen en `fextension/options.js` dentro del objeto `PREDEFINED_TH
    Este script sincroniza automáticamente:
    - `options.js` → `background.js` (copia exacta)
    - `options.js` → `userscript` (URLs transformadas a GitHub)
+   - `content.js` (bloque SHARED) → `userscript`
 
 3. **Actualiza `content.js`** (si es tema nuevo)
    ```javascript

@@ -50,7 +50,7 @@ try {
     
     const updatedBackground = backgroundContent.replace(
         backgroundMatch[0],
-        themesMatch[0]
+        () => themesMatch[0]
     );
     
     if (updatedBackground !== backgroundContent) {
