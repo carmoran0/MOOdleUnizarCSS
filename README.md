@@ -5,7 +5,7 @@
 ![GitHub issues](https://img.shields.io/github/issues/carmoran0/MOOdleUnizarCSS)
 [![listed on awesome-aragon](https://img.shields.io/badge/listed%20on-awesome--aragon-FFD700?style=flat&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNCAxNCI+PGcgZmlsbD0iI0ZGRDcwMCI+PHJlY3QgeD0iMiIgeT0iMCIgd2lkdGg9IjEwIiBoZWlnaHQ9IjIiLz48cmVjdCB4PSIyIiB5PSI0IiB3aWR0aD0iMTAiIGhlaWdodD0iMiIvPjxyZWN0IHg9IjIiIHk9IjgiIHdpZHRoPSIxMCIgaGVpZ2h0PSIyIi8+PHJlY3QgeD0iMiIgeT0iMTIiIHdpZHRoPSIxMCIgaGVpZ2h0PSIyIi8+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjIiIGhlaWdodD0iMTQiLz48L2c+PC9zdmc+&labelColor=D40000)](https://github.com/GeiserX/awesome-aragon#readme)
 
-**Una extensión para personalizar la interfaz de Moodle Unizar.** No modifica nada en Moodle: solo lo lee y lo viste.
+**Una extensión para personalizar la interfaz de Moodle Unizar.** El aspecto se cambia solo en tu navegador. Las dos funciones opcionales (Novedades y Buscador, desactivadas por defecto) abren los archivos de tus asignaturas, y Moodle registra esas aperturas como visitas tuyas.
 
 > [!NOTE]  
 > Esta extensión solo funciona para el moodle de Unizar, pero es bien de facil adaptarla co! Seguramente haya cosas que no funcionen, puedes hacerlo cambiando el @match en el manifest de /fextension/manifest.json 
@@ -77,9 +77,10 @@
 - **Oneko** - Gato animado que sigue el cursor
 - **Exportar/Importar** configuraciones
 - **Actualizaciones automáticas**
-- **Novedades por asignatura**: una pestaña nueva en cada asignatura que te dice qué recursos son nuevos, se han actualizado, se han renombrado o han desaparecido desde la última vez que los marcaste como vistos. Comprueba la asignatura al visitarla (como mucho cada 10 min), guarda una instantánea en el almacenamiento de la extensión / Tampermonkey y tiene un botón «Marcar como visto». No se ejecuta dentro de cuestionarios. Nada sale de tu navegador.
-- **Buscador en apuntes**: una caja de búsqueda en la barra superior que busca dentro del texto de los PDF de tus asignaturas en curso. La primera vez hay que pulsar «Indexar mis asignaturas»; indexa los PDF de tipo Recurso en el IndexedDB de tu propio navegador y después solo actualiza lo nuevo, una vez al día. Se saltan los PDF de más de 25 MB o escaneados (sin texto) y los que están dentro de carpetas. Nada sale de tu navegador.
-- Ambas funciones se pueden desactivar en la página de opciones («Novedades por asignatura», «Buscador en apuntes»)
+- **Novedades por asignatura** (desactivada por defecto): una pestaña nueva en cada asignatura que te dice qué recursos son nuevos, se han actualizado, se han renombrado o han desaparecido desde la última vez que los marcaste como vistos. Comprueba la asignatura al visitarla (como mucho cada 10 min), guarda una instantánea en el almacenamiento de la extensión / Tampermonkey y tiene un botón «Marcar como visto». No se ejecuta dentro de cuestionarios. Nada sale de tu navegador.
+- **Buscador en apuntes** (desactivado por defecto): una caja de búsqueda en la barra superior que busca dentro del texto de los PDF de tus asignaturas en curso. La primera vez hay que pulsar «Indexar mis asignaturas»; indexa los PDF de tipo Recurso en el IndexedDB de tu propio navegador y después solo actualiza lo nuevo, una vez al día. Se saltan los PDF de más de 25 MB o escaneados (sin texto) y los que están dentro de carpetas. Nada sale de tu navegador.
+- Ambas funciones vienen desactivadas: actívalas en la página de opciones o en el menú de Tampermonkey («Novedades por asignatura», «Buscador en apuntes»).
+  > **Aviso:** para funcionar abren cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.
 - **Componentes opcionales** activables/desactivables
 - **Multiplataforma**: Extensión (Firefox/Chrome) y Userscript (Tampermonkey)
 
@@ -103,6 +104,7 @@
    - **Seleccionar Tema**: Elige entre los 14 temas (`dark`, `miku`, `breaking-bad`, etc.)
    - **Tema Aleatorio**: Activa/desactiva
    - **Oneko**: Activa/desactiva el gato
+   - **Novedades por asignatura** / **Buscador en apuntes**: Activa/desactiva (al activarlas se pide confirmación con el aviso de arriba)
    - **Restaurar**: Volver a valores por defecto
 
 ---
@@ -199,7 +201,9 @@ Sube `version` en `fextension/manifest.json` antes de ejecutar el workflow de re
         enableHideElements: true,
         enableCustomParagraph: true,
         enableCustomFont: true,
-        enableOneko: true
+        enableOneko: true,
+        enableChangeDetector: false, // Novedades por asignatura (opcional, ver aviso)
+        enableSearch: false          // Buscador en apuntes (opcional, ver aviso)
     }
 }
 ```

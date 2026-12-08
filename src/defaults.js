@@ -26,8 +26,8 @@ export const DEFAULT_CONFIG = {
         enableCustomParagraph: true,
         enableCustomFont: true,
         enableOneko: true,
-        enableChangeDetector: true,
-        enableSearch: true
+        enableChangeDetector: false,
+        enableSearch: false
     },
     enableAutoTheme: false,
     selectors: {
@@ -40,3 +40,7 @@ export const DEFAULT_CONFIG = {
         banner: '#themeboostunioninfobanner1'
     }
 };
+
+// Novedades y Buscador vienen desactivados: para funcionar abren cada recurso (HEAD a mod/resource/view.php,
+// no hay alternativa de solo lectura en la API de Unizar). Mismo texto en fextension/options.html.
+export const OPT_IN_WARNING = 'Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.';

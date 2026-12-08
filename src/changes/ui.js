@@ -133,7 +133,8 @@ function ensureTab(courseId) {
 }
 
 export function applyChanges(config) {
-    if (config?.features?.enableChangeDetector === false) {
+    // Desactivada salvo que se active expresamente: abre cada recurso (Moodle lo registra como visita)
+    if (config?.features?.enableChangeDetector !== true) {
         document.querySelector(TAB)?.remove();
         document.querySelector(PANEL)?.remove();
         return;

@@ -135,11 +135,12 @@ function fillForm(config) {
         const checkbox = document.getElementById(key);
         if (checkbox) checkbox.checked = config.features[key];
     });
-    // Configuraciones guardadas antes de esta función (o temas) no traen la clave: cuenta como activada
+    // Abren archivos en Moodle (registra visitas): solo activadas si la clave es true; sin clave (configuraciones
+    // anteriores a 2.0, temas) cuentan como desactivadas
     const changeDetector = document.getElementById('enableChangeDetector');
-    if (changeDetector) changeDetector.checked = config.features.enableChangeDetector !== false;
+    if (changeDetector) changeDetector.checked = config.features.enableChangeDetector === true;
     const search = document.getElementById('enableSearch');
-    if (search) search.checked = config.features.enableSearch !== false;
+    if (search) search.checked = config.features.enableSearch === true;
 }
 
 // Obtener configuración del formulario

@@ -1,5 +1,5 @@
 // Userscript (Tampermonkey): mismo núcleo que la extensión, configuración por menú
-import { DEFAULT_CONFIG } from '../defaults.js';
+import { DEFAULT_CONFIG, OPT_IN_WARNING } from '../defaults.js';
 import { PREDEFINED_THEMES, withTheme } from '../themes.js';
 import { loadConfig, saveConfig, getRandomTheme } from '#platform';
 import { start } from '../core/index.js';
@@ -49,6 +49,18 @@ function setupConfigMenu() {
         await saveConfig(saved);
         alert(`Oneko ${saved.features.enableOneko ? 'activado' : 'desactivado'}. Recarga la página para aplicar cambios.`);
     });
+
+    // Desactivadas por defecto: al activarlas se avisa de que abren cada archivo en Moodle
+    for (const [key, label] of [['enableChangeDetector', 'Novedades por asignatura'], ['enableSearch', 'Buscador en apuntes']]) {
+        GM_registerMenuCommand(`Activar/Desactivar ${label}`, async () => {
+            const saved = savedUserConfig || currentConfig;
+            const enable = saved.features?.[key] !== true;
+            if (enable && !confirm(OPT_IN_WARNING)) return;
+            saved.features = { ...saved.features, [key]: enable };
+            await saveConfig(saved);
+            location.reload();
+        });
+    }
 }
 
 async function init() {

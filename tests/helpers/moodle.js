@@ -108,15 +108,22 @@ export async function stubExtension(page, { config, storage = {} } = {}) {
   }, { config, storage });
 }
 
-/** GM_* falsos en memoria para el userscript. */
+/**
+ * GM_* falsos en memoria para el userscript. Lo guardado se copia en sessionStorage para que
+ * sobreviva a location.reload() (los comandos del menú guardan y recargan).
+ */
 export async function stubUserscript(page, { values = {} } = {}) {
   await page.addInitScript((values) => {
-    const store = { ...values };
+    // about:blank y similares (origen opaco) no tienen sessionStorage: ahí solo en memoria
+    const session = (() => { try { return window.sessionStorage; } catch { return null; } })();
+    const persisted = session?.getItem('__gmStore');
+    const store = persisted ? JSON.parse(persisted) : { ...values };
+    const persist = () => session?.setItem('__gmStore', JSON.stringify(store));
     window.__gmStore = store;
     window.__gmMenu = [];
     window.GM_getValue = (key, def) => (key in store ? store[key] : def);
-    window.GM_setValue = (key, value) => { store[key] = value; };
-    window.GM_deleteValue = (key) => { delete store[key]; };
+    window.GM_setValue = (key, value) => { store[key] = value; persist(); };
+    window.GM_deleteValue = (key) => { delete store[key]; persist(); };
     window.GM_registerMenuCommand = (name, fn) => { window.__gmMenu.push({ name, fn }); };
   }, values);
 }

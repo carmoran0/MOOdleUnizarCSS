@@ -204,7 +204,8 @@ function buildBox() {
 }
 
 export function applySearch(config) {
-    if (config?.features?.enableSearch === false) {
+    // Desactivada salvo que se active expresamente: el indexado abre cada recurso (Moodle lo registra como visita)
+    if (config?.features?.enableSearch !== true) {
         document.querySelector(BOX)?.remove();
         document.getElementById(STYLE_ID)?.remove();
         return;

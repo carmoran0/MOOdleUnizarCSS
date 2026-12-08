@@ -421,7 +421,7 @@
   });
 
   // src/defaults.js
-  var DEFAULT_CONFIG;
+  var DEFAULT_CONFIG, OPT_IN_WARNING;
   var init_defaults = __esm({
     "src/defaults.js"() {
       init_userscript();
@@ -448,8 +448,8 @@
           enableCustomParagraph: true,
           enableCustomFont: true,
           enableOneko: true,
-          enableChangeDetector: true,
-          enableSearch: true
+          enableChangeDetector: false,
+          enableSearch: false
         },
         enableAutoTheme: false,
         selectors: {
@@ -462,6 +462,7 @@
           banner: "#themeboostunioninfobanner1"
         }
       };
+      OPT_IN_WARNING = "Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.";
     }
   });
 
@@ -36366,7 +36367,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     else nav.append(tab);
   }
   function applyChanges(config) {
-    if (config?.features?.enableChangeDetector === false) {
+    if (config?.features?.enableChangeDetector !== true) {
       document.querySelector(TAB)?.remove();
       document.querySelector(PANEL)?.remove();
       return;
@@ -36597,7 +36598,7 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
     return box;
   }
   function applySearch(config) {
-    if (config?.features?.enableSearch === false) {
+    if (config?.features?.enableSearch !== true) {
       document.querySelector(BOX)?.remove();
       document.getElementById(STYLE_ID)?.remove();
       return;
@@ -36689,6 +36690,16 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
       await saveConfig(saved);
       alert(`Oneko ${saved.features.enableOneko ? "activado" : "desactivado"}. Recarga la página para aplicar cambios.`);
     });
+    for (const [key2, label] of [["enableChangeDetector", "Novedades por asignatura"], ["enableSearch", "Buscador en apuntes"]]) {
+      GM_registerMenuCommand(`Activar/Desactivar ${label}`, async () => {
+        const saved = savedUserConfig || currentConfig;
+        const enable = saved.features?.[key2] !== true;
+        if (enable && !confirm(OPT_IN_WARNING)) return;
+        saved.features = { ...saved.features, [key2]: enable };
+        await saveConfig(saved);
+        location.reload();
+      });
+    }
   }
   async function init() {
     console.log("Inicializando MOOdle Unizar Personalizado...");

@@ -12,6 +12,8 @@ const state = JSON.parse(JSON.parse(readFileSync('tests/fixtures/moodle/ajax/get
 const R1 = Number(state.cm.find((c) => c.module === 'resource').id);
 const BOX = 'li[data-mup="search"]';
 const EVIL = '<img src=x onerror=window.__xss=1>.pdf';
+// La función viene desactivada por defecto: los tests la activan explícitamente.
+const ON = { features: { enableSearch: true } };
 
 const { text: themeBundle } = (await esbuild.build({
   stdin: {
@@ -51,7 +53,7 @@ async function fakeFiles(page) {
   }, PDF_PATH);
 }
 
-async function open(page, { stub, file }, { url = MY, config } = {}) {
+async function open(page, { stub, file }, { url = MY, config = ON } = {}) {
   await page.setViewportSize({ width: 1400, height: 900 });
   let firstCourse;
   await routeMoodle(page, {
@@ -228,7 +230,8 @@ test('indexado con el último pasado hace más de 24 h: al enfocar se actualiza 
 });
 
 test('contraste del texto y del placeholder de la caja en hatsune-miku >= 4,5', async ({ page }) => {
-  await open(page, targets[0], { config: withTheme(DEFAULT_CONFIG, 'hatsune-miku', PREDEFINED_THEMES['hatsune-miku']) });
+  const miku = withTheme(DEFAULT_CONFIG, 'hatsune-miku', PREDEFINED_THEMES['hatsune-miku']);
+  await open(page, targets[0], { config: { ...miku, features: { ...miku.features, enableSearch: true } } });
   await expect(page.locator(BOX)).toHaveCount(1);
   await page.waitForTimeout(400);
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));

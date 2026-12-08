@@ -10,6 +10,8 @@ const state = JSON.parse(JSON.parse(readFileSync('tests/fixtures/moodle/ajax/get
 const resources = state.cm.filter((c) => c.module === 'resource');
 const MISSING = resources[0]; // falta en la línea base -> nuevo
 const STALE = resources[1]; // otra revisión en la línea base -> actualizado
+// La función viene desactivada por defecto: los tests la activan explícitamente.
+const ON = { features: { enableChangeDetector: true } };
 
 // Línea base: todo lo del fixture con revisión 1 (la que devuelve el HEAD simulado), salvo
 // un ítem ausente y un PDF con otra revisión.
@@ -47,7 +49,7 @@ async function fakeHead(page) {
   });
 }
 
-async function open(page, { stub, file }, { url = COURSE, pages, ajax, config } = {}) {
+async function open(page, { stub, file }, { url = COURSE, pages, ajax, config = ON } = {}) {
   await routeMoodle(page, { pages, ajax });
   await stub(page, config);
   await fakeHead(page);
@@ -131,7 +133,7 @@ for (const target of targets) {
 
     test('fallo de red (HTTP 500): mensaje de error, sin «Comprobando…» ni contador', async ({ page }) => {
       await routeMoodle(page, { files: { 'lib/ajax/service.php': { status: 500, headers: { 'content-type': 'text/html' }, body: '<html>Error</html>' } } });
-      await target.stub(page);
+      await target.stub(page, ON);
       await fakeHead(page);
       // Caída total: también falla el respaldo (fetch de course/view.php)
       await page.addInitScript(() => {

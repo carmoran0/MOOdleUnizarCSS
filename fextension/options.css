@@ -546,3 +546,22 @@ header p {
         transform: translateY(0);
     }
 }
+/* Aviso junto a las funciones que abren archivos en Moodle (Novedades, Buscador) */
+.feature-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-small);
+    padding: var(--space-small);
+    font-size: var(--font-size-small);
+    color: var(--color-text-primary);
+    background: var(--color-warning-background);
+    border-left: 4px solid var(--color-warning-text);
+    border-radius: var(--border-radius-small);
+}
+
+.feature-warning img {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+}
