@@ -14,10 +14,12 @@ const request = (req) => new Promise((resolve, reject) => {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
 });
+// Un error de petición (p. ej. QuotaExceededError) llega a tx.onerror cuando tx.error aún es
+// null: se usa el de la petición. La promesa se resuelve una sola vez (lo primero que llegue).
 const done = (tx) => new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new Error('transaction aborted'));
+    tx.onerror = (e) => reject(e.target.error ?? tx.error);
+    tx.onabort = () => reject(tx.error ?? new DOMException('Transaction aborted', 'AbortError'));
 });
 
 function openDb() {
@@ -54,8 +56,15 @@ function createStore(db) {
 
     async function write(stores, fn) {
         const tx = db.transaction(stores, 'readwrite');
-        fn(tx);
-        await done(tx);
+        const finished = done(tx);
+        try {
+            fn(tx);
+        } catch (e) {
+            finished.catch(() => {}); // el AbortError de abort() no interesa: se relanza `e`
+            tx.abort(); // nada a medias: lo ya puesto en la transacción no se guarda
+            throw e;
+        }
+        await finished;
         invalidate();
         channel?.postMessage('changed');
     }

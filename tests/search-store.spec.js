@@ -182,6 +182,35 @@ test.describe('índice local (IndexedDB + MiniSearch)', () => {
     expect(result.deleted).toEqual({ laplace: [], file: undefined, list: [] });
   });
 
+  test('los errores de escritura rechazan con un DOMException con nombre y no dejan nada a medias', async ({ page }) => {
+    await open(page);
+    const result = await page.evaluate(async ({ file, pages }) => {
+      const store = await Search.openStore();
+      const failure = (p) => p.then(() => null, (e) => ({ isError: e instanceof Error || e instanceof DOMException, name: e?.name }));
+      const countPages = () => new Promise((resolve) => {
+        indexedDB.open('mup-search').onsuccess = (e) => {
+          e.target.result.transaction('pages').objectStore('pages').count().onsuccess = (c) => resolve(c.target.result);
+        };
+      });
+      // Síncrono: un archivo sin cmid hace que put() lance; las páginas ya puestas no se guardan.
+      const { cmid, ...noCmid } = file;
+      const sync = await failure(store.putFile(noCmid, pages));
+      const afterSync = await countPages();
+      // Asíncrono: error de una petición (como QuotaExceededError). put() -> add() sobre un archivo existente.
+      await store.putFile(file, pages);
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (value) { return this.name === 'files' ? this.add(value) : put.call(this, value); };
+      const async = await failure(store.putFile(file, ['Otra cosa']));
+      IDBObjectStore.prototype.put = put;
+      return { sync, afterSync, async, kept: (await store.search('fourier')).length };
+    }, { file: FILE, pages: PAGES });
+
+    expect(result.sync).toEqual({ isError: true, name: 'DataError' });
+    expect(result.afterSync).toBe(0);
+    expect(result.async).toEqual({ isError: true, name: 'ConstraintError' });
+    expect(result.kept).toBe(1); // la transacción fallida no sustituyó las páginas
+  });
+
   test('el fragmento recorta el contexto a unos 60 caracteres', async ({ page }) => {
     await open(page);
     const long = 'Introducción general al curso con muchos detalles previos.\n\n  Aquí   aparece la transformación de Laplace, seguida de un texto muy largo que continúa bastante más allá.';
