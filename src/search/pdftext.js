@@ -5,6 +5,19 @@
 import { getDocument, GlobalWorkerOptions, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 // Sin minificar, como el resto de los bundles (revisión de AMO).
 import workerText from 'pdfjs-dist/legacy/build/pdf.worker.mjs' with { type: 'text' };
+import { ReadableStream as OwnReadableStream } from 'web-streams-polyfill';
+
+// En un content script de Firefox, ReadableStream es el de la página (Xray) y no puede leer el
+// objeto que le pasa el script: «Permission denied to access property "autoAllocateChunkSize"»,
+// y pdf.js no saca texto de ningún PDF. Allí pdf.js usa uno propio (lo busca como global al
+// llamarlo). En Chrome y en una página normal el nativo funciona y no se toca.
+function useOwnReadableStreamIfNeeded() {
+    try {
+        new ReadableStream({});
+    } catch {
+        globalThis.ReadableStream = OwnReadableStream;
+    }
+}
 
 const WORKER_TIMEOUT = 10000;
 let extractTimeout = 60000;
@@ -66,6 +79,7 @@ const setupWorker = () => (setup ??= startWorker().then(
 ));
 
 async function extract(data) {
+    useOwnReadableStreamIfNeeded();
     await setupWorker();
     const task = getDocument({ data, verbosity: VerbosityLevel.ERRORS, isEvalSupported: false });
     let timer;

@@ -20,12 +20,12 @@
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __esm = (fn, res, err) => function __init() {
+  var __esm = (fn2, res, err) => function __init() {
     if (err) throw err[0];
     try {
-      return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-    } catch (e) {
-      throw err = [e], e;
+      return fn2 && (res = (0, fn2[__getOwnPropNames(fn2)[0]])(fn2 = 0)), res;
+    } catch (e2) {
+      throw err = [e2], e2;
     }
   };
   var __export = (target, all) => {
@@ -35,7 +35,7 @@
 
   // src/themes.js
   function randomTheme() {
-    const keys = Object.keys(PREDEFINED_THEMES).filter((k) => k !== "moodle");
+    const keys = Object.keys(PREDEFINED_THEMES).filter((k2) => k2 !== "moodle");
     const key2 = keys[Math.floor(Math.random() * keys.length)];
     return { key: key2, theme: PREDEFINED_THEMES[key2] };
   }
@@ -53,7 +53,7 @@
   var init_themes = __esm({
     "src/themes.js"() {
       init_userscript();
-      asset = (p) => assetUrl("assets/" + p);
+      asset = (p2) => assetUrl("assets/" + p2);
       PREDEFINED_THEMES = {
         default: {
           name: "Family guy claro (default)",
@@ -515,13 +515,13 @@
         wwwroot = wwwroot || href.split("/login/logout.php")[0];
       }
     }
-    const courseClass = [...doc.body?.classList || []].find((c) => /^course-\d+$/.test(c));
+    const courseClass = [...doc.body?.classList || []].find((c2) => /^course-\d+$/.test(c2));
     return { wwwroot: wwwroot || "", sesskey, courseId: courseClass ? Number(courseClass.slice(7)) : null };
   }
   var unescapeJson;
   var init_session = __esm({
     "src/moodle/session.js"() {
-      unescapeJson = (s) => s.replaceAll("\\/", "/");
+      unescapeJson = (s2) => s2.replaceAll("\\/", "/");
     }
   });
 
@@ -564,7 +564,7 @@
     return first.data;
   }
   function itemsFromState(state2) {
-    const sections = new Map(state2.section.map((s) => [String(s.id), s.title]));
+    const sections = new Map(state2.section.map((s2) => [String(s2.id), s2.title]));
     return state2.cm.map((cm) => ({
       cmid: Number(cm.id),
       name: cm.name,
@@ -575,16 +575,16 @@
   }
   function itemsFromHtml(html) {
     const doc = new DOMParser().parseFromString(html, "text/html");
-    return [...doc.querySelectorAll("li.activity[data-id]")].map((li) => {
-      const nameEl = li.querySelector(".instancename")?.cloneNode(true);
-      nameEl?.querySelectorAll(".accesshide").forEach((e) => e.remove());
-      const type = [...li.classList].find((c) => c.startsWith("modtype_"));
+    return [...doc.querySelectorAll("li.activity[data-id]")].map((li2) => {
+      const nameEl = li2.querySelector(".instancename")?.cloneNode(true);
+      nameEl?.querySelectorAll(".accesshide").forEach((e2) => e2.remove());
+      const type = [...li2.classList].find((c2) => c2.startsWith("modtype_"));
       return {
-        cmid: Number(li.dataset.id),
+        cmid: Number(li2.dataset.id),
         name: (nameEl?.textContent || "").trim(),
         modname: type ? type.slice("modtype_".length) : "",
-        url: li.querySelector("a.aalink[href], .activityname a[href]")?.href || null,
-        section: li.closest("[data-sectionname]")?.dataset.sectionname || ""
+        url: li2.querySelector("a.aalink[href], .activityname a[href]")?.href || null,
+        section: li2.closest("[data-sectionname]")?.dataset.sectionname || ""
       };
     });
   }
@@ -721,18 +721,18 @@
         const results = /* @__PURE__ */ new Map();
         if (query === void 0)
           return results;
-        const n = query.length + 1;
-        const m = n + maxDistance;
-        const matrix = new Uint8Array(m * n).fill(maxDistance + 1);
-        for (let j = 0; j < n; ++j)
-          matrix[j] = j;
-        for (let i = 1; i < m; ++i)
-          matrix[i * n] = i;
-        recurse(node, query, maxDistance, results, matrix, 1, n, "");
+        const n2 = query.length + 1;
+        const m2 = n2 + maxDistance;
+        const matrix = new Uint8Array(m2 * n2).fill(maxDistance + 1);
+        for (let j2 = 0; j2 < n2; ++j2)
+          matrix[j2] = j2;
+        for (let i2 = 1; i2 < m2; ++i2)
+          matrix[i2 * n2] = i2;
+        recurse(node, query, maxDistance, results, matrix, 1, n2, "");
         return results;
       };
-      recurse = (node, query, maxDistance, results, matrix, m, n, prefix) => {
-        const offset = m * n;
+      recurse = (node, query, maxDistance, results, matrix, m2, n2, prefix) => {
+        const offset = m2 * n2;
         key: for (const key2 of node.keys()) {
           if (key2 === LEAF) {
             const distance = matrix[offset - 1];
@@ -740,20 +740,20 @@
               results.set(prefix, [node.get(key2), distance]);
             }
           } else {
-            let i = m;
-            for (let pos = 0; pos < key2.length; ++pos, ++i) {
+            let i2 = m2;
+            for (let pos = 0; pos < key2.length; ++pos, ++i2) {
               const char = key2[pos];
-              const thisRowOffset = n * i;
-              const prevRowOffset = thisRowOffset - n;
+              const thisRowOffset = n2 * i2;
+              const prevRowOffset = thisRowOffset - n2;
               let minDistance = matrix[thisRowOffset];
-              const jmin = Math.max(0, i - maxDistance - 1);
-              const jmax = Math.min(n - 1, i + maxDistance);
-              for (let j = jmin; j < jmax; ++j) {
-                const different = char !== query[j];
-                const rpl = matrix[prevRowOffset + j] + +different;
-                const del = matrix[prevRowOffset + j + 1] + 1;
-                const ins = matrix[thisRowOffset + j] + 1;
-                const dist = matrix[thisRowOffset + j + 1] = Math.min(rpl, del, ins);
+              const jmin = Math.max(0, i2 - maxDistance - 1);
+              const jmax = Math.min(n2 - 1, i2 + maxDistance);
+              for (let j2 = jmin; j2 < jmax; ++j2) {
+                const different = char !== query[j2];
+                const rpl = matrix[prevRowOffset + j2] + +different;
+                const del = matrix[prevRowOffset + j2 + 1] + 1;
+                const ins = matrix[thisRowOffset + j2] + 1;
+                const dist = matrix[thisRowOffset + j2 + 1] = Math.min(rpl, del, ins);
                 if (dist < minDistance)
                   minDistance = dist;
               }
@@ -761,7 +761,7 @@
                 continue key;
               }
             }
-            recurse(node.get(key2), query, maxDistance, results, matrix, i, n, prefix + key2);
+            recurse(node.get(key2), query, maxDistance, results, matrix, i2, n2, prefix + key2);
           }
         }
       };
@@ -816,10 +816,10 @@
           const [node, path] = trackDown(this._tree, prefix.slice(this._prefix.length));
           if (node === void 0) {
             const [parentNode, key2] = last(path);
-            for (const k of parentNode.keys()) {
-              if (k !== LEAF && k.startsWith(key2)) {
+            for (const k2 of parentNode.keys()) {
+              if (k2 !== LEAF && k2.startsWith(key2)) {
                 const node2 = /* @__PURE__ */ new Map();
-                node2.set(k.slice(key2.length), parentNode.get(k));
+                node2.set(k2.slice(key2.length), parentNode.get(k2));
                 return new _SearchableMap(node2, prefix);
               }
             }
@@ -852,9 +852,9 @@
          * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/forEach
          * @param fn  Iteration function
          */
-        forEach(fn) {
+        forEach(fn2) {
           for (const [key2, value] of this) {
-            fn(key2, value, this);
+            fn2(key2, value, this);
           }
         }
         /**
@@ -962,13 +962,13 @@
          * @param fn  The function used to compute the new value from the current one
          * @return The {@link SearchableMap} itself, to allow chaining
          */
-        update(key2, fn) {
+        update(key2, fn2) {
           if (typeof key2 !== "string") {
             throw new Error("key must be a string");
           }
           this._size = void 0;
           const node = createPath(this._tree, key2);
-          node.set(LEAF, fn(node.get(LEAF)));
+          node.set(LEAF, fn2(node.get(LEAF)));
           return this;
         }
         /**
@@ -1039,10 +1039,10 @@
         if (key2.length === 0 || tree == null) {
           return [tree, path];
         }
-        for (const k of tree.keys()) {
-          if (k !== LEAF && key2.startsWith(k)) {
-            path.push([tree, k]);
-            return trackDown(tree.get(k), key2.slice(k.length), path);
+        for (const k2 of tree.keys()) {
+          if (k2 !== LEAF && key2.startsWith(k2)) {
+            path.push([tree, k2]);
+            return trackDown(tree.get(k2), key2.slice(k2.length), path);
           }
         }
         path.push([tree, key2]);
@@ -1052,29 +1052,29 @@
         if (key2.length === 0 || tree == null) {
           return tree;
         }
-        for (const k of tree.keys()) {
-          if (k !== LEAF && key2.startsWith(k)) {
-            return lookup(tree.get(k), key2.slice(k.length));
+        for (const k2 of tree.keys()) {
+          if (k2 !== LEAF && key2.startsWith(k2)) {
+            return lookup(tree.get(k2), key2.slice(k2.length));
           }
         }
       };
       createPath = (node, key2) => {
         const keyLength = key2.length;
         outer: for (let pos = 0; node && pos < keyLength; ) {
-          for (const k of node.keys()) {
-            if (k !== LEAF && key2[pos] === k[0]) {
-              const len = Math.min(keyLength - pos, k.length);
+          for (const k2 of node.keys()) {
+            if (k2 !== LEAF && key2[pos] === k2[0]) {
+              const len = Math.min(keyLength - pos, k2.length);
               let offset = 1;
-              while (offset < len && key2[pos + offset] === k[offset])
+              while (offset < len && key2[pos + offset] === k2[offset])
                 ++offset;
-              const child2 = node.get(k);
-              if (offset === k.length) {
+              const child2 = node.get(k2);
+              if (offset === k2.length) {
                 node = child2;
               } else {
                 const intermediate = /* @__PURE__ */ new Map();
-                intermediate.set(k.slice(offset), child2);
+                intermediate.set(k2.slice(offset), child2);
                 node.set(key2.slice(pos, pos + offset), intermediate);
-                node.delete(k);
+                node.delete(k2);
                 node = intermediate;
               }
               pos += offset;
@@ -1245,8 +1245,8 @@
             for (const term of tokens) {
               const processedTerm = processTerm(term, field);
               if (Array.isArray(processedTerm)) {
-                for (const t of processedTerm) {
-                  this.addTerm(fieldId, shortDocumentId, t);
+                for (const t2 of processedTerm) {
+                  this.addTerm(fieldId, shortDocumentId, t2);
                 }
               } else if (processedTerm) {
                 this.addTerm(fieldId, shortDocumentId, processedTerm);
@@ -1277,9 +1277,9 @@
         addAllAsync(documents, options = {}) {
           const { chunkSize = 10 } = options;
           const acc = { chunk: [], promise: Promise.resolve() };
-          const { chunk, promise } = documents.reduce(({ chunk: chunk2, promise: promise2 }, document2, i) => {
+          const { chunk, promise } = documents.reduce(({ chunk: chunk2, promise: promise2 }, document2, i2) => {
             chunk2.push(document2);
-            if ((i + 1) % chunkSize === 0) {
+            if ((i2 + 1) % chunkSize === 0) {
               return {
                 chunk: [],
                 promise: promise2.then(() => new Promise((resolve) => setTimeout(resolve, 0))).then(() => this.addAll(chunk2))
@@ -1325,8 +1325,8 @@
             for (const term of tokens) {
               const processedTerm = processTerm(term, field);
               if (Array.isArray(processedTerm)) {
-                for (const t of processedTerm) {
-                  this.removeTerm(fieldId, shortId, t);
+                for (const t2 of processedTerm) {
+                  this.removeTerm(fieldId, shortId, t2);
                 }
               } else if (processedTerm) {
                 this.removeTerm(fieldId, shortId, processedTerm);
@@ -1543,7 +1543,7 @@
           if (this.vacuumConditionsMet(conditions)) {
             const batchSize = options.batchSize || defaultVacuumOptions.batchSize;
             const batchWait = options.batchWait || defaultVacuumOptions.batchWait;
-            let i = 1;
+            let i2 = 1;
             for (const [term, fieldsData] of this._index) {
               for (const [fieldId, fieldIndex] of fieldsData) {
                 for (const [shortId] of fieldIndex) {
@@ -1560,10 +1560,10 @@
               if (this._index.get(term).size === 0) {
                 this._index.delete(term);
               }
-              if (i % batchSize === 0) {
+              if (i2 % batchSize === 0) {
                 await new Promise((resolve) => setTimeout(resolve, batchWait));
               }
-              i += 1;
+              i2 += 1;
             }
             this._dirtCount -= initialDirtCount;
           }
@@ -2302,8 +2302,8 @@
          * @ignore
          */
         addFields(fields) {
-          for (let i = 0; i < fields.length; i++) {
-            this._fieldIds[fields[i]] = i;
+          for (let i2 = 0; i2 < fields.length; i2++) {
+            this._fieldIds[fields[i2]] = i2;
           }
         }
         /**
@@ -2350,27 +2350,27 @@
       MiniSearch.wildcard = /* @__PURE__ */ Symbol("*");
       getOwnProperty = (object, property) => Object.prototype.hasOwnProperty.call(object, property) ? object[property] : void 0;
       combinators = {
-        [OR]: (a, b) => {
-          for (const docId of b.keys()) {
-            const existing = a.get(docId);
+        [OR]: (a2, b2) => {
+          for (const docId of b2.keys()) {
+            const existing = a2.get(docId);
             if (existing == null) {
-              a.set(docId, b.get(docId));
+              a2.set(docId, b2.get(docId));
             } else {
-              const { score, terms, match } = b.get(docId);
+              const { score, terms, match } = b2.get(docId);
               existing.score = existing.score + score;
               existing.match = Object.assign(existing.match, match);
               assignUniqueTerms(existing.terms, terms);
             }
           }
-          return a;
+          return a2;
         },
-        [AND]: (a, b) => {
+        [AND]: (a2, b2) => {
           const combined = /* @__PURE__ */ new Map();
-          for (const docId of b.keys()) {
-            const existing = a.get(docId);
+          for (const docId of b2.keys()) {
+            const existing = a2.get(docId);
             if (existing == null)
               continue;
-            const { score, terms, match } = b.get(docId);
+            const { score, terms, match } = b2.get(docId);
             assignUniqueTerms(existing.terms, terms);
             combined.set(docId, {
               score: existing.score + score,
@@ -2380,22 +2380,22 @@
           }
           return combined;
         },
-        [AND_NOT]: (a, b) => {
-          for (const docId of b.keys())
-            a.delete(docId);
-          return a;
+        [AND_NOT]: (a2, b2) => {
+          for (const docId of b2.keys())
+            a2.delete(docId);
+          return a2;
         }
       };
       defaultBM25params = { k: 1.2, b: 0.7, d: 0.5 };
       calcBM25Score = (termFreq, matchingCount, totalCount, fieldLength, avgFieldLength, bm25params) => {
-        const { k, b, d } = bm25params;
+        const { k: k2, b: b2, d: d2 } = bm25params;
         const invDocFreq = Math.log(1 + (totalCount - matchingCount + 0.5) / (matchingCount + 0.5));
-        return invDocFreq * (d + termFreq * (k + 1) / (termFreq + k * (1 - b + b * fieldLength / avgFieldLength)));
+        return invDocFreq * (d2 + termFreq * (k2 + 1) / (termFreq + k2 * (1 - b2 + b2 * fieldLength / avgFieldLength)));
       };
-      termToQuerySpec = (options) => (term, i, terms) => {
-        const fuzzy = typeof options.fuzzy === "function" ? options.fuzzy(term, i, terms) : options.fuzzy || false;
-        const prefix = typeof options.prefix === "function" ? options.prefix(term, i, terms) : options.prefix === true;
-        const termBoost = typeof options.boostTerm === "function" ? options.boostTerm(term, i, terms) : 1;
+      termToQuerySpec = (options) => (term, i2, terms) => {
+        const fuzzy = typeof options.fuzzy === "function" ? options.fuzzy(term, i2, terms) : options.fuzzy || false;
+        const prefix = typeof options.prefix === "function" ? options.prefix(term, i2, terms) : options.prefix === true;
+        const termBoost = typeof options.boostTerm === "function" ? options.boostTerm(term, i2, terms) : 1;
         return { term, fuzzy, prefix, termBoost };
       };
       defaultOptions = {
@@ -2424,7 +2424,7 @@
       };
       defaultAutoSuggestOptions = {
         combineWith: AND,
-        prefix: (term, i, terms) => i === terms.length - 1
+        prefix: (term, i2, terms) => i2 === terms.length - 1
       };
       defaultVacuumOptions = { batchSize: 1e3, batchWait: 10 };
       defaultVacuumConditions = { minDirtFactor: 0.1, minDirtCount: 20 };
@@ -2439,7 +2439,7 @@
             target.push(term);
         }
       };
-      byScore = ({ score: a }, { score: b }) => b - a;
+      byScore = ({ score: a2 }, { score: b2 }) => b2 - a2;
       createMap = () => /* @__PURE__ */ new Map();
       objectToNumericMap = (object) => {
         const map = /* @__PURE__ */ new Map();
@@ -2574,9 +2574,9 @@
       return String.fromCharCode.apply(null, bytes);
     }
     const strBuf = [];
-    for (let i = 0; i < length; i += MAX_ARGUMENT_COUNT) {
-      const chunkEnd = Math.min(i + MAX_ARGUMENT_COUNT, length);
-      const chunk = bytes.subarray(i, chunkEnd);
+    for (let i2 = 0; i2 < length; i2 += MAX_ARGUMENT_COUNT) {
+      const chunkEnd = Math.min(i2 + MAX_ARGUMENT_COUNT, length);
+      const chunk = bytes.subarray(i2, chunkEnd);
       strBuf.push(String.fromCharCode.apply(null, chunk));
     }
     return strBuf.join("");
@@ -2587,8 +2587,8 @@
     }
     const length = str.length;
     const bytes = new Uint8Array(length);
-    for (let i = 0; i < length; ++i) {
-      bytes[i] = str.charCodeAt(i) & 255;
+    for (let i2 = 0; i2 < length; ++i2) {
+      bytes[i2] = str.charCodeAt(i2) & 255;
     }
     return bytes;
   }
@@ -2600,7 +2600,7 @@
       NormalizeRegex = /([\u00a0\u00b5\u037e\u0eb3\u2000-\u200a\u202f\u2126\ufb00-\ufb04\ufb06\ufb20-\ufb36\ufb38-\ufb3c\ufb3e\ufb40\ufb41\ufb43\ufb44\ufb46-\ufba1\ufba4-\ufba9\ufbae-\ufbb1\ufbd3-\ufbdc\ufbde-\ufbe7\ufbea-\ufbf8\ufbfc\ufbfd\ufc00-\ufc5d\ufc64-\ufcf1\ufcf5-\ufd3d\ufd88\ufdf4\ufdfa\ufdfb\ufe71\ufe77\ufe79\ufe7b\ufe7d]+)|(\ufb05+)/gu;
       NormalizationMap = /* @__PURE__ */ new Map([["ﬅ", "ſt"]]);
     }
-    return str.replaceAll(NormalizeRegex, (_, p1, p2) => p1 ? p1.normalize("NFKC") : NormalizationMap.get(p2));
+    return str.replaceAll(NormalizeRegex, (_2, p1, p2) => p1 ? p1.normalize("NFKC") : NormalizationMap.get(p2));
   }
   function getUuid() {
     if (typeof crypto.randomUUID === "function") {
@@ -2657,8 +2657,8 @@
     }
     return true;
   }
-  function MathClamp(v, min, max) {
-    return Math.min(Math.max(v, min), max);
+  function MathClamp(v2, min, max) {
+    return Math.min(Math.max(v2, min), max);
   }
   function getRGBA(color) {
     if (color.startsWith("#")) {
@@ -2666,16 +2666,16 @@
       return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16), hex.length >= 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1];
     }
     if (color.startsWith("rgb(")) {
-      const [r, g, b] = color.slice(4, -1).split(",").map((x) => parseInt(x, 10));
-      return [r, g, b, 1];
+      const [r2, g2, b2] = color.slice(4, -1).split(",").map((x2) => parseInt(x2, 10));
+      return [r2, g2, b2, 1];
     }
     if (color.startsWith("rgba(")) {
       const parts = color.slice(5, -1).split(",");
       return [parseInt(parts[0], 10), parseInt(parts[1], 10), parseInt(parts[2], 10), parseFloat(parts[3])];
     }
-    const m = color.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+|none))?\)$/);
-    if (m) {
-      return [Math.round(parseFloat(m[1]) * 255), Math.round(parseFloat(m[2]) * 255), Math.round(parseFloat(m[3]) * 255), m[4] !== void 0 && m[4] !== "none" ? parseFloat(m[4]) : 1];
+    const m2 = color.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+|none))?\)$/);
+    if (m2) {
+      return [Math.round(parseFloat(m2[1]) * 255), Math.round(parseFloat(m2[2]) * 255), Math.round(parseFloat(m2[3]) * 255), m2[4] !== void 0 && m2[4] !== "none" ? parseFloat(m2[4]) : 1];
     }
     return null;
   }
@@ -2689,100 +2689,100 @@
   }
   function getCurrentTransform(ctx) {
     const {
-      a,
-      b,
-      c,
-      d,
-      e,
-      f
+      a: a2,
+      b: b2,
+      c: c2,
+      d: d2,
+      e: e2,
+      f: f2
     } = ctx.getTransform();
-    return [a, b, c, d, e, f];
+    return [a2, b2, c2, d2, e2, f2];
   }
   function getCurrentTransformInverse(ctx) {
     const {
-      a,
-      b,
-      c,
-      d,
-      e,
-      f
+      a: a2,
+      b: b2,
+      c: c2,
+      d: d2,
+      e: e2,
+      f: f2
     } = ctx.getTransform().invertSelf();
-    return [a, b, c, d, e, f];
+    return [a2, b2, c2, d2, e2, f2];
   }
   function applyOpacity(color, opacity) {
     opacity = MathClamp(opacity ?? 1, 0, 1);
     const white = 255 * (1 - opacity);
-    return color.map((c) => Math.round(c * opacity + white));
+    return color.map((c2) => Math.round(c2 * opacity + white));
   }
   function RGBToHSL(rgb, output) {
-    const r = rgb[0] / 255;
-    const g = rgb[1] / 255;
-    const b = rgb[2] / 255;
-    const max = Math.max(r, g, b);
-    const min = Math.min(r, g, b);
-    const l = (max + min) / 2;
+    const r2 = rgb[0] / 255;
+    const g2 = rgb[1] / 255;
+    const b2 = rgb[2] / 255;
+    const max = Math.max(r2, g2, b2);
+    const min = Math.min(r2, g2, b2);
+    const l2 = (max + min) / 2;
     if (max === min) {
       output[0] = output[1] = 0;
     } else {
-      const d = max - min;
-      output[1] = l < 0.5 ? d / (max + min) : d / (2 - max - min);
+      const d2 = max - min;
+      output[1] = l2 < 0.5 ? d2 / (max + min) : d2 / (2 - max - min);
       switch (max) {
-        case r:
-          output[0] = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+        case r2:
+          output[0] = ((g2 - b2) / d2 + (g2 < b2 ? 6 : 0)) * 60;
           break;
-        case g:
-          output[0] = ((b - r) / d + 2) * 60;
+        case g2:
+          output[0] = ((b2 - r2) / d2 + 2) * 60;
           break;
-        case b:
-          output[0] = ((r - g) / d + 4) * 60;
+        case b2:
+          output[0] = ((r2 - g2) / d2 + 4) * 60;
           break;
       }
     }
-    output[2] = l;
+    output[2] = l2;
   }
   function HSLToRGB(hsl, output) {
-    const h = hsl[0];
-    const s = hsl[1];
-    const l = hsl[2];
-    const c = (1 - Math.abs(2 * l - 1)) * s;
-    const x = c * (1 - Math.abs(h / 60 % 2 - 1));
-    const m = l - c / 2;
-    switch (Math.floor(h / 60)) {
+    const h2 = hsl[0];
+    const s2 = hsl[1];
+    const l2 = hsl[2];
+    const c2 = (1 - Math.abs(2 * l2 - 1)) * s2;
+    const x2 = c2 * (1 - Math.abs(h2 / 60 % 2 - 1));
+    const m2 = l2 - c2 / 2;
+    switch (Math.floor(h2 / 60)) {
       case 0:
-        output[0] = c + m;
-        output[1] = x + m;
-        output[2] = m;
+        output[0] = c2 + m2;
+        output[1] = x2 + m2;
+        output[2] = m2;
         break;
       case 1:
-        output[0] = x + m;
-        output[1] = c + m;
-        output[2] = m;
+        output[0] = x2 + m2;
+        output[1] = c2 + m2;
+        output[2] = m2;
         break;
       case 2:
-        output[0] = m;
-        output[1] = c + m;
-        output[2] = x + m;
+        output[0] = m2;
+        output[1] = c2 + m2;
+        output[2] = x2 + m2;
         break;
       case 3:
-        output[0] = m;
-        output[1] = x + m;
-        output[2] = c + m;
+        output[0] = m2;
+        output[1] = x2 + m2;
+        output[2] = c2 + m2;
         break;
       case 4:
-        output[0] = x + m;
-        output[1] = m;
-        output[2] = c + m;
+        output[0] = x2 + m2;
+        output[1] = m2;
+        output[2] = c2 + m2;
         break;
       case 5:
       case 6:
-        output[0] = c + m;
-        output[1] = m;
-        output[2] = x + m;
+        output[0] = c2 + m2;
+        output[1] = m2;
+        output[2] = x2 + m2;
         break;
     }
   }
-  function computeLuminance(x) {
-    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  function computeLuminance(x2) {
+    return x2 <= 0.03928 ? x2 / 12.92 : ((x2 + 0.055) / 1.055) ** 2.4;
   }
   function contrastRatio2(hsl1, hsl2, output) {
     HSLToRGB(hsl1, output);
@@ -2838,25 +2838,25 @@
     if (!data) {
       return path;
     }
-    for (let i = 0, ii = data.length; i < ii; ) {
-      switch (data[i++]) {
+    for (let i2 = 0, ii2 = data.length; i2 < ii2; ) {
+      switch (data[i2++]) {
         case DrawOPS.moveTo:
-          path.moveTo(data[i++], data[i++]);
+          path.moveTo(data[i2++], data[i2++]);
           break;
         case DrawOPS.lineTo:
-          path.lineTo(data[i++], data[i++]);
+          path.lineTo(data[i2++], data[i2++]);
           break;
         case DrawOPS.curveTo:
-          path.bezierCurveTo(data[i++], data[i++], data[i++], data[i++], data[i++], data[i++]);
+          path.bezierCurveTo(data[i2++], data[i2++], data[i2++], data[i2++], data[i2++], data[i2++]);
           break;
         case DrawOPS.quadraticCurveTo:
-          path.quadraticCurveTo(data[i++], data[i++], data[i++], data[i++]);
+          path.quadraticCurveTo(data[i2++], data[i2++], data[i2++], data[i2++]);
           break;
         case DrawOPS.closePath:
           path.closePath();
           break;
         default:
-          warn(`Unrecognized drawing path operator: ${data[i - 1]}`);
+          warn(`Unrecognized drawing path operator: ${data[i2 - 1]}`);
           break;
       }
     }
@@ -2905,12 +2905,12 @@
     });
   }
   function isDataScheme(url) {
-    const ii = url.length;
-    let i = 0;
-    while (i < ii && url[i].trim() === "") {
-      i++;
+    const ii2 = url.length;
+    let i2 = 0;
+    while (i2 < ii2 && url[i2].trim() === "") {
+      i2++;
     }
-    return url.substring(i, i + 5).toLowerCase() === "data:";
+    return url.substring(i2, i2 + 5).toLowerCase() === "data:";
   }
   function isPdfFile(filename) {
     return typeof filename === "string" && /\.pdf$/i.test(filename);
@@ -2970,7 +2970,7 @@
       return decode(filename);
     }
     if (newURL.searchParams.size > 0) {
-      const getLast = (iterator) => [...iterator].findLast((v) => pdfRegex.test(v));
+      const getLast = (iterator) => [...iterator].findLast((v2) => pdfRegex.test(v2));
       const name = getLast(newURL.searchParams.values()) ?? getLast(newURL.searchParams.keys());
       if (name) {
         return decode(name);
@@ -3002,12 +3002,12 @@
     const res = baseUrl ? URL.parse(url, baseUrl) : URL.parse(url);
     return /https?:/.test(res?.protocol ?? "");
   }
-  function noContextMenu(e) {
-    e.preventDefault();
+  function noContextMenu(e2) {
+    e2.preventDefault();
   }
-  function stopEvent(e) {
-    e.preventDefault();
-    e.stopPropagation();
+  function stopEvent(e2) {
+    e2.preventDefault();
+    e2.stopPropagation();
   }
   function getColorValues(colors) {
     const span = document.createElement("span");
@@ -3050,17 +3050,17 @@
   }, container) {
     const fragment = document.createDocumentFragment();
     if (typeof html === "string") {
-      const p = document.createElement("p");
-      p.dir = dir || "auto";
+      const p2 = document.createElement("p");
+      p2.dir = dir || "auto";
       const lines = html.split(/\r\n?|\n/);
-      for (let i = 0, ii = lines.length; i < ii; ++i) {
-        const line = lines[i];
-        p.append(document.createTextNode(line));
-        if (i < ii - 1) {
-          p.append(document.createElement("br"));
+      for (let i2 = 0, ii2 = lines.length; i2 < ii2; ++i2) {
+        const line = lines[i2];
+        p2.append(document.createTextNode(line));
+        if (i2 < ii2 - 1) {
+          p2.append(document.createElement("br"));
         }
       }
-      fragment.append(p);
+      fragment.append(p2);
     } else {
       XfaLayer.render({
         xfaHtml: html,
@@ -3193,7 +3193,7 @@
     array[index * 4 + 2] = Math.max(array[index * 4 + 2], maxX);
     array[index * 4 + 3] = Math.max(array[index * 4 + 3], maxY);
   }
-  function scaleCharBBox(scaleX, scaleY, x, y, bbox) {
+  function scaleCharBBox(scaleX, scaleY, x2, y2, bbox) {
     let temp;
     if (scaleX) {
       if (scaleX < 0) {
@@ -3213,10 +3213,10 @@
     } else {
       bbox.fill(0);
     }
-    bbox[0] += x;
-    bbox[1] += y;
-    bbox[2] += x;
-    bbox[3] += y;
+    bbox[0] += x2;
+    bbox[1] += y2;
+    bbox[2] += x2;
+    bbox[3] += y2;
   }
   function createCanvasTrackers(canvas, operationsCount, {
     recordOperations = false,
@@ -3246,7 +3246,7 @@
     const srcLength = src.length;
     dest = new Uint32Array(dest.buffer);
     let destPos = 0;
-    for (let i = 0; i < height; ++i) {
+    for (let i2 = 0; i2 < height; ++i2) {
       for (const max = srcPos + widthInSource; srcPos < max; ++srcPos, destPos += 8) {
         const elem2 = src[srcPos];
         dest[destPos] = zeroMapping ^ -(elem2 >> 7 & 1) & xorMask;
@@ -3262,8 +3262,8 @@
         continue;
       }
       const elem = srcPos < srcLength ? src[srcPos++] : 255;
-      for (let j = 0; j < widthRemainder; ++j, ++destPos) {
-        dest[destPos] = zeroMapping ^ -(elem >> 7 - j & 1) & xorMask;
+      for (let j2 = 0; j2 < widthRemainder; ++j2, ++destPos) {
+        dest[destPos] = zeroMapping ^ -(elem >> 7 - j2 & 1) & xorMask;
       }
     }
     return {
@@ -3279,33 +3279,33 @@
     width,
     height
   }) {
-    let i = 0;
+    let i2 = 0;
     const len = width * height * 3;
     const byteOffset = src.byteOffset + srcPos;
     const len32 = byteOffset % 4 === 0 ? Math.floor(MathClamp(src.length - srcPos, 0, len) / 4) : 0;
     const src32 = len32 > 0 ? new Uint32Array(src.buffer, byteOffset, len32) : null;
     const alphaMask = FeatureTest.isLittleEndian ? 4278190080 : 255;
     if (FeatureTest.isLittleEndian) {
-      for (; i < len32 - 2; i += 3, destPos += 4) {
-        const s1 = src32[i], s2 = src32[i + 1], s3 = src32[i + 2];
+      for (; i2 < len32 - 2; i2 += 3, destPos += 4) {
+        const s1 = src32[i2], s2 = src32[i2 + 1], s3 = src32[i2 + 2];
         dest[destPos] = s1 | alphaMask;
         dest[destPos + 1] = s1 >>> 24 | s2 << 8 | alphaMask;
         dest[destPos + 2] = s2 >>> 16 | s3 << 16 | alphaMask;
         dest[destPos + 3] = s3 >>> 8 | alphaMask;
       }
-      for (let j = srcPos + i * 4, jj = srcPos + len; j < jj; j += 3) {
-        dest[destPos++] = src[j] | src[j + 1] << 8 | src[j + 2] << 16 | alphaMask;
+      for (let j2 = srcPos + i2 * 4, jj = srcPos + len; j2 < jj; j2 += 3) {
+        dest[destPos++] = src[j2] | src[j2 + 1] << 8 | src[j2 + 2] << 16 | alphaMask;
       }
     } else {
-      for (; i < len32 - 2; i += 3, destPos += 4) {
-        const s1 = src32[i], s2 = src32[i + 1], s3 = src32[i + 2];
+      for (; i2 < len32 - 2; i2 += 3, destPos += 4) {
+        const s1 = src32[i2], s2 = src32[i2 + 1], s3 = src32[i2 + 2];
         dest[destPos] = s1 | alphaMask;
         dest[destPos + 1] = s1 << 24 | s2 >>> 8 | alphaMask;
         dest[destPos + 2] = s2 << 16 | s3 >>> 16 | alphaMask;
         dest[destPos + 3] = s3 << 8 | alphaMask;
       }
-      for (let j = srcPos + i * 4, jj = srcPos + len; j < jj; j += 3) {
-        dest[destPos++] = src[j] << 24 | src[j + 1] << 16 | src[j + 2] << 8 | alphaMask;
+      for (let j2 = srcPos + i2 * 4, jj = srcPos + len; j2 < jj; j2 += 3) {
+        dest[destPos++] = src[j2] << 24 | src[j2 + 1] << 16 | src[j2 + 2] << 8 | alphaMask;
       }
     }
     return {
@@ -3366,53 +3366,53 @@
     const minY = Math.round(y1), maxY = Math.round(y3);
     let xa, car, cag, cab;
     let xb, cbr, cbg, cbb;
-    for (let y = minY; y <= maxY; y++) {
-      if (y < y2) {
-        const k2 = y < y1 ? 0 : (y1 - y) / (y1 - y2);
-        xa = x1 - (x1 - x2) * k2;
-        car = c1r - (c1r - c2r) * k2;
-        cag = c1g - (c1g - c2g) * k2;
-        cab = c1b - (c1b - c2b) * k2;
+    for (let y4 = minY; y4 <= maxY; y4++) {
+      if (y4 < y2) {
+        const k3 = y4 < y1 ? 0 : (y1 - y4) / (y1 - y2);
+        xa = x1 - (x1 - x2) * k3;
+        car = c1r - (c1r - c2r) * k3;
+        cag = c1g - (c1g - c2g) * k3;
+        cab = c1b - (c1b - c2b) * k3;
       } else {
-        let k2;
-        if (y > y3) {
-          k2 = 1;
+        let k3;
+        if (y4 > y3) {
+          k3 = 1;
         } else if (y2 === y3) {
-          k2 = 0;
+          k3 = 0;
         } else {
-          k2 = (y2 - y) / (y2 - y3);
+          k3 = (y2 - y4) / (y2 - y3);
         }
-        xa = x2 - (x2 - x3) * k2;
-        car = c2r - (c2r - c3r) * k2;
-        cag = c2g - (c2g - c3g) * k2;
-        cab = c2b - (c2b - c3b) * k2;
+        xa = x2 - (x2 - x3) * k3;
+        car = c2r - (c2r - c3r) * k3;
+        cag = c2g - (c2g - c3g) * k3;
+        cab = c2b - (c2b - c3b) * k3;
       }
-      let k;
-      if (y < y1) {
-        k = 0;
-      } else if (y > y3) {
-        k = 1;
+      let k2;
+      if (y4 < y1) {
+        k2 = 0;
+      } else if (y4 > y3) {
+        k2 = 1;
       } else {
-        k = (y1 - y) / (y1 - y3);
+        k2 = (y1 - y4) / (y1 - y3);
       }
-      xb = x1 - (x1 - x3) * k;
-      cbr = c1r - (c1r - c3r) * k;
-      cbg = c1g - (c1g - c3g) * k;
-      cbb = c1b - (c1b - c3b) * k;
+      xb = x1 - (x1 - x3) * k2;
+      cbr = c1r - (c1r - c3r) * k2;
+      cbg = c1g - (c1g - c3g) * k2;
+      cbb = c1b - (c1b - c3b) * k2;
       const x1_ = Math.round(Math.min(xa, xb));
       const x2_ = Math.round(Math.max(xa, xb));
-      let j = rowSize * y + x1_ * 4;
-      for (let x = x1_; x <= x2_; x++) {
-        k = (xa - x) / (xa - xb);
-        if (k < 0) {
-          k = 0;
-        } else if (k > 1) {
-          k = 1;
+      let j2 = rowSize * y4 + x1_ * 4;
+      for (let x4 = x1_; x4 <= x2_; x4++) {
+        k2 = (xa - x4) / (xa - xb);
+        if (k2 < 0) {
+          k2 = 0;
+        } else if (k2 > 1) {
+          k2 = 1;
         }
-        bytes[j++] = car - (car - cbr) * k | 0;
-        bytes[j++] = cag - (cag - cbg) * k | 0;
-        bytes[j++] = cab - (cab - cbb) * k | 0;
-        bytes[j++] = 255;
+        bytes[j2++] = car - (car - cbr) * k2 | 0;
+        bytes[j2++] = cag - (cag - cbg) * k2 | 0;
+        bytes[j2++] = cab - (cab - cbb) * k2 | 0;
+        bytes[j2++] = 255;
       }
     }
   }
@@ -3451,38 +3451,38 @@
     };
   }
   function drawImageAtIntegerCoords(ctx, srcImg, srcX, srcY, srcW, srcH, destX, destY, destW, destH) {
-    const [a, b, c, d, tx, ty] = getCurrentTransform(ctx);
-    if (b === 0 && c === 0) {
-      const tlX = destX * a + tx;
+    const [a2, b2, c2, d2, tx, ty] = getCurrentTransform(ctx);
+    if (b2 === 0 && c2 === 0) {
+      const tlX = destX * a2 + tx;
       const rTlX = Math.round(tlX);
-      const tlY = destY * d + ty;
+      const tlY = destY * d2 + ty;
       const rTlY = Math.round(tlY);
-      const brX = (destX + destW) * a + tx;
+      const brX = (destX + destW) * a2 + tx;
       const rWidth = Math.abs(Math.round(brX) - rTlX) || 1;
-      const brY = (destY + destH) * d + ty;
+      const brY = (destY + destH) * d2 + ty;
       const rHeight = Math.abs(Math.round(brY) - rTlY) || 1;
-      ctx.setTransform(Math.sign(a), 0, 0, Math.sign(d), rTlX, rTlY);
+      ctx.setTransform(Math.sign(a2), 0, 0, Math.sign(d2), rTlX, rTlY);
       ctx.drawImage(srcImg, srcX, srcY, srcW, srcH, 0, 0, rWidth, rHeight);
-      ctx.setTransform(a, b, c, d, tx, ty);
+      ctx.setTransform(a2, b2, c2, d2, tx, ty);
       return [rWidth, rHeight];
     }
-    if (a === 0 && d === 0) {
-      const tlX = destY * c + tx;
+    if (a2 === 0 && d2 === 0) {
+      const tlX = destY * c2 + tx;
       const rTlX = Math.round(tlX);
-      const tlY = destX * b + ty;
+      const tlY = destX * b2 + ty;
       const rTlY = Math.round(tlY);
-      const brX = (destY + destH) * c + tx;
+      const brX = (destY + destH) * c2 + tx;
       const rWidth = Math.abs(Math.round(brX) - rTlX) || 1;
-      const brY = (destX + destW) * b + ty;
+      const brY = (destX + destW) * b2 + ty;
       const rHeight = Math.abs(Math.round(brY) - rTlY) || 1;
-      ctx.setTransform(0, Math.sign(b), Math.sign(c), 0, rTlX, rTlY);
+      ctx.setTransform(0, Math.sign(b2), Math.sign(c2), 0, rTlX, rTlY);
       ctx.drawImage(srcImg, srcX, srcY, srcW, srcH, 0, 0, rHeight, rWidth);
-      ctx.setTransform(a, b, c, d, tx, ty);
+      ctx.setTransform(a2, b2, c2, d2, tx, ty);
       return [rHeight, rWidth];
     }
     ctx.drawImage(srcImg, srcX, srcY, srcW, srcH, destX, destY, destW, destH);
-    const scaleX = Math.hypot(a, b);
-    const scaleY = Math.hypot(c, d);
+    const scaleX = Math.hypot(a2, b2);
+    const scaleY = Math.hypot(c2, d2);
     return [scaleX * destW, scaleY * destH];
   }
   function putBinaryImageData(ctx, imgData) {
@@ -3498,9 +3498,9 @@
     let srcPos = 0;
     const src = imgData.data;
     const dest = chunkImgData.data;
-    let i;
+    let i2;
     if (kind === ImageKind.GRAYSCALE_1BPP) {
-      for (i = 0; i < totalChunks; i++) {
+      for (i2 = 0; i2 < totalChunks; i2++) {
         ({
           srcPos
         } = convertBlackAndWhiteToRGBA({
@@ -3508,26 +3508,26 @@
           srcPos,
           dest,
           width,
-          height: i < fullChunks ? FULL_CHUNK_HEIGHT : partialChunkHeight
+          height: i2 < fullChunks ? FULL_CHUNK_HEIGHT : partialChunkHeight
         }));
-        ctx.putImageData(chunkImgData, 0, i * FULL_CHUNK_HEIGHT);
+        ctx.putImageData(chunkImgData, 0, i2 * FULL_CHUNK_HEIGHT);
       }
     } else if (kind === ImageKind.RGBA_32BPP) {
-      let j = 0;
+      let j2 = 0;
       let elemsInThisChunk = width * FULL_CHUNK_HEIGHT * 4;
-      for (i = 0; i < fullChunks; i++) {
+      for (i2 = 0; i2 < fullChunks; i2++) {
         dest.set(src.subarray(srcPos, srcPos + elemsInThisChunk));
         srcPos += elemsInThisChunk;
-        ctx.putImageData(chunkImgData, 0, j);
-        j += FULL_CHUNK_HEIGHT;
+        ctx.putImageData(chunkImgData, 0, j2);
+        j2 += FULL_CHUNK_HEIGHT;
       }
-      if (i < totalChunks) {
+      if (i2 < totalChunks) {
         elemsInThisChunk = width * partialChunkHeight * 4;
         dest.set(src.subarray(srcPos, srcPos + elemsInThisChunk));
-        ctx.putImageData(chunkImgData, 0, j);
+        ctx.putImageData(chunkImgData, 0, j2);
       }
     } else if (kind === ImageKind.RGB_24BPP) {
-      for (i = 0; i < totalChunks; i++) {
+      for (i2 = 0; i2 < totalChunks; i2++) {
         ({
           srcPos
         } = convertRGBToRGBA({
@@ -3535,9 +3535,9 @@
           srcPos,
           dest: new Uint32Array(dest.buffer),
           width,
-          height: i < fullChunks ? FULL_CHUNK_HEIGHT : partialChunkHeight
+          height: i2 < fullChunks ? FULL_CHUNK_HEIGHT : partialChunkHeight
         }));
-        ctx.putImageData(chunkImgData, 0, i * FULL_CHUNK_HEIGHT);
+        ctx.putImageData(chunkImgData, 0, i2 * FULL_CHUNK_HEIGHT);
       }
     } else {
       throw new Error(`bad image kind: ${kind}`);
@@ -3559,7 +3559,7 @@
     let srcPos = 0;
     const src = imgData.data;
     const dest = chunkImgData.data;
-    for (let i = 0; i < totalChunks; i++) {
+    for (let i2 = 0; i2 < totalChunks; i2++) {
       ({
         srcPos
       } = convertBlackAndWhiteToRGBA({
@@ -3567,10 +3567,10 @@
         srcPos,
         dest,
         width,
-        height: i < fullChunks ? FULL_CHUNK_HEIGHT : partialChunkHeight,
+        height: i2 < fullChunks ? FULL_CHUNK_HEIGHT : partialChunkHeight,
         nonBlackColor: 0
       }));
-      ctx.putImageData(chunkImgData, 0, i * FULL_CHUNK_HEIGHT);
+      ctx.putImageData(chunkImgData, 0, i2 * FULL_CHUNK_HEIGHT);
     }
   }
   function copyCtxState(sourceCtx, destCtx) {
@@ -3630,13 +3630,13 @@
       return false;
     }
     const end = str.length - 1;
-    for (let i = 1; i < end; i++) {
-      const char = str[i];
+    for (let i2 = 1; i2 < end; i2++) {
+      const char = str[i2];
       if (char === quote || CONTROL_CHAR_REGEXP.test(char)) {
         return false;
       }
       if (char === "\\") {
-        if (++i >= end || CONTROL_CHAR_REGEXP.test(str[i])) {
+        if (++i2 >= end || CONTROL_CHAR_REGEXP.test(str[i2])) {
           return false;
         }
       }
@@ -3707,26 +3707,26 @@
       let match;
       const iter = toParamRegExp("filename\\*((?!0\\d)\\d+)(\\*?)", "ig");
       while ((match = iter.exec(contentDispositionStr)) !== null) {
-        let [, n, quot, part] = match;
-        n = parseInt(n, 10);
-        if (n in matches) {
-          if (n === 0) {
+        let [, n2, quot, part] = match;
+        n2 = parseInt(n2, 10);
+        if (n2 in matches) {
+          if (n2 === 0) {
             break;
           }
           continue;
         }
-        matches[n] = [quot, part];
+        matches[n2] = [quot, part];
       }
       const parts = [];
-      for (let n = 0; n < matches.length; ++n) {
-        if (!(n in matches)) {
+      for (let n2 = 0; n2 < matches.length; ++n2) {
+        if (!(n2 in matches)) {
           break;
         }
-        let [quot, part] = matches[n];
+        let [quot, part] = matches[n2];
         part = rfc2616unquote(part);
         if (quot) {
           part = unescape(part);
-          if (n === 0) {
+          if (n2 === 0) {
             part = rfc5987decode(part);
           }
         }
@@ -3737,13 +3737,13 @@
     function rfc2616unquote(value) {
       if (value.startsWith('"')) {
         const parts = value.slice(1).split('\\"');
-        for (let i = 0; i < parts.length; ++i) {
-          const quotindex = parts[i].indexOf('"');
+        for (let i2 = 0; i2 < parts.length; ++i2) {
+          const quotindex = parts[i2].indexOf('"');
           if (quotindex !== -1) {
-            parts[i] = parts[i].slice(0, quotindex);
-            parts.length = i + 1;
+            parts[i2] = parts[i2].slice(0, quotindex);
+            parts.length = i2 + 1;
           }
-          parts[i] = parts[i].replaceAll(/\\(.)/g, "$1");
+          parts[i2] = parts[i2].replaceAll(/\\(.)/g, "$1");
         }
         value = parts.join('"');
       }
@@ -3765,7 +3765,7 @@
       }
       return value.replaceAll(/=\?([\w-]*)\?([QB])\?((?:[^?]|\?(?!=))*)\?=/gi, function(matches, charset, encoding, text) {
         if (encoding === "q" || encoding === "Q") {
-          text = text.replaceAll("_", " ").replaceAll(/=([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+          text = text.replaceAll("_", " ").replaceAll(/=([0-9a-f]{2})/gi, (_2, hex) => String.fromCharCode(parseInt(hex, 16)));
           return textdecode(charset, text);
         }
         try {
@@ -3905,7 +3905,7 @@
     const {
       decoder
     } = InfoUtils;
-    for (let i = 0; i < index; i++) {
+    for (let i2 = 0; i2 < index; i2++) {
       offset += view.getUint32(offset) + 4;
     }
     const length = view.getUint32(offset);
@@ -4086,11 +4086,11 @@
     }).catch(task._capability.reject).finally(task._setupCapability.resolve);
     return task;
   }
-  function makeColorComp(n) {
-    return Math.floor(MathClamp(n, 0, 1) * 255).toString(16).padStart(2, "0");
+  function makeColorComp(n2) {
+    return Math.floor(MathClamp(n2, 0, 1) * 255).toString(16).padStart(2, "0");
   }
-  function scaleAndClamp(x) {
-    return MathClamp(x, 0, 1) * 255;
+  function scaleAndClamp(x2) {
+    return MathClamp(x2, 0, 1) * 255;
   }
   function getHighlightSVGProperties(outline) {
     return {
@@ -4125,12 +4125,12 @@
       }
     };
   }
-  function svgPoint(data, i) {
-    return `${Outline.svgRound(data[i])} ${Outline.svgRound(data[i + 1])}`;
+  function svgPoint(data, i2) {
+    return `${Outline.svgRound(data[i2])} ${Outline.svgRound(data[i2 + 1])}`;
   }
   function pushCurves(buffer, line, start2) {
-    for (let i = start2, ii = line.length; i < ii; i += 6) {
-      buffer.push(`C${svgPoint(line, i)} ${svgPoint(line, i + 2)} ${svgPoint(line, i + 4)}`);
+    for (let i2 = start2, ii2 = line.length; i2 < ii2; i2 += 6) {
+      buffer.push(`C${svgPoint(line, i2)} ${svgPoint(line, i2 + 2)} ${svgPoint(line, i2 + 4)}`);
     }
   }
   function lineToSVGPath(line) {
@@ -4145,11 +4145,11 @@
     pushCurves(buffer, line, 6);
     return buffer.join("");
   }
-  function compareTextLayers(a, b) {
-    if (a === b) {
+  function compareTextLayers(a2, b2) {
+    if (a2 === b2) {
       return 0;
     }
-    return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    return a2.compareDocumentPosition(b2) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
   }
   function getTextLayer(node) {
     if (!node) {
@@ -4236,9 +4236,9 @@
         837(module) {
           var $TypeError = TypeError;
           var MAX_SAFE_INTEGER = 9007199254740991;
-          module.exports = function(it) {
-            if (it > MAX_SAFE_INTEGER) throw new $TypeError("Maximum allowed index exceeded");
-            return it;
+          module.exports = function(it2) {
+            if (it2 > MAX_SAFE_INTEGER) throw new $TypeError("Maximum allowed index exceeded");
+            return it2;
           };
         },
         /***/
@@ -4292,8 +4292,8 @@
         },
         /***/
         117(module) {
-          module.exports = function(it) {
-            return it === null || it === void 0;
+          module.exports = function(it2) {
+            return it2 === null || it2 === void 0;
           };
         },
         /***/
@@ -4321,16 +4321,16 @@
         741(module) {
           var ceil2 = Math.ceil;
           var floor = Math.floor;
-          module.exports = Math.trunc || function trunc(x) {
-            var n = +x;
-            return (n > 0 ? floor : ceil2)(n);
+          module.exports = Math.trunc || function trunc(x2) {
+            var n2 = +x2;
+            return (n2 > 0 ? floor : ceil2)(n2);
           };
         },
         /***/
         149(module) {
           var $RangeError = RangeError;
-          module.exports = function(it) {
-            if (it === it) return it;
+          module.exports = function(it2) {
+            if (it2 === it2) return it2;
             throw new $RangeError("NaN is not allowed");
           };
         },
@@ -4352,9 +4352,9 @@
         750(module, __unused_webpack_exports, __webpack_require__2) {
           var isNullOrUndefined = __webpack_require__2(117);
           var $TypeError = TypeError;
-          module.exports = function(it) {
-            if (isNullOrUndefined(it)) throw new $TypeError("Can't call method on " + it);
-            return it;
+          module.exports = function(it2) {
+            if (isNullOrUndefined(it2)) throw new $TypeError("Can't call method on " + it2);
+            return it2;
           };
         },
         /***/
@@ -4415,8 +4415,8 @@
         590(module, __unused_webpack_exports, __webpack_require__2) {
           var toIntegerOrInfinity = __webpack_require__2(291);
           var $RangeError = RangeError;
-          module.exports = function(it) {
-            var result = toIntegerOrInfinity(it);
+          module.exports = function(it2) {
+            var result = toIntegerOrInfinity(it2);
             if (result < 0) throw new $RangeError("The argument can't be less than 0");
             return result;
           };
@@ -4436,10 +4436,10 @@
         var mod;
         return () => {
           if (body) {
-            var fn = body;
+            var fn2 = body;
             body = 0;
             mod = { exports: {} };
-            fn.call(mod.exports, mod, mod.exports);
+            fn2.call(mod.exports, mod, mod.exports);
           }
           return mod.exports;
         };
@@ -4472,9 +4472,9 @@
       });
       a_set_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var has = set_helpers_namespaceFn().has;
-        module.exports = function(it) {
-          has(it);
-          return it;
+        module.exports = function(it2) {
+          has(it2);
+          return it2;
         };
       });
       a_string_namespaceFn = () => {
@@ -4493,9 +4493,9 @@
       });
       a_weak_map_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var has = weak_map_helpers_namespaceFn().has;
-        module.exports = function(it) {
-          has(it);
-          return it;
+        module.exports = function(it2) {
+          has(it2);
+          return it2;
         };
       });
       add_to_unscopables_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -4517,8 +4517,8 @@
       an_instance_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var isPrototypeOf = object_is_prototype_of_namespaceFn();
         var $TypeError = TypeError;
-        module.exports = function(it, Prototype) {
-          if (isPrototypeOf(Prototype, it)) return it;
+        module.exports = function(it2, Prototype) {
+          if (isPrototypeOf(Prototype, it2)) return it2;
           throw new $TypeError("Incorrect invocation");
         };
       });
@@ -4557,9 +4557,9 @@
         var classof = classof_raw_namespaceFn();
         var ArrayBuffer2 = globalThis2.ArrayBuffer;
         var TypeError2 = globalThis2.TypeError;
-        module.exports = ArrayBuffer2 && uncurryThisAccessor(ArrayBuffer2.prototype, "byteLength", "get") || function(O) {
-          if (classof(O) !== "ArrayBuffer") throw new TypeError2("ArrayBuffer expected");
-          return O.byteLength;
+        module.exports = ArrayBuffer2 && uncurryThisAccessor(ArrayBuffer2.prototype, "byteLength", "get") || function(O2) {
+          if (classof(O2) !== "ArrayBuffer") throw new TypeError2("ArrayBuffer expected");
+          return O2.byteLength;
         };
       });
       array_buffer_is_detached_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -4567,10 +4567,10 @@
         var NATIVE_ARRAY_BUFFER = array_buffer_basic_detection_namespaceFn();
         var arrayBufferByteLength = array_buffer_byte_length_namespaceFn();
         var DataView2 = globalThis2.DataView;
-        module.exports = function(O) {
-          if (!NATIVE_ARRAY_BUFFER || arrayBufferByteLength(O) !== 0) return false;
+        module.exports = function(O2) {
+          if (!NATIVE_ARRAY_BUFFER || arrayBufferByteLength(O2) !== 0) return false;
           try {
-            new DataView2(O);
+            new DataView2(O2);
             return false;
           } catch (error) {
             return true;
@@ -4580,9 +4580,9 @@
       array_buffer_not_detached_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var isDetached = array_buffer_is_detached_namespaceFn();
         var $TypeError = TypeError;
-        module.exports = function(it) {
-          if (isDetached(it)) throw new $TypeError("ArrayBuffer is detached");
-          return it;
+        module.exports = function(it2) {
+          if (isDetached(it2)) throw new $TypeError("ArrayBuffer is detached");
+          return it2;
         };
       });
       array_buffer_view_core_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -4634,29 +4634,29 @@
           BigInt64Array: 8,
           BigUint64Array: 8
         };
-        var isView = function isView2(it) {
-          if (!isObject(it)) return false;
-          var klass = classof(it);
+        var isView = function isView2(it2) {
+          if (!isObject(it2)) return false;
+          var klass = classof(it2);
           return klass === "DataView" || hasOwn(TypedArrayConstructorsList, klass) || hasOwn(BigIntArrayConstructorsList, klass);
         };
-        var getTypedArrayConstructor = function(it) {
-          var proto = getPrototypeOf(it);
+        var getTypedArrayConstructor = function(it2) {
+          var proto = getPrototypeOf(it2);
           if (!isObject(proto)) return;
           var state2 = getInternalState(proto);
           return state2 && hasOwn(state2, TYPED_ARRAY_CONSTRUCTOR) ? state2[TYPED_ARRAY_CONSTRUCTOR] : getTypedArrayConstructor(proto);
         };
-        var isTypedArray = function(it) {
-          if (!isObject(it)) return false;
-          var klass = classof(it);
+        var isTypedArray = function(it2) {
+          if (!isObject(it2)) return false;
+          var klass = classof(it2);
           return hasOwn(TypedArrayConstructorsList, klass) || hasOwn(BigIntArrayConstructorsList, klass);
         };
-        var aTypedArray = function(it) {
-          if (isTypedArray(it)) return it;
+        var aTypedArray = function(it2) {
+          if (isTypedArray(it2)) return it2;
           throw new TypeError2("Target is not a typed array");
         };
-        var aTypedArrayConstructor = function(C) {
-          if (isCallable(C) && (!setPrototypeOf || isPrototypeOf(TypedArray, C))) return C;
-          throw new TypeError2(tryToString(C) + " is not a typed array constructor");
+        var aTypedArrayConstructor = function(C2) {
+          if (isCallable(C2) && (!setPrototypeOf || isPrototypeOf(TypedArray, C2))) return C2;
+          throw new TypeError2(tryToString(C2) + " is not a typed array constructor");
         };
         var exportTypedArrayMethod = function(KEY, property, forced, options) {
           if (!DESCRIPTORS) return;
@@ -4770,17 +4770,17 @@
         var lengthOfArrayLike = length_of_array_like_namespaceFn();
         var createMethod = function(IS_INCLUDES) {
           return function($this, el3, fromIndex) {
-            var O = toIndexedObject($this);
-            var length = lengthOfArrayLike(O);
+            var O2 = toIndexedObject($this);
+            var length = lengthOfArrayLike(O2);
             if (length === 0) return !IS_INCLUDES && -1;
             var index = toAbsoluteIndex(fromIndex, length);
             var value;
             if (IS_INCLUDES && el3 !== el3) while (length > index) {
-              value = O[index++];
+              value = O2[index++];
               if (value !== value) return true;
             }
             else for (; length > index; index++) {
-              if ((IS_INCLUDES || index in O) && O[index] === el3) return IS_INCLUDES || index || 0;
+              if ((IS_INCLUDES || index in O2) && O2[index] === el3) return IS_INCLUDES || index || 0;
             }
             return !IS_INCLUDES && -1;
           };
@@ -4807,13 +4807,13 @@
             return error instanceof TypeError;
           }
         })();
-        module.exports = SILENT_ON_NON_WRITABLE_LENGTH_SET ? function(O, length) {
-          if (isArray(O) && !getOwnPropertyDescriptor(O, "length").writable) {
+        module.exports = SILENT_ON_NON_WRITABLE_LENGTH_SET ? function(O2, length) {
+          if (isArray(O2) && !getOwnPropertyDescriptor(O2, "length").writable) {
             throw new $TypeError("Cannot set read only .length");
           }
-          return O.length = length;
-        } : function(O, length) {
-          return O.length = length;
+          return O2.length = length;
+        } : function(O2, length) {
+          return O2.length = length;
         };
       });
       array_slice_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -4826,9 +4826,9 @@
       call_with_safe_iteration_closing_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var anObject = an_object_namespaceFn();
         var iteratorClose = iterator_close_namespaceFn();
-        module.exports = function(iterator, fn, value, ENTRIES2) {
+        module.exports = function(iterator, fn2, value, ENTRIES2) {
           try {
-            return ENTRIES2 ? fn(anObject(value)[0], value[1]) : fn(value);
+            return ENTRIES2 ? fn2(anObject(value)[0], value[1]) : fn2(value);
           } catch (error) {
             iteratorClose(iterator, "throw", error);
           }
@@ -4838,8 +4838,8 @@
         var uncurryThis = function_uncurry_this_namespaceFn();
         var toString = uncurryThis({}.toString);
         var stringSlice = uncurryThis("".slice);
-        module.exports = function(it) {
-          return stringSlice(toString(it), 8, -1);
+        module.exports = function(it2) {
+          return stringSlice(toString(it2), 8, -1);
         };
       });
       classof_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -4852,15 +4852,15 @@
         var CORRECT_ARGUMENTS = classofRaw(/* @__PURE__ */ (function() {
           return arguments;
         })()) === "Arguments";
-        var tryGet = function(it, key2) {
+        var tryGet = function(it2, key2) {
           try {
-            return it[key2];
+            return it2[key2];
           } catch (error) {
           }
         };
-        module.exports = TO_STRING_TAG_SUPPORT ? classofRaw : function(it) {
-          var O, tag, result;
-          return it === void 0 ? "Undefined" : it === null ? "Null" : typeof (tag = tryGet(O = $Object(it), TO_STRING_TAG)) == "string" ? tag : CORRECT_ARGUMENTS ? classofRaw(O) : (result = classofRaw(O)) === "Object" && isCallable(O.callee) ? "Arguments" : result;
+        module.exports = TO_STRING_TAG_SUPPORT ? classofRaw : function(it2) {
+          var O2, tag, result;
+          return it2 === void 0 ? "Undefined" : it2 === null ? "Null" : typeof (tag = tryGet(O2 = $Object(it2), TO_STRING_TAG)) == "string" ? tag : CORRECT_ARGUMENTS ? classofRaw(O2) : (result = classofRaw(O2)) === "Object" && isCallable(O2.callee) ? "Arguments" : result;
         };
       });
       copy_constructor_properties_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -4872,8 +4872,8 @@
           var keys = ownKeys(source);
           var defineProperty = definePropertyModule.f;
           var getOwnPropertyDescriptor = getOwnPropertyDescriptorModule.f;
-          for (var i = 0; i < keys.length; i++) {
-            var key2 = keys[i];
+          for (var i2 = 0; i2 < keys.length; i2++) {
+            var key2 = keys[i2];
             if (!hasOwn(target, key2) && !(exceptions && hasOwn(exceptions, key2))) {
               defineProperty(target, key2, getOwnPropertyDescriptor(source, key2));
             }
@@ -4883,10 +4883,10 @@
       correct_prototype_getter_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var fails = fails_namespaceFn();
         module.exports = !fails(function() {
-          function F() {
+          function F2() {
           }
-          F.prototype.constructor = null;
-          return Object.getPrototypeOf(new F()) !== F.prototype;
+          F2.prototype.constructor = null;
+          return Object.getPrototypeOf(new F2()) !== F2.prototype;
         });
       });
       create_iter_result_object_namespaceFn = () => {
@@ -4936,29 +4936,29 @@
         var definePropertyModule = object_define_property_namespaceFn();
         var makeBuiltIn = make_built_in_namespaceFn();
         var defineGlobalProperty = define_global_property_namespaceFn();
-        module.exports = function(O, key2, value, options) {
+        module.exports = function(O2, key2, value, options) {
           if (!options) options = {};
           var simple = options.enumerable;
           var name = options.name !== void 0 ? options.name : key2;
           if (isCallable(value)) makeBuiltIn(value, name, options);
           if (options.global) {
-            if (simple) O[key2] = value;
+            if (simple) O2[key2] = value;
             else defineGlobalProperty(key2, value);
           } else {
             try {
-              if (!options.unsafe) delete O[key2];
-              else if (O[key2]) simple = true;
+              if (!options.unsafe) delete O2[key2];
+              else if (O2[key2]) simple = true;
             } catch (error) {
             }
-            if (simple) O[key2] = value;
-            else definePropertyModule.f(O, key2, {
+            if (simple) O2[key2] = value;
+            else definePropertyModule.f(O2, key2, {
               value,
               enumerable: false,
               configurable: !options.nonConfigurable,
               writable: !options.nonWritable
             });
           }
-          return O;
+          return O2;
         };
       });
       define_built_ins_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -4993,8 +4993,8 @@
         var isObject = is_object_namespaceFn();
         var document2 = globalThis2.document;
         var EXISTS = isObject(document2) && isObject(document2.createElement);
-        module.exports = function(it) {
-          return EXISTS ? document2.createElement(it) : {};
+        module.exports = function(it2) {
+          return EXISTS ? document2.createElement(it2) : {};
         };
       });
       does_not_exceed_safe_integer_namespaceFn = () => {
@@ -5118,10 +5118,10 @@
         var aCallable = a_callable_namespaceFn();
         var NATIVE_BIND = function_bind_native_namespaceFn();
         var bind = uncurryThis(uncurryThis.bind);
-        module.exports = function(fn, that) {
-          aCallable(fn);
-          return that === void 0 ? fn : NATIVE_BIND ? bind(fn, that) : function() {
-            return fn.apply(that, arguments);
+        module.exports = function(fn2, that) {
+          aCallable(fn2);
+          return that === void 0 ? fn2 : NATIVE_BIND ? bind(fn2, that) : function() {
+            return fn2.apply(that, arguments);
           };
         };
       });
@@ -5170,8 +5170,8 @@
       function_uncurry_this_clause_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var classofRaw = classof_raw_namespaceFn();
         var uncurryThis = function_uncurry_this_namespaceFn();
-        module.exports = function(fn) {
-          if (classofRaw(fn) === "Function") return uncurryThis(fn);
+        module.exports = function(fn2) {
+          if (classofRaw(fn2) === "Function") return uncurryThis(fn2);
         };
       });
       function_uncurry_this_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -5179,9 +5179,9 @@
         var FunctionPrototype = Function.prototype;
         var call = FunctionPrototype.call;
         var uncurryThisWithBind = NATIVE_BIND && FunctionPrototype.bind.bind(call, call);
-        module.exports = NATIVE_BIND ? uncurryThisWithBind : function(fn) {
+        module.exports = NATIVE_BIND ? uncurryThisWithBind : function(fn2) {
           return function() {
-            return call.apply(fn, arguments);
+            return call.apply(fn2, arguments);
           };
         };
       });
@@ -5232,15 +5232,15 @@
         var wellKnownSymbol = well_known_symbol_namespaceFn();
         var ITERATOR = wellKnownSymbol("iterator");
         var ArrayPrototype = Array.prototype;
-        module.exports = function(it) {
-          if (!isNullOrUndefined(it)) return getMethod(it, ITERATOR) || getMethod(it, "@@iterator") || (classof(it) === "Arguments" ? ArrayPrototype[ITERATOR] : void 0);
+        module.exports = function(it2) {
+          if (!isNullOrUndefined(it2)) return getMethod(it2, ITERATOR) || getMethod(it2, "@@iterator") || (classof(it2) === "Arguments" ? ArrayPrototype[ITERATOR] : void 0);
         };
       });
       get_method_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var aCallable = a_callable_namespaceFn();
         var isNullOrUndefined = is_null_or_undefined_namespaceFn();
-        module.exports = function(V, P) {
-          var func = V[P];
+        module.exports = function(V2, P2) {
+          var func = V2[P2];
           return isNullOrUndefined(func) ? void 0 : aCallable(func);
         };
       });
@@ -5264,8 +5264,8 @@
           getIterator: function() {
             return getIteratorDirect(anObject(call(this.keys, this.set)));
           },
-          includes: function(it) {
-            return call(this.has, this.set, it);
+          includes: function(it2) {
+            return call(this.has, this.set, it2);
           }
         };
         module.exports = function(obj) {
@@ -5278,8 +5278,8 @@
         };
       });
       global_this_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(function(module) {
-        var check = function(it) {
-          return it && it.Math === Math && it;
+        var check = function(it2) {
+          return it2 && it2.Math === Math && it2;
         };
         module.exports = // eslint-disable-next-line es/no-global-this -- safe
         check(typeof globalThis == "object" && globalThis) || check(typeof window == "object" && window) || // eslint-disable-next-line no-restricted-globals -- safe
@@ -5292,8 +5292,8 @@
         var uncurryThis = function_uncurry_this_namespaceFn();
         var toObject = to_object_namespaceFn();
         var hasOwnProperty = uncurryThis({}.hasOwnProperty);
-        module.exports = Object.hasOwn || function hasOwn(it, key2) {
-          return hasOwnProperty(toObject(it), key2);
+        module.exports = Object.hasOwn || function hasOwn(it2, key2) {
+          return hasOwnProperty(toObject(it2), key2);
         };
       });
       hidden_keys_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -5323,8 +5323,8 @@
         var split = uncurryThis("".split);
         module.exports = fails(function() {
           return !$Object("z").propertyIsEnumerable(0);
-        }) ? function(it) {
-          return classof(it) === "String" ? split(it, "") : $Object(it);
+        }) ? function(it2) {
+          return classof(it2) === "String" ? split(it2, "") : $Object(it2);
         } : $Object;
       });
       inherit_if_required_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -5347,8 +5347,8 @@
         var store = shared_store_namespaceFn();
         var functionToString = uncurryThis(Function.toString);
         if (!isCallable(store.inspectSource)) {
-          store.inspectSource = function(it) {
-            return functionToString(it);
+          store.inspectSource = function(it2) {
+            return functionToString(it2);
           };
         }
         module.exports = store.inspectSource;
@@ -5366,13 +5366,13 @@
         var TypeError2 = globalThis2.TypeError;
         var WeakMap2 = globalThis2.WeakMap;
         var set, get, has;
-        var enforce = function(it) {
-          return has(it) ? get(it) : set(it, {});
+        var enforce = function(it2) {
+          return has(it2) ? get(it2) : set(it2, {});
         };
         var getterFor = function(TYPE) {
-          return function(it) {
+          return function(it2) {
             var state2;
-            if (!isObject(it) || (state2 = get(it)).type !== TYPE) {
+            if (!isObject(it2) || (state2 = get(it2)).type !== TYPE) {
               throw new TypeError2("Incompatible receiver, " + TYPE + " required");
             }
             return state2;
@@ -5383,32 +5383,32 @@
           store.get = store.get;
           store.has = store.has;
           store.set = store.set;
-          set = function(it, metadata) {
-            if (store.has(it)) throw new TypeError2(OBJECT_ALREADY_INITIALIZED);
-            metadata.facade = it;
-            store.set(it, metadata);
+          set = function(it2, metadata) {
+            if (store.has(it2)) throw new TypeError2(OBJECT_ALREADY_INITIALIZED);
+            metadata.facade = it2;
+            store.set(it2, metadata);
             return metadata;
           };
-          get = function(it) {
-            return store.get(it) || {};
+          get = function(it2) {
+            return store.get(it2) || {};
           };
-          has = function(it) {
-            return store.has(it);
+          has = function(it2) {
+            return store.has(it2);
           };
         } else {
           var STATE = sharedKey("state");
           hiddenKeys[STATE] = true;
-          set = function(it, metadata) {
-            if (hasOwn(it, STATE)) throw new TypeError2(OBJECT_ALREADY_INITIALIZED);
-            metadata.facade = it;
-            createNonEnumerableProperty(it, STATE, metadata);
+          set = function(it2, metadata) {
+            if (hasOwn(it2, STATE)) throw new TypeError2(OBJECT_ALREADY_INITIALIZED);
+            metadata.facade = it2;
+            createNonEnumerableProperty(it2, STATE, metadata);
             return metadata;
           };
-          get = function(it) {
-            return hasOwn(it, STATE) ? it[STATE] : {};
+          get = function(it2) {
+            return hasOwn(it2, STATE) ? it2[STATE] : {};
           };
-          has = function(it) {
-            return hasOwn(it, STATE);
+          has = function(it2) {
+            return hasOwn(it2, STATE);
           };
         }
         module.exports = {
@@ -5424,8 +5424,8 @@
         var Iterators = iterators_namespaceFn();
         var ITERATOR = wellKnownSymbol("iterator");
         var ArrayPrototype = Array.prototype;
-        module.exports = function(it) {
-          return it !== void 0 && (Iterators.Array === it || ArrayPrototype[ITERATOR] === it);
+        module.exports = function(it2) {
+          return it2 !== void 0 && (Iterators.Array === it2 || ArrayPrototype[ITERATOR] === it2);
         };
       });
       is_array_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -5436,8 +5436,8 @@
       });
       is_big_int_array_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var classof = classof_namespaceFn();
-        module.exports = function(it) {
-          var klass = classof(it);
+        module.exports = function(it2) {
+          var klass = classof(it2);
           return klass === "BigInt64Array" || klass === "BigUint64Array";
         };
       });
@@ -5470,8 +5470,8 @@
       };
       is_object_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var isCallable = is_callable_namespaceFn();
-        module.exports = function(it) {
-          return typeof it == "object" ? it !== null : isCallable(it);
+        module.exports = function(it2) {
+          return typeof it2 == "object" ? it2 !== null : isCallable(it2);
         };
       });
       is_possible_prototype_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -5486,9 +5486,9 @@
       is_raw_json_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var isObject = is_object_namespaceFn();
         var getInternalState = internal_state_namespaceFn().get;
-        module.exports = function isRawJSON(O) {
-          if (!isObject(O)) return false;
-          var state2 = getInternalState(O);
+        module.exports = function isRawJSON(O2) {
+          if (!isObject(O2)) return false;
+          var state2 = getInternalState(O2);
           return !!state2 && state2.type === "RawJSON";
         };
       });
@@ -5498,21 +5498,21 @@
         var isPrototypeOf = object_is_prototype_of_namespaceFn();
         var USE_SYMBOL_AS_UID = use_symbol_as_uid_namespaceFn();
         var $Object = Object;
-        module.exports = USE_SYMBOL_AS_UID ? function(it) {
-          return typeof it == "symbol";
-        } : function(it) {
+        module.exports = USE_SYMBOL_AS_UID ? function(it2) {
+          return typeof it2 == "symbol";
+        } : function(it2) {
           var $Symbol = getBuiltIn("Symbol");
-          return isCallable($Symbol) && isPrototypeOf($Symbol.prototype, $Object(it));
+          return isCallable($Symbol) && isPrototypeOf($Symbol.prototype, $Object(it2));
         };
       });
       iterate_simple_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var call = function_call_namespaceFn();
-        module.exports = function(record, fn, ITERATOR_INSTEAD_OF_RECORD) {
+        module.exports = function(record, fn2, ITERATOR_INSTEAD_OF_RECORD) {
           var iterator = ITERATOR_INSTEAD_OF_RECORD ? record : record.iterator;
           var next = record.next;
           var step, result;
           while (!(step = call(next, iterator)).done) {
-            result = fn(step.value);
+            result = fn2(step.value);
             if (result !== void 0) return result;
           }
         };
@@ -5540,7 +5540,7 @@
           var IS_RECORD = !!(options && options.IS_RECORD);
           var IS_ITERATOR = !!(options && options.IS_ITERATOR);
           var INTERRUPTED = !!(options && options.INTERRUPTED);
-          var fn = bind(unboundFunction, that);
+          var fn2 = bind(unboundFunction, that);
           var iterator, iterFn, index, length, result, next, step;
           var stop = function(condition) {
             var $iterator = iterator;
@@ -5551,9 +5551,9 @@
           var callFn = function(value2) {
             if (AS_ENTRIES) {
               anObject(value2);
-              return INTERRUPTED ? fn(value2[0], value2[1], stop) : fn(value2[0], value2[1]);
+              return INTERRUPTED ? fn2(value2[0], value2[1], stop) : fn2(value2[0], value2[1]);
             }
-            return INTERRUPTED ? fn(value2, stop) : fn(value2);
+            return INTERRUPTED ? fn2(value2, stop) : fn2(value2);
           };
           if (IS_RECORD) {
             iterator = iterable.iterator;
@@ -5591,10 +5591,10 @@
       iterator_close_all_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var iteratorClose = iterator_close_namespaceFn();
         module.exports = function(iters, kind, value) {
-          for (var i = iters.length - 1; i >= 0; i--) {
-            if (iters[i] === void 0) continue;
+          for (var i2 = iters.length - 1; i2 >= 0; i2--) {
+            if (iters[i2] === void 0) continue;
             try {
-              value = iteratorClose(iters[i].iterator, kind, value);
+              value = iteratorClose(iters[i2].iterator, kind, value);
             } catch (error) {
               kind = "throw";
               value = error;
@@ -5858,9 +5858,9 @@
       new_promise_capability_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var aCallable = a_callable_namespaceFn();
         var $TypeError = TypeError;
-        var PromiseCapability = function(C) {
+        var PromiseCapability = function(C2) {
           var resolve, reject;
-          this.promise = new C(function($$resolve, $$reject) {
+          this.promise = new C2(function($$resolve, $$reject) {
             if (resolve !== void 0 || reject !== void 0) throw new $TypeError("Bad Promise constructor");
             resolve = $$resolve;
             reject = $$reject;
@@ -5868,8 +5868,8 @@
           this.resolve = aCallable(resolve);
           this.reject = aCallable(reject);
         };
-        module.exports.f = function(C) {
-          return new PromiseCapability(C);
+        module.exports.f = function(C2) {
+          return new PromiseCapability(C2);
         };
       });
       normalize_string_argument_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -5931,13 +5931,13 @@
           return NullProtoObject();
         };
         hiddenKeys[IE_PROTO] = true;
-        module.exports = Object.create || function create(O, Properties) {
+        module.exports = Object.create || function create(O2, Properties) {
           var result;
-          if (O !== null) {
-            EmptyConstructor[PROTOTYPE] = anObject(O);
+          if (O2 !== null) {
+            EmptyConstructor[PROTOTYPE] = anObject(O2);
             result = new EmptyConstructor();
             EmptyConstructor[PROTOTYPE] = null;
-            result[IE_PROTO] = O;
+            result[IE_PROTO] = O2;
           } else result = NullProtoObject();
           return Properties === void 0 ? result : definePropertiesModule.f(result, Properties);
         };
@@ -5949,15 +5949,15 @@
         var anObject = an_object_namespaceFn();
         var toIndexedObject = to_indexed_object_namespaceFn();
         var objectKeys = object_keys_namespaceFn();
-        exports.f = DESCRIPTORS && !V8_PROTOTYPE_DEFINE_BUG ? Object.defineProperties : function defineProperties(O, Properties) {
-          anObject(O);
+        exports.f = DESCRIPTORS && !V8_PROTOTYPE_DEFINE_BUG ? Object.defineProperties : function defineProperties(O2, Properties) {
+          anObject(O2);
           var props = toIndexedObject(Properties);
           var keys = objectKeys(Properties);
           var length = keys.length;
           var index = 0;
           var key2;
-          while (length > index) definePropertyModule.f(O, key2 = keys[index++], props[key2]);
-          return O;
+          while (length > index) definePropertyModule.f(O2, key2 = keys[index++], props[key2]);
+          return O2;
         };
       });
       object_define_property_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((__unused_webpack_module, exports) => {
@@ -5972,14 +5972,14 @@
         var ENUMERABLE = "enumerable";
         var CONFIGURABLE = "configurable";
         var WRITABLE = "writable";
-        exports.f = DESCRIPTORS ? V8_PROTOTYPE_DEFINE_BUG ? function defineProperty(O, P, Attributes) {
-          anObject(O);
-          P = toPropertyKey(P);
+        exports.f = DESCRIPTORS ? V8_PROTOTYPE_DEFINE_BUG ? function defineProperty(O2, P2, Attributes) {
+          anObject(O2);
+          P2 = toPropertyKey(P2);
           anObject(Attributes);
-          if (typeof O === "function" && P === "prototype" && "value" in Attributes && WRITABLE in Attributes && !Attributes[WRITABLE]) {
-            var current = $getOwnPropertyDescriptor(O, P);
+          if (typeof O2 === "function" && P2 === "prototype" && "value" in Attributes && WRITABLE in Attributes && !Attributes[WRITABLE]) {
+            var current = $getOwnPropertyDescriptor(O2, P2);
             if (current && current[WRITABLE]) {
-              O[P] = Attributes.value;
+              O2[P2] = Attributes.value;
               Attributes = {
                 configurable: CONFIGURABLE in Attributes ? Attributes[CONFIGURABLE] : current[CONFIGURABLE],
                 enumerable: ENUMERABLE in Attributes ? Attributes[ENUMERABLE] : current[ENUMERABLE],
@@ -5987,18 +5987,18 @@
               };
             }
           }
-          return $defineProperty(O, P, Attributes);
-        } : $defineProperty : function defineProperty(O, P, Attributes) {
-          anObject(O);
-          P = toPropertyKey(P);
+          return $defineProperty(O2, P2, Attributes);
+        } : $defineProperty : function defineProperty(O2, P2, Attributes) {
+          anObject(O2);
+          P2 = toPropertyKey(P2);
           anObject(Attributes);
           if (IE8_DOM_DEFINE) try {
-            return $defineProperty(O, P, Attributes);
+            return $defineProperty(O2, P2, Attributes);
           } catch (error) {
           }
           if ("get" in Attributes || "set" in Attributes) throw new $TypeError("Accessors not supported");
-          if ("value" in Attributes) O[P] = Attributes.value;
-          return O;
+          if ("value" in Attributes) O2[P2] = Attributes.value;
+          return O2;
         };
       });
       object_get_own_property_descriptor_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((__unused_webpack_module, exports) => {
@@ -6011,22 +6011,22 @@
         var hasOwn = has_own_property_namespaceFn();
         var IE8_DOM_DEFINE = ie8_dom_define_namespaceFn();
         var $getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
-        exports.f = DESCRIPTORS ? $getOwnPropertyDescriptor : function getOwnPropertyDescriptor(O, P) {
-          O = toIndexedObject(O);
-          P = toPropertyKey(P);
+        exports.f = DESCRIPTORS ? $getOwnPropertyDescriptor : function getOwnPropertyDescriptor(O2, P2) {
+          O2 = toIndexedObject(O2);
+          P2 = toPropertyKey(P2);
           if (IE8_DOM_DEFINE) try {
-            return $getOwnPropertyDescriptor(O, P);
+            return $getOwnPropertyDescriptor(O2, P2);
           } catch (error) {
           }
-          if (hasOwn(O, P)) return createPropertyDescriptor(!call(propertyIsEnumerableModule.f, O, P), O[P]);
+          if (hasOwn(O2, P2)) return createPropertyDescriptor(!call(propertyIsEnumerableModule.f, O2, P2), O2[P2]);
         };
       });
       object_get_own_property_names_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((__unused_webpack_module, exports) => {
         var internalObjectKeys = object_keys_internal_namespaceFn();
         var enumBugKeys = enum_bug_keys_namespaceFn();
         var hiddenKeys = enumBugKeys.concat("length", "prototype");
-        exports.f = Object.getOwnPropertyNames || function getOwnPropertyNames(O) {
-          return internalObjectKeys(O, hiddenKeys);
+        exports.f = Object.getOwnPropertyNames || function getOwnPropertyNames(O2) {
+          return internalObjectKeys(O2, hiddenKeys);
         };
       });
       object_get_own_property_symbols_namespaceFn = () => {
@@ -6041,8 +6041,8 @@
         var IE_PROTO = sharedKey("IE_PROTO");
         var $Object = Object;
         var ObjectPrototype = $Object.prototype;
-        module.exports = CORRECT_PROTOTYPE_GETTER ? $Object.getPrototypeOf : function(O) {
-          var object = toObject(O);
+        module.exports = CORRECT_PROTOTYPE_GETTER ? $Object.getPrototypeOf : function(O2) {
+          var object = toObject(O2);
           if (hasOwn(object, IE_PROTO)) return object[IE_PROTO];
           var constructor = object.constructor;
           if (isCallable(constructor) && object instanceof constructor) {
@@ -6063,12 +6063,12 @@
         var hiddenKeys = hidden_keys_namespaceFn();
         var push = uncurryThis([].push);
         module.exports = function(object, names) {
-          var O = toIndexedObject(object);
-          var i = 0;
+          var O2 = toIndexedObject(object);
+          var i2 = 0;
           var result = [];
           var key2;
-          for (key2 in O) !hasOwn(hiddenKeys, key2) && hasOwn(O, key2) && push(result, key2);
-          while (names.length > i) if (hasOwn(O, key2 = names[i++])) {
+          for (key2 in O2) !hasOwn(hiddenKeys, key2) && hasOwn(O2, key2) && push(result, key2);
+          while (names.length > i2) if (hasOwn(O2, key2 = names[i2++])) {
             ~indexOf(result, key2) || push(result, key2);
           }
           return result;
@@ -6077,16 +6077,16 @@
       object_keys_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var internalObjectKeys = object_keys_internal_namespaceFn();
         var enumBugKeys = enum_bug_keys_namespaceFn();
-        module.exports = Object.keys || function keys(O) {
-          return internalObjectKeys(O, enumBugKeys);
+        module.exports = Object.keys || function keys(O2) {
+          return internalObjectKeys(O2, enumBugKeys);
         };
       });
       object_property_is_enumerable_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((__unused_webpack_module, exports) => {
         var $propertyIsEnumerable = {}.propertyIsEnumerable;
         var getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
         var NASHORN_BUG = getOwnPropertyDescriptor && !$propertyIsEnumerable.call({ 1: 2 }, 1);
-        exports.f = NASHORN_BUG ? function propertyIsEnumerable(V) {
-          var descriptor = getOwnPropertyDescriptor(this, V);
+        exports.f = NASHORN_BUG ? function propertyIsEnumerable(V2) {
+          var descriptor = getOwnPropertyDescriptor(this, V2);
           return !!descriptor && descriptor.enumerable;
         } : $propertyIsEnumerable;
       });
@@ -6105,13 +6105,13 @@
             CORRECT_SETTER = test instanceof Array;
           } catch (error) {
           }
-          return function setPrototypeOf(O, proto) {
-            requireObjectCoercible(O);
+          return function setPrototypeOf(O2, proto) {
+            requireObjectCoercible(O2);
             aPossiblePrototype(proto);
-            if (!isObject(O)) return O;
-            if (CORRECT_SETTER) setter(O, proto);
-            else O.__proto__ = proto;
-            return O;
+            if (!isObject(O2)) return O2;
+            if (CORRECT_SETTER) setter(O2, proto);
+            else O2.__proto__ = proto;
+            return O2;
           };
         })() : void 0);
       });
@@ -6121,10 +6121,10 @@
         var isObject = is_object_namespaceFn();
         var $TypeError = TypeError;
         module.exports = function(input, pref) {
-          var fn, val;
-          if (pref === "string" && isCallable(fn = input.toString) && !isObject(val = call(fn, input))) return val;
-          if (isCallable(fn = input.valueOf) && !isObject(val = call(fn, input))) return val;
-          if (pref !== "string" && isCallable(fn = input.toString) && !isObject(val = call(fn, input))) return val;
+          var fn2, val;
+          if (pref === "string" && isCallable(fn2 = input.toString) && !isObject(val = call(fn2, input))) return val;
+          if (isCallable(fn2 = input.valueOf) && !isObject(val = call(fn2, input))) return val;
+          if (pref !== "string" && isCallable(fn2 = input.toString) && !isObject(val = call(fn2, input))) return val;
           throw new $TypeError("Can't convert object to primitive value");
         };
       });
@@ -6135,10 +6135,10 @@
         var getOwnPropertySymbolsModule = object_get_own_property_symbols_namespaceFn();
         var anObject = an_object_namespaceFn();
         var concat = uncurryThis([].concat);
-        module.exports = getBuiltIn("Reflect", "ownKeys") || function ownKeys(it) {
-          var keys = getOwnPropertyNamesModule.f(anObject(it));
+        module.exports = getBuiltIn("Reflect", "ownKeys") || function ownKeys(it2) {
+          var keys = getOwnPropertyNamesModule.f(anObject(it2));
           var getOwnPropertySymbols = getOwnPropertySymbolsModule.f;
-          return getOwnPropertySymbols ? concat(keys, getOwnPropertySymbols(it)) : keys;
+          return getOwnPropertySymbols ? concat(keys, getOwnPropertySymbols(it2)) : keys;
         };
       });
       parse_json_string_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -6147,7 +6147,7 @@
         var $SyntaxError = SyntaxError;
         var $parseInt = parseInt;
         var fromCharCode = String.fromCharCode;
-        var at = uncurryThis("".charAt);
+        var at2 = uncurryThis("".charAt);
         var slice = uncurryThis("".slice);
         var exec = uncurryThis(/./.exec);
         var codePoints = {
@@ -6162,35 +6162,35 @@
         };
         var IS_4_HEX_DIGITS = /^[\da-f]{4}$/i;
         var IS_C0_CONTROL_CODE = /^[\u0000-\u001F]$/;
-        module.exports = function(source, i) {
+        module.exports = function(source, i2) {
           var unterminated = true;
           var value = "";
-          while (i < source.length) {
-            var chr = at(source, i);
+          while (i2 < source.length) {
+            var chr = at2(source, i2);
             if (chr === "\\") {
-              var twoChars = slice(source, i, i + 2);
+              var twoChars = slice(source, i2, i2 + 2);
               if (hasOwn(codePoints, twoChars)) {
                 value += codePoints[twoChars];
-                i += 2;
+                i2 += 2;
               } else if (twoChars === "\\u") {
-                i += 2;
-                var fourHexDigits = slice(source, i, i + 4);
-                if (!exec(IS_4_HEX_DIGITS, fourHexDigits)) throw new $SyntaxError("Bad Unicode escape at: " + i);
+                i2 += 2;
+                var fourHexDigits = slice(source, i2, i2 + 4);
+                if (!exec(IS_4_HEX_DIGITS, fourHexDigits)) throw new $SyntaxError("Bad Unicode escape at: " + i2);
                 value += fromCharCode($parseInt(fourHexDigits, 16));
-                i += 4;
+                i2 += 4;
               } else throw new $SyntaxError('Unknown escape sequence: "' + twoChars + '"');
             } else if (chr === '"') {
               unterminated = false;
-              i++;
+              i2++;
               break;
             } else {
-              if (exec(IS_C0_CONTROL_CODE, chr)) throw new $SyntaxError("Bad control character in string literal at: " + i);
+              if (exec(IS_C0_CONTROL_CODE, chr)) throw new $SyntaxError("Bad control character in string literal at: " + i2);
               value += chr;
-              i++;
+              i2++;
             }
           }
-          if (unterminated) throw new $SyntaxError("Unterminated string at: " + i);
-          return { value, end: i };
+          if (unterminated) throw new $SyntaxError("Unterminated string at: " + i2);
+          return { value, end: i2 };
         };
       });
       perform_namespaceFn = () => {
@@ -6200,12 +6200,12 @@
         var anObject = an_object_namespaceFn();
         var isObject = is_object_namespaceFn();
         var newPromiseCapability = new_promise_capability_namespaceFn();
-        module.exports = function(C, x) {
-          anObject(C);
-          if (isObject(x) && x.constructor === C) return x;
-          var promiseCapability = newPromiseCapability.f(C);
+        module.exports = function(C2, x2) {
+          anObject(C2);
+          if (isObject(x2) && x2.constructor === C2) return x2;
+          var promiseCapability = newPromiseCapability.f(C2);
           var resolve = promiseCapability.resolve;
-          resolve(x);
+          resolve(x2);
           return promiseCapability.promise;
         };
       });
@@ -6219,8 +6219,8 @@
         var add = SetHelpers.add;
         module.exports = function(set) {
           var result = new Set2();
-          iterate(set, function(it) {
-            add(result, it);
+          iterate(set, function(it2) {
+            add(result, it2);
           });
           return result;
         };
@@ -6236,14 +6236,14 @@
         var has = SetHelpers.has;
         var remove2 = SetHelpers.remove;
         module.exports = function difference(other) {
-          var O = aSet(this);
+          var O2 = aSet(this);
           var otherRec = getSetRecord(other);
-          var result = clone(O);
-          if (size(result) <= otherRec.size) iterateSet(result, function(e) {
-            if (otherRec.includes(e)) remove2(result, e);
+          var result = clone(O2);
+          if (size(result) <= otherRec.size) iterateSet(result, function(e2) {
+            if (otherRec.includes(e2)) remove2(result, e2);
           });
-          else iterateSimple(otherRec.getIterator(), function(e) {
-            if (has(result, e)) remove2(result, e);
+          else iterateSimple(otherRec.getIterator(), function(e2) {
+            if (has(result, e2)) remove2(result, e2);
           });
           return result;
         };
@@ -6271,16 +6271,16 @@
         var add = SetHelpers.add;
         var has = SetHelpers.has;
         module.exports = function intersection(other) {
-          var O = aSet(this);
+          var O2 = aSet(this);
           var otherRec = getSetRecord(other);
           var result = new Set2();
-          if (size(O) > otherRec.size) {
-            iterateSimple(otherRec.getIterator(), function(e) {
-              if (has(O, e)) add(result, e);
+          if (size(O2) > otherRec.size) {
+            iterateSimple(otherRec.getIterator(), function(e2) {
+              if (has(O2, e2)) add(result, e2);
             });
           } else {
-            iterateSet(O, function(e) {
-              if (otherRec.includes(e)) add(result, e);
+            iterateSet(O2, function(e2) {
+              if (otherRec.includes(e2)) add(result, e2);
             });
           }
           return result;
@@ -6295,14 +6295,14 @@
         var iterateSimple = iterate_simple_namespaceFn();
         var iteratorClose = iterator_close_namespaceFn();
         module.exports = function isDisjointFrom(other) {
-          var O = aSet(this);
+          var O2 = aSet(this);
           var otherRec = getSetRecord(other);
-          if (size(O) <= otherRec.size) return iterateSet(O, function(e) {
-            if (otherRec.includes(e)) return false;
+          if (size(O2) <= otherRec.size) return iterateSet(O2, function(e2) {
+            if (otherRec.includes(e2)) return false;
           }, true) !== false;
           var iterator = otherRec.getIterator();
-          return iterateSimple(iterator, function(e) {
-            if (has(O, e)) return iteratorClose(iterator.iterator, "normal", false);
+          return iterateSimple(iterator, function(e2) {
+            if (has(O2, e2)) return iteratorClose(iterator.iterator, "normal", false);
           }) !== false;
         };
       });
@@ -6312,11 +6312,11 @@
         var iterate = set_iterate_namespaceFn();
         var getSetRecord = get_set_record_namespaceFn();
         module.exports = function isSubsetOf(other) {
-          var O = aSet(this);
+          var O2 = aSet(this);
           var otherRec = getSetRecord(other);
-          if (size(O) > otherRec.size) return false;
-          return iterate(O, function(e) {
-            if (!otherRec.includes(e)) return false;
+          if (size(O2) > otherRec.size) return false;
+          return iterate(O2, function(e2) {
+            if (!otherRec.includes(e2)) return false;
           }, true) !== false;
         };
       });
@@ -6328,12 +6328,12 @@
         var iterateSimple = iterate_simple_namespaceFn();
         var iteratorClose = iterator_close_namespaceFn();
         module.exports = function isSupersetOf(other) {
-          var O = aSet(this);
+          var O2 = aSet(this);
           var otherRec = getSetRecord(other);
-          if (size(O) < otherRec.size) return false;
+          if (size(O2) < otherRec.size) return false;
           var iterator = otherRec.getIterator();
-          return iterateSimple(iterator, function(e) {
-            if (!has(O, e)) return iteratorClose(iterator.iterator, "normal", false);
+          return iterateSimple(iterator, function(e2) {
+            if (!has(O2, e2)) return iteratorClose(iterator.iterator, "normal", false);
           }) !== false;
         };
       });
@@ -6346,8 +6346,8 @@
         var forEach = uncurryThis(SetPrototype.forEach);
         var keys = uncurryThis(SetPrototype.keys);
         var next = keys(new Set2()).next;
-        module.exports = function(set, fn, interruptible) {
-          return interruptible ? iterateSimple({ iterator: keys(set), next }, fn) : forEach(set, fn);
+        module.exports = function(set, fn2, interruptible) {
+          return interruptible ? iterateSimple({ iterator: keys(set), next }, fn2) : forEach(set, fn2);
         };
       });
       set_method_accept_set_like_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -6420,12 +6420,12 @@
         var has = SetHelpers.has;
         var remove2 = SetHelpers.remove;
         module.exports = function symmetricDifference(other) {
-          var O = aSet(this);
+          var O2 = aSet(this);
           var keysIter = getSetRecord(other).getIterator();
-          var result = clone(O);
-          iterateSimple(keysIter, function(e) {
-            if (has(O, e)) remove2(result, e);
-            else add(result, e);
+          var result = clone(O2);
+          iterateSimple(keysIter, function(e2) {
+            if (has(O2, e2)) remove2(result, e2);
+            else add(result, e2);
           });
           return result;
         };
@@ -6437,11 +6437,11 @@
         var getSetRecord = get_set_record_namespaceFn();
         var iterateSimple = iterate_simple_namespaceFn();
         module.exports = function union(other) {
-          var O = aSet(this);
+          var O2 = aSet(this);
           var keysIter = getSetRecord(other).getIterator();
-          var result = clone(O);
-          iterateSimple(keysIter, function(it) {
-            add(result, it);
+          var result = clone(O2);
+          iterateSimple(keysIter, function(it2) {
+            add(result, it2);
           });
           return result;
         };
@@ -6511,8 +6511,8 @@
       to_indexed_object_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
         var IndexedObject = indexed_object_namespaceFn();
         var requireObjectCoercible = require_object_coercible_namespaceFn();
-        module.exports = function(it) {
-          return IndexedObject(requireObjectCoercible(it));
+        module.exports = function(it2) {
+          return IndexedObject(requireObjectCoercible(it2));
         };
       });
       to_integer_or_infinity_namespaceFn = () => {
@@ -6606,12 +6606,12 @@
         var SyntaxError2 = globalThis2.SyntaxError;
         var TypeError2 = globalThis2.TypeError;
         var $Array = globalThis2.Array;
-        var at = uncurryThis("".charAt);
+        var at2 = uncurryThis("".charAt);
         var floor = Math.floor;
         var skipAsciiWhitespace = function(string, index) {
           var length = string.length;
           for (; index < length; index++) {
-            var chr = at(string, index);
+            var chr = at2(string, index);
             if (chr !== " " && chr !== "	" && chr !== "\n" && chr !== "\f" && chr !== "\r") break;
           }
           return index;
@@ -6621,7 +6621,7 @@
           if (chunkLength < 4) {
             chunk += chunkLength === 2 ? "AA" : "A";
           }
-          var triplet = (alphabet[at(chunk, 0)] << 18) + (alphabet[at(chunk, 1)] << 12) + (alphabet[at(chunk, 2)] << 6) + alphabet[at(chunk, 3)];
+          var triplet = (alphabet[at2(chunk, 0)] << 18) + (alphabet[at2(chunk, 1)] << 12) + (alphabet[at2(chunk, 2)] << 6) + alphabet[at2(chunk, 3)];
           var chunkBytes = [
             triplet >> 16 & 255,
             triplet >> 8 & 255,
@@ -6683,7 +6683,7 @@
               read = stringLength;
               break;
             }
-            var chr = at(string, index);
+            var chr = at2(string, index);
             ++index;
             if (chr === "=") {
               if (chunk.length < 2) {
@@ -6697,7 +6697,7 @@
                   }
                   throw new SyntaxError2("Malformed padding: only one =");
                 }
-                if (at(string, index) === "=") {
+                if (at2(string, index) === "=") {
                   ++index;
                   index = skipAsciiWhitespace(string, index);
                 }
@@ -6829,7 +6829,7 @@
         };
       });
       es_array_includes_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var $includes = array_includes_namespaceFn().includes;
         var fails = fails_namespaceFn();
         var addToUnscopables = add_to_unscopables_namespaceFn();
@@ -6839,7 +6839,7 @@
         var BROKEN_ON_SPARSE_WITH_FROM_INDEX = fails(function() {
           return [, 1].includes(void 0, 1);
         });
-        $({ target: "Array", proto: true, forced: BROKEN_ON_SPARSE || BROKEN_ON_SPARSE_WITH_FROM_INDEX }, {
+        $2({ target: "Array", proto: true, forced: BROKEN_ON_SPARSE || BROKEN_ON_SPARSE_WITH_FROM_INDEX }, {
           includes: function includes(el3) {
             return $includes(this, el3, arguments.length > 1 ? arguments[1] : void 0);
           }
@@ -6847,7 +6847,7 @@
         addToUnscopables("includes");
       });
       es_array_push_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var toObject = to_object_namespaceFn();
         var lengthOfArrayLike = length_of_array_like_namespaceFn();
         var setArrayLength = array_set_length_namespaceFn();
@@ -6864,24 +6864,24 @@
           }
         };
         var FORCED = INCORRECT_TO_LENGTH || !properErrorOnNonWritableLength();
-        $({ target: "Array", proto: true, arity: 1, forced: FORCED }, {
+        $2({ target: "Array", proto: true, arity: 1, forced: FORCED }, {
           // eslint-disable-next-line no-unused-vars -- required for `.length`
           push: function push(item) {
-            var O = toObject(this);
-            var len = lengthOfArrayLike(O);
+            var O2 = toObject(this);
+            var len = lengthOfArrayLike(O2);
             var argCount = arguments.length;
             doesNotExceedSafeInteger(len + argCount);
-            for (var i = 0; i < argCount; i++) {
-              O[len] = arguments[i];
+            for (var i2 = 0; i2 < argCount; i2++) {
+              O2[len] = arguments[i2];
               len++;
             }
-            setArrayLength(O, len);
+            setArrayLength(O2, len);
             return len;
           }
         });
       });
       es_iterator_constructor_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var globalThis2 = global_this_namespaceFn();
         var anInstance = an_instance_namespaceFn();
         var anObject = an_object_namespaceFn();
@@ -6928,12 +6928,12 @@
           defineIteratorPrototypeAccessor(CONSTRUCTOR, IteratorConstructor);
         }
         IteratorConstructor.prototype = IteratorPrototype;
-        $({ global: true, constructor: true, forced: FORCED }, {
+        $2({ global: true, constructor: true, forced: FORCED }, {
           Iterator: IteratorConstructor
         });
       });
       es_iterator_drop_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var call = function_call_namespaceFn();
         var anObject = an_object_namespaceFn();
         var getIteratorDirect = get_iterator_direct_namespaceFn();
@@ -6973,7 +6973,7 @@
           done2 = this.done = !!result.done;
           if (!done2) return result.value;
         });
-        $({ target: "Iterator", proto: true, real: true, forced: FORCED }, {
+        $2({ target: "Iterator", proto: true, real: true, forced: FORCED }, {
           drop: function drop(limit) {
             anObject(this);
             var remaining;
@@ -6993,7 +6993,7 @@
         });
       });
       es_iterator_every_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var call = function_call_namespaceFn();
         var iterate = iterate_namespaceFn();
         var aCallable = a_callable_namespaceFn();
@@ -7002,7 +7002,7 @@
         var iteratorClose = iterator_close_namespaceFn();
         var iteratorHelperWithoutClosingOnEarlyError = iterator_helper_without_closing_on_early_error_namespaceFn();
         var everyWithoutClosingOnEarlyError = iteratorHelperWithoutClosingOnEarlyError("every", TypeError);
-        $({ target: "Iterator", proto: true, real: true, forced: everyWithoutClosingOnEarlyError }, {
+        $2({ target: "Iterator", proto: true, real: true, forced: everyWithoutClosingOnEarlyError }, {
           every: function every(predicate) {
             anObject(this);
             try {
@@ -7020,7 +7020,7 @@
         });
       });
       es_iterator_filter_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var call = function_call_namespaceFn();
         var aCallable = a_callable_namespaceFn();
         var anObject = an_object_namespaceFn();
@@ -7048,7 +7048,7 @@
             if (callWithSafeIterationClosing(iterator, predicate, [value, this.counter++], true)) return value;
           }
         });
-        $({ target: "Iterator", proto: true, real: true, forced: FORCED }, {
+        $2({ target: "Iterator", proto: true, real: true, forced: FORCED }, {
           filter: function filter(predicate) {
             anObject(this);
             try {
@@ -7064,7 +7064,7 @@
         });
       });
       es_iterator_find_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var call = function_call_namespaceFn();
         var iterate = iterate_namespaceFn();
         var aCallable = a_callable_namespaceFn();
@@ -7073,7 +7073,7 @@
         var iteratorClose = iterator_close_namespaceFn();
         var iteratorHelperWithoutClosingOnEarlyError = iterator_helper_without_closing_on_early_error_namespaceFn();
         var findWithoutClosingOnEarlyError = iteratorHelperWithoutClosingOnEarlyError("find", TypeError);
-        $({ target: "Iterator", proto: true, real: true, forced: findWithoutClosingOnEarlyError }, {
+        $2({ target: "Iterator", proto: true, real: true, forced: findWithoutClosingOnEarlyError }, {
           find: function find(predicate) {
             anObject(this);
             try {
@@ -7091,7 +7091,7 @@
         });
       });
       es_iterator_flat_map_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var call = function_call_namespaceFn();
         var aCallable = a_callable_namespaceFn();
         var anObject = an_object_namespaceFn();
@@ -7135,7 +7135,7 @@
             }
           }
         });
-        $({ target: "Iterator", proto: true, real: true, forced: FORCED }, {
+        $2({ target: "Iterator", proto: true, real: true, forced: FORCED }, {
           flatMap: function flatMap(mapper) {
             anObject(this);
             try {
@@ -7152,7 +7152,7 @@
         });
       });
       es_iterator_for_each_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var call = function_call_namespaceFn();
         var iterate = iterate_namespaceFn();
         var aCallable = a_callable_namespaceFn();
@@ -7161,25 +7161,25 @@
         var iteratorClose = iterator_close_namespaceFn();
         var iteratorHelperWithoutClosingOnEarlyError = iterator_helper_without_closing_on_early_error_namespaceFn();
         var forEachWithoutClosingOnEarlyError = iteratorHelperWithoutClosingOnEarlyError("forEach", TypeError);
-        $({ target: "Iterator", proto: true, real: true, forced: forEachWithoutClosingOnEarlyError }, {
-          forEach: function forEach(fn) {
+        $2({ target: "Iterator", proto: true, real: true, forced: forEachWithoutClosingOnEarlyError }, {
+          forEach: function forEach(fn2) {
             anObject(this);
             try {
-              aCallable(fn);
+              aCallable(fn2);
             } catch (error) {
               iteratorClose(this, "throw", error);
             }
-            if (forEachWithoutClosingOnEarlyError) return call(forEachWithoutClosingOnEarlyError, this, fn);
+            if (forEachWithoutClosingOnEarlyError) return call(forEachWithoutClosingOnEarlyError, this, fn2);
             var record = getIteratorDirect(this);
             var counter = 0;
             iterate(record, function(value) {
-              fn(value, counter++);
+              fn2(value, counter++);
             }, { IS_RECORD: true });
           }
         });
       });
       es_iterator_map_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var call = function_call_namespaceFn();
         var aCallable = a_callable_namespaceFn();
         var anObject = an_object_namespaceFn();
@@ -7200,7 +7200,7 @@
           var done2 = this.done = !!result.done;
           if (!done2) return callWithSafeIterationClosing(iterator, this.mapper, [result.value, this.counter++], true);
         });
-        $({ target: "Iterator", proto: true, real: true, forced: FORCED }, {
+        $2({ target: "Iterator", proto: true, real: true, forced: FORCED }, {
           map: function map(mapper) {
             anObject(this);
             try {
@@ -7216,7 +7216,7 @@
         });
       });
       es_iterator_some_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var call = function_call_namespaceFn();
         var iterate = iterate_namespaceFn();
         var aCallable = a_callable_namespaceFn();
@@ -7225,7 +7225,7 @@
         var iteratorClose = iterator_close_namespaceFn();
         var iteratorHelperWithoutClosingOnEarlyError = iterator_helper_without_closing_on_early_error_namespaceFn();
         var someWithoutClosingOnEarlyError = iteratorHelperWithoutClosingOnEarlyError("some", TypeError);
-        $({ target: "Iterator", proto: true, real: true, forced: someWithoutClosingOnEarlyError }, {
+        $2({ target: "Iterator", proto: true, real: true, forced: someWithoutClosingOnEarlyError }, {
           some: function some(predicate) {
             anObject(this);
             try {
@@ -7243,7 +7243,7 @@
         });
       });
       es_iterator_take_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var call = function_call_namespaceFn();
         var anObject = an_object_namespaceFn();
         var getIteratorDirect = get_iterator_direct_namespaceFn();
@@ -7279,7 +7279,7 @@
           var done2 = this.done = !!result.done;
           if (!done2) return result.value;
         });
-        $({ target: "Iterator", proto: true, real: true, forced: FORCED }, {
+        $2({ target: "Iterator", proto: true, real: true, forced: FORCED }, {
           take: function take(limit) {
             anObject(this);
             var remaining;
@@ -7299,12 +7299,12 @@
         });
       });
       es_iterator_to_array_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var anObject = an_object_namespaceFn();
         var createProperty = create_property_namespaceFn();
         var iterate = iterate_namespaceFn();
         var getIteratorDirect = get_iterator_direct_namespaceFn();
-        $({ target: "Iterator", proto: true, real: true }, {
+        $2({ target: "Iterator", proto: true, real: true }, {
           toArray: function toArray() {
             var result = [];
             var index = 0;
@@ -7316,7 +7316,7 @@
         });
       });
       es_json_parse_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var DESCRIPTORS = descriptors_namespaceFn();
         var globalThis2 = global_this_namespaceFn();
         var getBuiltIn = get_built_in_namespaceFn();
@@ -7338,7 +7338,7 @@
         var nativeParse = JSON2 && JSON2.parse;
         var enumerableOwnProperties = getBuiltIn("Object", "keys");
         var getOwnPropertyDescriptor = Object.getOwnPropertyDescriptor;
-        var at = uncurryThis("".charAt);
+        var at2 = uncurryThis("".charAt);
         var slice = uncurryThis("".slice);
         var exec = uncurryThis(/./.exec);
         var push = uncurryThis([].push);
@@ -7355,7 +7355,7 @@
           var value = root.value;
           var endIndex = context.skip(IS_WHITESPACE, root.end);
           if (endIndex < source.length) {
-            throw new SyntaxError2('Unexpected extra character: "' + at(source, endIndex) + '" after the parsed data at: ' + endIndex);
+            throw new SyntaxError2('Unexpected extra character: "' + at2(source, endIndex) + '" after the parsed data at: ' + endIndex);
           }
           return isCallable(reviver) ? internalize({ "": value }, "", reviver, root) : value;
         };
@@ -7363,22 +7363,22 @@
           var val = holder[name];
           var unmodified = node && val === node.value;
           var context = unmodified && typeof node.source == "string" ? { source: node.source } : {};
-          var elementRecordsLen, keys, len, i, P;
+          var elementRecordsLen, keys, len, i2, P2;
           if (isObject(val)) {
             var nodeIsArray = isArray(val);
             var nodes = unmodified ? node.nodes : nodeIsArray ? [] : {};
             if (nodeIsArray) {
               elementRecordsLen = nodes.length;
               len = lengthOfArrayLike(val);
-              for (i = 0; i < len; i++) {
-                internalizeProperty(val, i, internalize(val, "" + i, reviver, i < elementRecordsLen ? nodes[i] : void 0));
+              for (i2 = 0; i2 < len; i2++) {
+                internalizeProperty(val, i2, internalize(val, "" + i2, reviver, i2 < elementRecordsLen ? nodes[i2] : void 0));
               }
             } else {
               keys = enumerableOwnProperties(val);
               len = lengthOfArrayLike(keys);
-              for (i = 0; i < len; i++) {
-                P = keys[i];
-                internalizeProperty(val, P, internalize(val, P, reviver, hasOwn(nodes, P) ? nodes[P] : void 0));
+              for (i2 = 0; i2 < len; i2++) {
+                P2 = keys[i2];
+                internalizeProperty(val, P2, internalize(val, P2, reviver, hasOwn(nodes, P2) ? nodes[P2] : void 0));
               }
             }
           }
@@ -7408,9 +7408,9 @@
           },
           parse: function() {
             var source = this.source;
-            var i = this.skip(IS_WHITESPACE, this.index);
-            var fork = this.fork(i);
-            var chr = at(source, i);
+            var i2 = this.skip(IS_WHITESPACE, this.index);
+            var fork = this.fork(i2);
+            var chr = at2(source, i2);
             if (exec(IS_NUMBER_START, chr)) return fork.number();
             switch (chr) {
               case "{":
@@ -7426,76 +7426,76 @@
               case "n":
                 return fork.keyword(null);
             }
-            throw new SyntaxError2('Unexpected character: "' + chr + '" at: ' + i);
+            throw new SyntaxError2('Unexpected character: "' + chr + '" at: ' + i2);
           },
           node: function(type, value, start2, end, nodes) {
             return new Node2(value, end, type ? null : slice(this.source, start2, end), nodes);
           },
           object: function() {
             var source = this.source;
-            var i = this.index + 1;
+            var i2 = this.index + 1;
             var expectKeypair = false;
             var object = {};
             var nodes = {};
             var closed = false;
-            while (i < source.length) {
-              i = this.until(['"', "}"], i);
-              if (at(source, i) === "}" && !expectKeypair) {
-                i++;
+            while (i2 < source.length) {
+              i2 = this.until(['"', "}"], i2);
+              if (at2(source, i2) === "}" && !expectKeypair) {
+                i2++;
                 closed = true;
                 break;
               }
-              var result = this.fork(i).string();
+              var result = this.fork(i2).string();
               var key2 = result.value;
-              i = result.end;
-              i = this.until([":"], i) + 1;
-              i = this.skip(IS_WHITESPACE, i);
-              result = this.fork(i).parse();
+              i2 = result.end;
+              i2 = this.until([":"], i2) + 1;
+              i2 = this.skip(IS_WHITESPACE, i2);
+              result = this.fork(i2).parse();
               createProperty(nodes, key2, result);
               createProperty(object, key2, result.value);
-              i = this.until([",", "}"], result.end);
-              var chr = at(source, i);
+              i2 = this.until([",", "}"], result.end);
+              var chr = at2(source, i2);
               if (chr === ",") {
                 expectKeypair = true;
-                i++;
+                i2++;
               } else if (chr === "}") {
-                i++;
+                i2++;
                 closed = true;
                 break;
               }
             }
-            if (!closed) throw new SyntaxError2("Unterminated object at: " + i);
-            return this.node(OBJECT, object, this.index, i, nodes);
+            if (!closed) throw new SyntaxError2("Unterminated object at: " + i2);
+            return this.node(OBJECT, object, this.index, i2, nodes);
           },
           array: function() {
             var source = this.source;
-            var i = this.index + 1;
+            var i2 = this.index + 1;
             var expectElement = false;
             var array = [];
             var nodes = [];
             var closed = false;
-            while (i < source.length) {
-              i = this.skip(IS_WHITESPACE, i);
-              if (at(source, i) === "]" && !expectElement) {
-                i++;
+            while (i2 < source.length) {
+              i2 = this.skip(IS_WHITESPACE, i2);
+              if (at2(source, i2) === "]" && !expectElement) {
+                i2++;
                 closed = true;
                 break;
               }
-              var result = this.fork(i).parse();
+              var result = this.fork(i2).parse();
               push(nodes, result);
               push(array, result.value);
-              i = this.until([",", "]"], result.end);
-              if (at(source, i) === ",") {
+              i2 = this.until([",", "]"], result.end);
+              if (at2(source, i2) === ",") {
                 expectElement = true;
-                i++;
-              } else if (at(source, i) === "]") {
-                i++;
+                i2++;
+              } else if (at2(source, i2) === "]") {
+                i2++;
                 closed = true;
                 break;
               }
             }
-            if (!closed) throw new SyntaxError2("Unterminated array at: " + i);
-            return this.node(OBJECT, array, this.index, i, nodes);
+            if (!closed) throw new SyntaxError2("Unterminated array at: " + i2);
+            return this.node(OBJECT, array, this.index, i2, nodes);
           },
           string: function() {
             var index = this.index;
@@ -7505,24 +7505,24 @@
           number: function() {
             var source = this.source;
             var startIndex2 = this.index;
-            var i = startIndex2;
-            if (at(source, i) === "-") i++;
-            if (at(source, i) === "0") i++;
-            else if (exec(IS_NON_ZERO_DIGIT, at(source, i))) i = this.skip(IS_DIGIT, i + 1);
-            else throw new SyntaxError2("Failed to parse number at: " + i);
-            if (at(source, i) === ".") {
-              var fractionStartIndex = i + 1;
-              i = this.skip(IS_DIGIT, fractionStartIndex);
-              if (fractionStartIndex === i) throw new SyntaxError2("Failed to parse number's fraction at: " + i);
+            var i2 = startIndex2;
+            if (at2(source, i2) === "-") i2++;
+            if (at2(source, i2) === "0") i2++;
+            else if (exec(IS_NON_ZERO_DIGIT, at2(source, i2))) i2 = this.skip(IS_DIGIT, i2 + 1);
+            else throw new SyntaxError2("Failed to parse number at: " + i2);
+            if (at2(source, i2) === ".") {
+              var fractionStartIndex = i2 + 1;
+              i2 = this.skip(IS_DIGIT, fractionStartIndex);
+              if (fractionStartIndex === i2) throw new SyntaxError2("Failed to parse number's fraction at: " + i2);
             }
-            if (at(source, i) === "e" || at(source, i) === "E") {
-              i++;
-              if (at(source, i) === "+" || at(source, i) === "-") i++;
-              var exponentStartIndex = i;
-              i = this.skip(IS_DIGIT, i);
-              if (exponentStartIndex === i) throw new SyntaxError2("Failed to parse number's exponent value at: " + i);
+            if (at2(source, i2) === "e" || at2(source, i2) === "E") {
+              i2++;
+              if (at2(source, i2) === "+" || at2(source, i2) === "-") i2++;
+              var exponentStartIndex = i2;
+              i2 = this.skip(IS_DIGIT, i2);
+              if (exponentStartIndex === i2) throw new SyntaxError2("Failed to parse number's exponent value at: " + i2);
             }
-            return this.node(PRIMITIVE, Number2(slice(source, startIndex2, i)), startIndex2, i);
+            return this.node(PRIMITIVE, Number2(slice(source, startIndex2, i2)), startIndex2, i2);
           },
           keyword: function(value) {
             var keyword = "" + value;
@@ -7531,16 +7531,16 @@
             if (slice(this.source, index, endIndex) !== keyword) throw new SyntaxError2("Failed to parse value at: " + index);
             return this.node(PRIMITIVE, value, index, endIndex);
           },
-          skip: function(regex, i) {
+          skip: function(regex, i2) {
             var source = this.source;
-            for (; i < source.length; i++) if (!exec(regex, at(source, i))) break;
-            return i;
+            for (; i2 < source.length; i2++) if (!exec(regex, at2(source, i2))) break;
+            return i2;
           },
-          until: function(array, i) {
-            i = this.skip(IS_WHITESPACE, i);
-            var chr = at(this.source, i);
-            for (var j = 0; j < array.length; j++) if (array[j] === chr) return i;
-            throw new SyntaxError2('Unexpected character: "' + chr + '" at: ' + i);
+          until: function(array, i2) {
+            i2 = this.skip(IS_WHITESPACE, i2);
+            var chr = at2(this.source, i2);
+            for (var j2 = 0; j2 < array.length; j2++) if (array[j2] === chr) return i2;
+            throw new SyntaxError2('Unexpected character: "' + chr + '" at: ' + i2);
           }
         };
         var NO_SOURCE_SUPPORT = fails(function() {
@@ -7554,14 +7554,14 @@
         var PROPER_BASE_PARSE = NATIVE_SYMBOL && !fails(function() {
           return 1 / nativeParse("-0 	") !== -Infinity;
         });
-        $({ target: "JSON", stat: true, forced: NO_SOURCE_SUPPORT }, {
+        $2({ target: "JSON", stat: true, forced: NO_SOURCE_SUPPORT }, {
           parse: function parse(text, reviver) {
             return PROPER_BASE_PARSE && !isCallable(reviver) ? nativeParse(text) : $parse(text, reviver);
           }
         });
       });
       es_json_stringify_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var getBuiltIn = get_built_in_namespaceFn();
         var call = function_call_namespaceFn();
         var uncurryThis = function_uncurry_this_namespaceFn();
@@ -7613,8 +7613,8 @@
           return $stringify("\uDF06\uD834") !== '"\\udf06\\ud834"' || $stringify("\uDEAD") !== '"\\udead"';
         });
         var isRawJSONValue = NATIVE_RAW_JSON ? getBuiltIn("JSON", "isRawJSON") : isRawJSON;
-        var stringifyWithProperSymbolsConversion = WRONG_SYMBOLS_CONVERSION ? function(it, replacer, space) {
-          return $stringify(it, function(key2, value) {
+        var stringifyWithProperSymbolsConversion = WRONG_SYMBOLS_CONVERSION ? function(it2, replacer, space) {
+          return $stringify(it2, function(key2, value) {
             var replaced = call(replacer, this, key2, value);
             if (!isSymbol(replaced)) return replaced;
           }, space);
@@ -7632,8 +7632,8 @@
           var rawLength = replacer.length;
           var propertyList = [];
           var addedKeys = create(null);
-          for (var i = 0; i < rawLength; i++) {
-            var element = replacer[i];
+          for (var i2 = 0; i2 < rawLength; i2++) {
+            var element = replacer[i2];
             var key2;
             if (typeof element == "string") key2 = element;
             else if (typeof element == "number" || classof(element) === "Number" || classof(element) === "String") key2 = toString(element);
@@ -7645,22 +7645,22 @@
           }
           return propertyList;
         };
-        var hasInternalSlot = function(valueOf, it) {
+        var hasInternalSlot = function(valueOf, it2) {
           try {
-            valueOf(it);
+            valueOf(it2);
             return true;
           } catch (error) {
             return false;
           }
         };
-        var isBoxedPrimitive = function(it) {
-          var kind = classof(it);
-          return kind === "Number" && hasInternalSlot(thisNumberValue, it) || kind === "String" && hasInternalSlot(stringValueOf, it) || kind === "Boolean" && hasInternalSlot(booleanValueOf, it) || !!bigIntValueOf && kind === "BigInt" && hasInternalSlot(bigIntValueOf, it);
+        var isBoxedPrimitive = function(it2) {
+          var kind = classof(it2);
+          return kind === "Number" && hasInternalSlot(thisNumberValue, it2) || kind === "String" && hasInternalSlot(stringValueOf, it2) || kind === "Boolean" && hasInternalSlot(booleanValueOf, it2) || !!bigIntValueOf && kind === "BigInt" && hasInternalSlot(bigIntValueOf, it2);
         };
-        var isSerializedAsObject = function(it) {
-          if (!isObject(it) || isCallable(it) || isArray(it)) return false;
+        var isSerializedAsObject = function(it2) {
+          if (!isObject(it2) || isCallable(it2) || isArray(it2)) return false;
           try {
-            return !isBoxedPrimitive(it);
+            return !isBoxedPrimitive(it2);
           } catch (error) {
             return true;
           }
@@ -7678,21 +7678,21 @@
           };
         };
         var getKeyPrefix = function(propertyList) {
-          for (var i = 0, length = propertyList.length; i < length; i++) {
-            if (exec(digits, propertyList[i])) return KEY_MARK;
+          for (var i2 = 0, length = propertyList.length; i2 < length; i2++) {
+            if (exec(digits, propertyList[i2])) return KEY_MARK;
           }
           return "";
         };
         var createOrderedObject = function(value, propertyList, keyPrefix) {
           var ordered = create(null);
-          for (var i = 0, length = propertyList.length; i < length; i++) {
-            var key2 = propertyList[i];
+          for (var i2 = 0, length = propertyList.length; i2 < length; i2++) {
+            var key2 = propertyList[i2];
             ordered[keyPrefix + key2] = createElementHolder(value, key2);
           }
           ordered[END_MARK] = null;
           return ordered;
         };
-        if ($stringify) $({ target: "JSON", stat: true, arity: 3, forced: WRONG_SYMBOLS_CONVERSION || ILL_FORMED_UNICODE || !NATIVE_RAW_JSON }, {
+        if ($stringify) $2({ target: "JSON", stat: true, arity: 3, forced: WRONG_SYMBOLS_CONVERSION || ILL_FORMED_UNICODE || !NATIVE_RAW_JSON }, {
           stringify: function stringify(text, replacer, space) {
             var replacerFunction = isCallable(replacer) ? replacer : void 0;
             var propertyList = replacerFunction ? void 0 : getPropertyList(replacer);
@@ -7735,15 +7735,15 @@
             if (!marked) return json;
             var result = "";
             var length = json.length;
-            for (var i = 0; i < length; i++) {
-              var chr = charAt(json, i);
+            for (var i2 = 0; i2 < length; i2++) {
+              var chr = charAt(json, i2);
               if (chr === '"') {
-                var end = parseJSONString(json, ++i).end - 1;
-                var string = slice(json, i, end);
+                var end = parseJSONString(json, ++i2).end - 1;
+                var string = slice(json, i2, end);
                 if (slice(string, 0, RAW_MARK_LENGTH) === RAW_MARK) result += rawStrings[slice(string, RAW_MARK_LENGTH)];
                 else if (slice(string, 0, KEY_MARK_LENGTH) === KEY_MARK) result += '"' + slice(string, KEY_MARK_LENGTH) + '"';
                 else result += '"' + string + '"';
-                i = end;
+                i2 = end;
               } else result += chr;
             }
             return result;
@@ -7751,14 +7751,14 @@
         });
       });
       es_map_get_or_insert_computed_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var aCallable = a_callable_namespaceFn();
         var MapHelpers = map_helpers_namespaceFn();
         var IS_PURE = is_pure_namespaceFn();
         var get = MapHelpers.get;
         var has = MapHelpers.has;
         var set = MapHelpers.set;
-        $({ target: "Map", proto: true, real: true, forced: IS_PURE }, {
+        $2({ target: "Map", proto: true, real: true, forced: IS_PURE }, {
           getOrInsertComputed: function getOrInsertComputed(key2, callbackfn) {
             var hasKey = has(this, key2);
             aCallable(callbackfn);
@@ -7771,13 +7771,13 @@
         });
       });
       es_map_get_or_insert_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var MapHelpers = map_helpers_namespaceFn();
         var IS_PURE = is_pure_namespaceFn();
         var get = MapHelpers.get;
         var has = MapHelpers.has;
         var set = MapHelpers.set;
-        $({ target: "Map", proto: true, real: true, forced: IS_PURE }, {
+        $2({ target: "Map", proto: true, real: true, forced: IS_PURE }, {
           getOrInsert: function getOrInsert(key2, value) {
             if (has(this, key2)) return get(this, key2);
             set(this, key2, value);
@@ -7786,7 +7786,7 @@
         });
       });
       es_math_sum_precise_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var uncurryThis = function_uncurry_this_namespaceFn();
         var iterate = iterate_namespaceFn();
         var fails = fails_namespaceFn();
@@ -7829,27 +7829,27 @@
           } catch (error) {
           }
         });
-        var twosum = function(x, y) {
-          var hi = x + y;
-          var lo = y - (hi - x);
-          return { hi, lo };
+        var twosum = function(x2, y2) {
+          var hi2 = x2 + y2;
+          var lo = y2 - (hi2 - x2);
+          return { hi: hi2, lo };
         };
-        $({ target: "Math", stat: true, forced: FORCED }, {
+        $2({ target: "Math", stat: true, forced: FORCED }, {
           // eslint-disable-next-line max-statements -- ok
           sumPrecise: function sumPrecise(items) {
             var numbers = [];
             var count = 0;
             var state2 = MINUS_ZERO;
-            iterate(items, function(n2) {
+            iterate(items, function(n3) {
               if (++count > MAX_SAFE_INTEGER) throw new $RangeError("Maximum allowed index exceeded");
-              if (typeof n2 != "number") throw new $TypeError("Value is not a number");
+              if (typeof n3 != "number") throw new $TypeError("Value is not a number");
               if (state2 !== NOT_A_NUMBER) {
-                if (n2 !== n2) state2 = NOT_A_NUMBER;
-                else if (n2 === $Infinity) state2 = state2 === MINUS_INFINITY ? NOT_A_NUMBER : PLUS_INFINITY;
-                else if (n2 === -$Infinity) state2 = state2 === PLUS_INFINITY ? NOT_A_NUMBER : MINUS_INFINITY;
-                else if ((n2 !== 0 || 1 / n2 === $Infinity) && (state2 === MINUS_ZERO || state2 === FINITE)) {
+                if (n3 !== n3) state2 = NOT_A_NUMBER;
+                else if (n3 === $Infinity) state2 = state2 === MINUS_INFINITY ? NOT_A_NUMBER : PLUS_INFINITY;
+                else if (n3 === -$Infinity) state2 = state2 === PLUS_INFINITY ? NOT_A_NUMBER : MINUS_INFINITY;
+                else if ((n3 !== 0 || 1 / n3 === $Infinity) && (state2 === MINUS_ZERO || state2 === FINITE)) {
                   state2 = FINITE;
-                  push(numbers, n2);
+                  push(numbers, n3);
                 }
               }
             });
@@ -7865,81 +7865,81 @@
             }
             var partials = [];
             var overflow = 0;
-            var x, y, sum, hi, lo, tmp;
-            for (var i = 0; i < numbers.length; i++) {
-              x = numbers[i];
+            var x2, y2, sum, hi2, lo, tmp;
+            for (var i2 = 0; i2 < numbers.length; i2++) {
+              x2 = numbers[i2];
               var actuallyUsedPartials = 0;
-              for (var j = 0; j < partials.length; j++) {
-                y = partials[j];
-                if (abs(x) < abs(y)) {
-                  tmp = x;
-                  x = y;
-                  y = tmp;
+              for (var j2 = 0; j2 < partials.length; j2++) {
+                y2 = partials[j2];
+                if (abs(x2) < abs(y2)) {
+                  tmp = x2;
+                  x2 = y2;
+                  y2 = tmp;
                 }
-                sum = twosum(x, y);
-                hi = sum.hi;
+                sum = twosum(x2, y2);
+                hi2 = sum.hi;
                 lo = sum.lo;
-                if (abs(hi) === $Infinity) {
-                  var sign = hi === $Infinity ? 1 : -1;
+                if (abs(hi2) === $Infinity) {
+                  var sign = hi2 === $Infinity ? 1 : -1;
                   overflow += sign;
-                  x = x - sign * POW_2_1023 - sign * POW_2_1023;
-                  if (abs(x) < abs(y)) {
-                    tmp = x;
-                    x = y;
-                    y = tmp;
+                  x2 = x2 - sign * POW_2_1023 - sign * POW_2_1023;
+                  if (abs(x2) < abs(y2)) {
+                    tmp = x2;
+                    x2 = y2;
+                    y2 = tmp;
                   }
-                  sum = twosum(x, y);
-                  hi = sum.hi;
+                  sum = twosum(x2, y2);
+                  hi2 = sum.hi;
                   lo = sum.lo;
                 }
                 if (lo !== 0) partials[actuallyUsedPartials++] = lo;
-                x = hi;
+                x2 = hi2;
               }
               partials.length = actuallyUsedPartials;
-              if (x !== 0) push(partials, x);
+              if (x2 !== 0) push(partials, x2);
             }
-            var n = partials.length - 1;
-            hi = 0;
+            var n2 = partials.length - 1;
+            hi2 = 0;
             lo = 0;
             if (overflow !== 0) {
-              var next = n >= 0 ? partials[n] : 0;
-              n--;
+              var next = n2 >= 0 ? partials[n2] : 0;
+              n2--;
               if (abs(overflow) > 1 || overflow > 0 && next > 0 || overflow < 0 && next < 0) {
                 return overflow > 0 ? $Infinity : -$Infinity;
               }
               sum = twosum(overflow * POW_2_1023, next / 2);
-              hi = sum.hi;
+              hi2 = sum.hi;
               lo = sum.lo;
               lo *= 2;
-              if (abs(2 * hi) === $Infinity) {
-                if (hi > 0) {
-                  return hi === POW_2_1023 && lo === -(MAX_ULP / 2) && n >= 0 && partials[n] < 0 ? MAX_DOUBLE : $Infinity;
+              if (abs(2 * hi2) === $Infinity) {
+                if (hi2 > 0) {
+                  return hi2 === POW_2_1023 && lo === -(MAX_ULP / 2) && n2 >= 0 && partials[n2] < 0 ? MAX_DOUBLE : $Infinity;
                 }
-                return hi === -POW_2_1023 && lo === MAX_ULP / 2 && n >= 0 && partials[n] > 0 ? -MAX_DOUBLE : -$Infinity;
+                return hi2 === -POW_2_1023 && lo === MAX_ULP / 2 && n2 >= 0 && partials[n2] > 0 ? -MAX_DOUBLE : -$Infinity;
               }
               if (lo !== 0) {
-                partials[++n] = lo;
+                partials[++n2] = lo;
                 lo = 0;
               }
-              hi *= 2;
+              hi2 *= 2;
             }
-            while (n >= 0) {
-              sum = twosum(hi, partials[n--]);
-              hi = sum.hi;
+            while (n2 >= 0) {
+              sum = twosum(hi2, partials[n2--]);
+              hi2 = sum.hi;
               lo = sum.lo;
               if (lo !== 0) break;
             }
-            if (n >= 0 && (lo < 0 && partials[n] < 0 || lo > 0 && partials[n] > 0)) {
-              y = lo * 2;
-              x = hi + y;
-              if (y === x - hi) hi = x;
+            if (n2 >= 0 && (lo < 0 && partials[n2] < 0 || lo > 0 && partials[n2] > 0)) {
+              y2 = lo * 2;
+              x2 = hi2 + y2;
+              if (y2 === x2 - hi2) hi2 = x2;
             }
-            return hi;
+            return hi2;
           }
         });
       });
       es_promise_try_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var globalThis2 = global_this_namespaceFn();
         var apply = function_apply_namespaceFn();
         var slice = array_slice_namespaceFn();
@@ -7951,13 +7951,13 @@
         var Promise2 = globalThis2.Promise;
         var ACCEPT_ARGUMENTS = false;
         var FORCED = !Promise2 || !Promise2["try"] || fails(function() {
-          var p = Promise2.resolve();
+          var p2 = Promise2.resolve();
           return Promise2["try"](function(argument) {
             ACCEPT_ARGUMENTS = argument === 8;
-            return p;
-          }, 8) !== p;
+            return p2;
+          }, 8) !== p2;
         }) || !ACCEPT_ARGUMENTS;
-        $({ target: "Promise", stat: true, forced: FORCED }, {
+        $2({ target: "Promise", stat: true, forced: FORCED }, {
           "try": function(callbackfn) {
             var args = arguments.length > 1 ? slice(arguments, 1) : [];
             var result = perform(function() {
@@ -7972,7 +7972,7 @@
         });
       });
       es_set_difference_v2_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var difference = set_difference_namespaceFn();
         var fails = fails_namespaceFn();
         var setMethodAcceptSetLike = set_method_accept_set_like_namespaceFn();
@@ -7999,12 +7999,12 @@
           var baseSet = /* @__PURE__ */ new Set([1, 2, 3, 4]);
           return baseSet.difference(setLike).size !== 3;
         });
-        $({ target: "Set", proto: true, real: true, forced: FORCED }, {
+        $2({ target: "Set", proto: true, real: true, forced: FORCED }, {
           difference
         });
       });
       es_set_intersection_v2_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var fails = fails_namespaceFn();
         var intersection = set_intersection_namespaceFn();
         var setMethodAcceptSetLike = set_method_accept_set_like_namespaceFn();
@@ -8013,60 +8013,60 @@
         }) || fails(function() {
           return String(Array.from((/* @__PURE__ */ new Set([1, 2, 3])).intersection(/* @__PURE__ */ new Set([3, 2])))) !== "3,2";
         });
-        $({ target: "Set", proto: true, real: true, forced: INCORRECT }, {
+        $2({ target: "Set", proto: true, real: true, forced: INCORRECT }, {
           intersection
         });
       });
       es_set_is_disjoint_from_v2_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var isDisjointFrom = set_is_disjoint_from_namespaceFn();
         var setMethodAcceptSetLike = set_method_accept_set_like_namespaceFn();
         var INCORRECT = !setMethodAcceptSetLike("isDisjointFrom", function(result) {
           return !result;
         });
-        $({ target: "Set", proto: true, real: true, forced: INCORRECT }, {
+        $2({ target: "Set", proto: true, real: true, forced: INCORRECT }, {
           isDisjointFrom
         });
       });
       es_set_is_subset_of_v2_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var isSubsetOf = set_is_subset_of_namespaceFn();
         var setMethodAcceptSetLike = set_method_accept_set_like_namespaceFn();
         var INCORRECT = !setMethodAcceptSetLike("isSubsetOf", function(result) {
           return result;
         });
-        $({ target: "Set", proto: true, real: true, forced: INCORRECT }, {
+        $2({ target: "Set", proto: true, real: true, forced: INCORRECT }, {
           isSubsetOf
         });
       });
       es_set_is_superset_of_v2_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var isSupersetOf = set_is_superset_of_namespaceFn();
         var setMethodAcceptSetLike = set_method_accept_set_like_namespaceFn();
         var INCORRECT = !setMethodAcceptSetLike("isSupersetOf", function(result) {
           return !result;
         });
-        $({ target: "Set", proto: true, real: true, forced: INCORRECT }, {
+        $2({ target: "Set", proto: true, real: true, forced: INCORRECT }, {
           isSupersetOf
         });
       });
       es_set_symmetric_difference_v2_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var symmetricDifference = set_symmetric_difference_namespaceFn();
         var setMethodGetKeysBeforeCloning = set_method_get_keys_before_cloning_detection_namespaceFn();
         var setMethodAcceptSetLike = set_method_accept_set_like_namespaceFn();
         var FORCED = !setMethodAcceptSetLike("symmetricDifference") || !setMethodGetKeysBeforeCloning("symmetricDifference");
-        $({ target: "Set", proto: true, real: true, forced: FORCED }, {
+        $2({ target: "Set", proto: true, real: true, forced: FORCED }, {
           symmetricDifference
         });
       });
       es_set_union_v2_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var union = set_union_namespaceFn();
         var setMethodGetKeysBeforeCloning = set_method_get_keys_before_cloning_detection_namespaceFn();
         var setMethodAcceptSetLike = set_method_accept_set_like_namespaceFn();
         var FORCED = !setMethodAcceptSetLike("union") || !setMethodGetKeysBeforeCloning("union");
-        $({ target: "Set", proto: true, real: true, forced: FORCED }, {
+        $2({ target: "Set", proto: true, real: true, forced: FORCED }, {
           union
         });
       });
@@ -8097,20 +8097,20 @@
           }
         })();
         exportTypedArrayMethod("with", { "with": function(index, value) {
-          var O = aTypedArray(this);
-          var len = lengthOfArrayLike(O);
+          var O2 = aTypedArray(this);
+          var len = lengthOfArrayLike(O2);
           var relativeIndex = toIntegerOrInfinity(index);
           var actualIndex = relativeIndex < 0 ? len + relativeIndex : relativeIndex;
-          var numericValue = isBigIntArray(O) ? toBigInt(value) : +value;
+          var numericValue = isBigIntArray(O2) ? toBigInt(value) : +value;
           if (actualIndex >= len || actualIndex < 0) throw new $RangeError("Incorrect index");
-          var A = new (getTypedArrayConstructor(O))(len);
-          var k = 0;
-          for (; k < len; k++) A[k] = k === actualIndex ? numericValue : O[k];
-          return A;
+          var A2 = new (getTypedArrayConstructor(O2))(len);
+          var k2 = 0;
+          for (; k2 < len; k2++) A2[k2] = k2 === actualIndex ? numericValue : O2[k2];
+          return A2;
         } }["with"], !PROPER_ORDER || THROW_ON_NEGATIVE_FRACTIONAL_INDEX);
       });
       es_uint8_array_from_base64_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var globalThis2 = global_this_namespaceFn();
         var arrayFromConstructorAndList = array_from_constructor_and_list_namespaceFn();
         var $fromBase64 = uint8_from_base64_namespaceFn();
@@ -8127,7 +8127,7 @@
             return true;
           }
         })();
-        if (Uint8Array2) $({ target: "Uint8Array", stat: true, forced: INCORRECT_BEHAVIOR_OR_DOESNT_EXISTS }, {
+        if (Uint8Array2) $2({ target: "Uint8Array", stat: true, forced: INCORRECT_BEHAVIOR_OR_DOESNT_EXISTS }, {
           fromBase64: function fromBase64(string) {
             var result = $fromBase64(string, arguments.length > 1 ? arguments[1] : void 0, null, 9007199254740991);
             return arrayFromConstructorAndList(Uint8Array2, result.bytes);
@@ -8135,7 +8135,7 @@
         });
       });
       es_uint8_array_set_from_base64_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var globalThis2 = global_this_namespaceFn();
         var $fromBase64 = uint8_from_base64_namespaceFn();
         var anUint8Array = an_uint8_array_namespaceFn();
@@ -8158,7 +8158,7 @@
             return target[0] === 50 && target[1] === 54 && target[2] === 50 && target[3] === 255 && target[4] === 255;
           }
         })();
-        if (Uint8Array2) $({ target: "Uint8Array", proto: true, forced: INCORRECT_BEHAVIOR_OR_DOESNT_EXISTS }, {
+        if (Uint8Array2) $2({ target: "Uint8Array", proto: true, forced: INCORRECT_BEHAVIOR_OR_DOESNT_EXISTS }, {
           setFromBase64: function setFromBase64(string) {
             anUint8Array(this);
             var result = $fromBase64(string, arguments.length > 1 ? arguments[1] : void 0, this, this.length);
@@ -8167,7 +8167,7 @@
         });
       });
       es_uint8_array_set_from_hex_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var globalThis2 = global_this_namespaceFn();
         var aString = a_string_namespaceFn();
         var anUint8Array = an_uint8_array_namespaceFn();
@@ -8181,7 +8181,7 @@
             return true;
           }
         }
-        if (globalThis2.Uint8Array) $({ target: "Uint8Array", proto: true, forced: throwsOnLengthTrackingView() }, {
+        if (globalThis2.Uint8Array) $2({ target: "Uint8Array", proto: true, forced: throwsOnLengthTrackingView() }, {
           setFromHex: function setFromHex(string) {
             anUint8Array(this);
             aString(string);
@@ -8192,7 +8192,7 @@
         });
       });
       es_uint8_array_to_base64_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var globalThis2 = global_this_namespaceFn();
         var uncurryThis = function_uncurry_this_namespaceFn();
         var anObjectOrUndefined = an_object_or_undefined_namespaceFn();
@@ -8216,38 +8216,38 @@
             return true;
           }
         })();
-        if (Uint8Array2) $({ target: "Uint8Array", proto: true, forced: INCORRECT_BEHAVIOR_OR_DOESNT_EXISTS }, {
+        if (Uint8Array2) $2({ target: "Uint8Array", proto: true, forced: INCORRECT_BEHAVIOR_OR_DOESNT_EXISTS }, {
           toBase64: function toBase64() {
             var array = anUint8Array(this);
             var options = arguments.length ? anObjectOrUndefined(arguments[0]) : void 0;
             var alphabet = getAlphabetOption(options) === "base64" ? base64Alphabet : base64UrlAlphabet;
             var omitPadding = !!options && !!options.omitPadding;
             notDetached(this.buffer);
-            var i = 0;
+            var i2 = 0;
             var length = array.length;
             var result = $Array(omitPadding ? $floor(length / 3) * 4 + (length % 3 ? length % 3 + 1 : 0) : $ceil(length / 3) * 4);
             var written = 0;
             var triplet;
-            var at = function(shift) {
+            var at2 = function(shift) {
               return charAt(alphabet, triplet >> 6 * shift & 63);
             };
-            for (; i + 2 < length; i += 3) {
-              triplet = (array[i] << 16) + (array[i + 1] << 8) + array[i + 2];
-              result[written++] = at(3);
-              result[written++] = at(2);
-              result[written++] = at(1);
-              result[written++] = at(0);
+            for (; i2 + 2 < length; i2 += 3) {
+              triplet = (array[i2] << 16) + (array[i2 + 1] << 8) + array[i2 + 2];
+              result[written++] = at2(3);
+              result[written++] = at2(2);
+              result[written++] = at2(1);
+              result[written++] = at2(0);
             }
-            if (i + 2 === length) {
-              triplet = (array[i] << 16) + (array[i + 1] << 8);
-              result[written++] = at(3);
-              result[written++] = at(2);
-              result[written++] = at(1);
+            if (i2 + 2 === length) {
+              triplet = (array[i2] << 16) + (array[i2 + 1] << 8);
+              result[written++] = at2(3);
+              result[written++] = at2(2);
+              result[written++] = at2(1);
               if (!omitPadding) result[written++] = "=";
-            } else if (i + 1 === length) {
-              triplet = array[i] << 16;
-              result[written++] = at(3);
-              result[written++] = at(2);
+            } else if (i2 + 1 === length) {
+              triplet = array[i2] << 16;
+              result[written++] = at2(3);
+              result[written++] = at2(2);
               if (!omitPadding) {
                 result[written++] = "=";
                 result[written++] = "=";
@@ -8258,7 +8258,7 @@
         });
       });
       es_uint8_array_to_hex_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var globalThis2 = global_this_namespaceFn();
         var uncurryThis = function_uncurry_this_namespaceFn();
         var anUint8Array = an_uint8_array_namespaceFn();
@@ -8275,21 +8275,21 @@
             return false;
           }
         })();
-        if (Uint8Array2) $({ target: "Uint8Array", proto: true, forced: INCORRECT_BEHAVIOR_OR_DOESNT_EXISTS }, {
+        if (Uint8Array2) $2({ target: "Uint8Array", proto: true, forced: INCORRECT_BEHAVIOR_OR_DOESNT_EXISTS }, {
           toHex: function toHex() {
             anUint8Array(this);
             notDetached(this.buffer);
             var result = $Array(this.length);
-            for (var i = 0, length = this.length; i < length; i++) {
-              var hex = numberToString(this[i], 16);
-              result[i] = hex.length === 1 ? "0" + hex : hex;
+            for (var i2 = 0, length = this.length; i2 < length; i2++) {
+              var hex = numberToString(this[i2], 16);
+              result[i2] = hex.length === 1 ? "0" + hex : hex;
             }
             return join(result, "");
           }
         });
       });
       es_weak_map_get_or_insert_computed_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var aCallable = a_callable_namespaceFn();
         var aWeakMap = a_weak_map_namespaceFn();
         var aWeakKey = a_weak_key_namespaceFn();
@@ -8307,7 +8307,7 @@
             return error instanceof TypeError;
           }
         })();
-        $({ target: "WeakMap", proto: true, real: true, forced: FORCED }, {
+        $2({ target: "WeakMap", proto: true, real: true, forced: FORCED }, {
           getOrInsertComputed: function getOrInsertComputed(key2, callbackfn) {
             if (!IS_PURE) aWeakMap(this);
             aWeakKey(key2);
@@ -8320,13 +8320,13 @@
         });
       });
       es_weak_map_get_or_insert_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var WeakMapHelpers = weak_map_helpers_namespaceFn();
         var IS_PURE = is_pure_namespaceFn();
         var get = WeakMapHelpers.get;
         var has = WeakMapHelpers.has;
         var set = WeakMapHelpers.set;
-        $({ target: "WeakMap", proto: true, real: true, forced: IS_PURE }, {
+        $2({ target: "WeakMap", proto: true, real: true, forced: IS_PURE }, {
           getOrInsert: function getOrInsert(key2, value) {
             if (has(this, key2)) return get(this, key2);
             set(this, key2, value);
@@ -8335,7 +8335,7 @@
         });
       });
       web_dom_exception_stack_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var globalThis2 = global_this_namespaceFn();
         var getBuiltIn = get_built_in_namespaceFn();
         var createPropertyDescriptor = create_property_descriptor_namespaceFn();
@@ -8369,7 +8369,7 @@
         var descriptor = NativeDOMException && DESCRIPTORS && Object.getOwnPropertyDescriptor(globalThis2, DOM_EXCEPTION);
         var BUGGY_DESCRIPTOR = !!descriptor && !(descriptor.writable && descriptor.configurable);
         var FORCED_CONSTRUCTOR = ERROR_HAS_STACK && !BUGGY_DESCRIPTOR && !DOM_EXCEPTION_HAS_STACK;
-        $({ global: true, constructor: true, forced: IS_PURE || FORCED_CONSTRUCTOR }, {
+        $2({ global: true, constructor: true, forced: IS_PURE || FORCED_CONSTRUCTOR }, {
           // TODO: fix export logic
           DOMException: FORCED_CONSTRUCTOR ? $DOMException : NativeDOMException
         });
@@ -8389,13 +8389,13 @@
         }
       });
       web_url_parse_namespaceFn = /* @__PURE__ */ __webpack_require__.cw(() => {
-        var $ = export_namespaceFn();
+        var $2 = export_namespaceFn();
         var getBuiltIn = get_built_in_namespaceFn();
         var validateArgumentsLength = validate_arguments_length_namespaceFn();
         var toString = to_string_namespaceFn();
         var USE_NATIVE_URL = url_constructor_detection_namespaceFn();
         var URL2 = getBuiltIn("URL");
-        $({ target: "URL", stat: true, forced: !USE_NATIVE_URL }, {
+        $2({ target: "URL", stat: true, forced: !USE_NATIVE_URL }, {
           parse: function parse(url) {
             var length = validateArgumentsLength(arguments.length, 1);
             var urlString = toString(url);
@@ -8756,48 +8756,48 @@
         static get hexNums() {
           return util_shadow(this, "hexNums", Array.from({
             length: 256
-          }, (_, n) => n.toString(16).padStart(2, "0")));
+          }, (_2, n2) => n2.toString(16).padStart(2, "0")));
         }
-        static makeHexColor(r, g, b) {
-          return `#${this.hexNums[r]}${this.hexNums[g]}${this.hexNums[b]}`;
+        static makeHexColor(r2, g2, b2) {
+          return `#${this.hexNums[r2]}${this.hexNums[g2]}${this.hexNums[b2]}`;
         }
         static get identity0to256Map() {
           return util_shadow(this, "identity0to256Map", Uint8Array.from({
             length: 256
-          }, (_, i) => i));
+          }, (_2, i2) => i2));
         }
         static transform(m1, m2) {
           return [m1[0] * m2[0] + m1[2] * m2[1], m1[1] * m2[0] + m1[3] * m2[1], m1[0] * m2[2] + m1[2] * m2[3], m1[1] * m2[2] + m1[3] * m2[3], m1[0] * m2[4] + m1[2] * m2[5] + m1[4], m1[1] * m2[4] + m1[3] * m2[5] + m1[5]];
         }
-        static multiplyByDOMMatrix(m, md) {
-          return [m[0] * md.a + m[2] * md.b, m[1] * md.a + m[3] * md.b, m[0] * md.c + m[2] * md.d, m[1] * md.c + m[3] * md.d, m[0] * md.e + m[2] * md.f + m[4], m[1] * md.e + m[3] * md.f + m[5]];
+        static multiplyByDOMMatrix(m2, md) {
+          return [m2[0] * md.a + m2[2] * md.b, m2[1] * md.a + m2[3] * md.b, m2[0] * md.c + m2[2] * md.d, m2[1] * md.c + m2[3] * md.d, m2[0] * md.e + m2[2] * md.f + m2[4], m2[1] * md.e + m2[3] * md.f + m2[5]];
         }
-        static applyTransform(p, m, pos = 0) {
-          const p0 = p[pos];
-          const p1 = p[pos + 1];
-          p[pos] = p0 * m[0] + p1 * m[2] + m[4];
-          p[pos + 1] = p0 * m[1] + p1 * m[3] + m[5];
+        static applyTransform(p2, m2, pos = 0) {
+          const p0 = p2[pos];
+          const p1 = p2[pos + 1];
+          p2[pos] = p0 * m2[0] + p1 * m2[2] + m2[4];
+          p2[pos + 1] = p0 * m2[1] + p1 * m2[3] + m2[5];
         }
-        static applyTransformToBezier(p, transform, pos = 0) {
+        static applyTransformToBezier(p2, transform, pos = 0) {
           const m0 = transform[0];
           const m1 = transform[1];
           const m2 = transform[2];
           const m3 = transform[3];
           const m4 = transform[4];
           const m5 = transform[5];
-          for (let i = 0; i < 6; i += 2) {
-            const pI = p[pos + i];
-            const pI1 = p[pos + i + 1];
-            p[pos + i] = pI * m0 + pI1 * m2 + m4;
-            p[pos + i + 1] = pI * m1 + pI1 * m3 + m5;
+          for (let i2 = 0; i2 < 6; i2 += 2) {
+            const pI = p2[pos + i2];
+            const pI1 = p2[pos + i2 + 1];
+            p2[pos + i2] = pI * m0 + pI1 * m2 + m4;
+            p2[pos + i2 + 1] = pI * m1 + pI1 * m3 + m5;
           }
         }
-        static applyInverseTransform(p, m) {
-          const p0 = p[0];
-          const p1 = p[1];
-          const d = m[0] * m[3] - m[1] * m[2];
-          p[0] = (p0 * m[3] - p1 * m[2] + m[2] * m[5] - m[4] * m[3]) / d;
-          p[1] = (-p0 * m[1] + p1 * m[0] + m[4] * m[1] - m[5] * m[0]) / d;
+        static applyInverseTransform(p2, m2) {
+          const p0 = p2[0];
+          const p1 = p2[1];
+          const d2 = m2[0] * m2[3] - m2[1] * m2[2];
+          p2[0] = (p0 * m2[3] - p1 * m2[2] + m2[2] * m2[5] - m2[4] * m2[3]) / d2;
+          p2[1] = (-p0 * m2[1] + p1 * m2[0] + m2[4] * m2[1] - m2[5] * m2[0]) / d2;
         }
         static axialAlignedBoundingBox(rect, transform, output) {
           const m0 = transform[0];
@@ -8837,34 +8837,34 @@
           output[2] = Math.max(output[2], a0, a1, Math.max(a2, a3));
           output[3] = Math.max(output[3], b0, b1, Math.max(b2, b3));
         }
-        static inverseTransform(m) {
-          const d = m[0] * m[3] - m[1] * m[2];
-          return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[4] * m[3]) / d, (m[4] * m[1] - m[5] * m[0]) / d];
+        static inverseTransform(m2) {
+          const d2 = m2[0] * m2[3] - m2[1] * m2[2];
+          return [m2[3] / d2, -m2[1] / d2, -m2[2] / d2, m2[0] / d2, (m2[2] * m2[5] - m2[4] * m2[3]) / d2, (m2[4] * m2[1] - m2[5] * m2[0]) / d2];
         }
         static singularValueDecompose2dScale(matrix, output) {
           const m0 = matrix[0];
           const m1 = matrix[1];
           const m2 = matrix[2];
           const m3 = matrix[3];
-          const a = m0 ** 2 + m1 ** 2;
-          const b = m0 * m2 + m1 * m3;
-          const c = m2 ** 2 + m3 ** 2;
-          const first = (a + c) / 2;
-          const second = Math.sqrt(first ** 2 - (a * c - b ** 2));
+          const a2 = m0 ** 2 + m1 ** 2;
+          const b2 = m0 * m2 + m1 * m3;
+          const c2 = m2 ** 2 + m3 ** 2;
+          const first = (a2 + c2) / 2;
+          const second = Math.sqrt(first ** 2 - (a2 * c2 - b2 ** 2));
           output[0] = Math.sqrt(first + second || 1);
           output[1] = Math.sqrt(first - second || 1);
         }
         static normalizeRect(rect) {
-          const r = rect.slice(0);
+          const r2 = rect.slice(0);
           if (rect[0] > rect[2]) {
-            r[0] = rect[2];
-            r[2] = rect[0];
+            r2[0] = rect[2];
+            r2[2] = rect[0];
           }
           if (rect[1] > rect[3]) {
-            r[1] = rect[3];
-            r[3] = rect[1];
+            r2[1] = rect[3];
+            r2[3] = rect[1];
           }
-          return r;
+          return r2;
         }
         static intersect(rect1, rect2) {
           const xLow = Math.max(Math.min(rect1[0], rect1[2]), Math.min(rect2[0], rect2[2]));
@@ -8876,11 +8876,11 @@
           const yHigh = Math.min(Math.max(rect1[1], rect1[3]), Math.max(rect2[1], rect2[3]));
           return yLow > yHigh ? null : [xLow, yLow, xHigh, yHigh];
         }
-        static pointBoundingBox(x, y, minMax) {
-          minMax[0] = Math.min(minMax[0], x);
-          minMax[1] = Math.min(minMax[1], y);
-          minMax[2] = Math.max(minMax[2], x);
-          minMax[3] = Math.max(minMax[3], y);
+        static pointBoundingBox(x2, y2, minMax) {
+          minMax[0] = Math.min(minMax[0], x2);
+          minMax[1] = Math.min(minMax[1], y2);
+          minMax[2] = Math.max(minMax[2], x2);
+          minMax[3] = Math.max(minMax[3], y2);
         }
         static rectBoundingBox(x0, y0, x1, y1, minMax) {
           minMax[0] = Math.min(minMax[0], x0, x1);
@@ -8888,35 +8888,35 @@
           minMax[2] = Math.max(minMax[2], x0, x1);
           minMax[3] = Math.max(minMax[3], y0, y1);
         }
-        static #getExtremumOnCurve(x0, x1, x2, x3, y0, y1, y2, y3, t, minMax) {
-          if (t <= 0 || t >= 1) {
+        static #getExtremumOnCurve(x0, x1, x2, x3, y0, y1, y2, y3, t2, minMax) {
+          if (t2 <= 0 || t2 >= 1) {
             return;
           }
-          const mt = 1 - t;
-          const tt = t * t;
-          const ttt = tt * t;
-          const x = mt * (mt * (mt * x0 + 3 * t * x1) + 3 * tt * x2) + ttt * x3;
-          const y = mt * (mt * (mt * y0 + 3 * t * y1) + 3 * tt * y2) + ttt * y3;
-          minMax[0] = Math.min(minMax[0], x);
-          minMax[1] = Math.min(minMax[1], y);
-          minMax[2] = Math.max(minMax[2], x);
-          minMax[3] = Math.max(minMax[3], y);
+          const mt2 = 1 - t2;
+          const tt2 = t2 * t2;
+          const ttt = tt2 * t2;
+          const x4 = mt2 * (mt2 * (mt2 * x0 + 3 * t2 * x1) + 3 * tt2 * x2) + ttt * x3;
+          const y4 = mt2 * (mt2 * (mt2 * y0 + 3 * t2 * y1) + 3 * tt2 * y2) + ttt * y3;
+          minMax[0] = Math.min(minMax[0], x4);
+          minMax[1] = Math.min(minMax[1], y4);
+          minMax[2] = Math.max(minMax[2], x4);
+          minMax[3] = Math.max(minMax[3], y4);
         }
-        static #getExtremum(x0, x1, x2, x3, y0, y1, y2, y3, a, b, c, minMax) {
-          if (Math.abs(a) < 1e-12) {
-            if (Math.abs(b) >= 1e-12) {
-              this.#getExtremumOnCurve(x0, x1, x2, x3, y0, y1, y2, y3, -c / b, minMax);
+        static #getExtremum(x0, x1, x2, x3, y0, y1, y2, y3, a2, b2, c2, minMax) {
+          if (Math.abs(a2) < 1e-12) {
+            if (Math.abs(b2) >= 1e-12) {
+              this.#getExtremumOnCurve(x0, x1, x2, x3, y0, y1, y2, y3, -c2 / b2, minMax);
             }
             return;
           }
-          const delta = b ** 2 - 4 * c * a;
+          const delta = b2 ** 2 - 4 * c2 * a2;
           if (delta < 0) {
             return;
           }
           const sqrtDelta = Math.sqrt(delta);
-          const a2 = 2 * a;
-          this.#getExtremumOnCurve(x0, x1, x2, x3, y0, y1, y2, y3, (-b + sqrtDelta) / a2, minMax);
-          this.#getExtremumOnCurve(x0, x1, x2, x3, y0, y1, y2, y3, (-b - sqrtDelta) / a2, minMax);
+          const a22 = 2 * a2;
+          this.#getExtremumOnCurve(x0, x1, x2, x3, y0, y1, y2, y3, (-b2 + sqrtDelta) / a22, minMax);
+          this.#getExtremumOnCurve(x0, x1, x2, x3, y0, y1, y2, y3, (-b2 - sqrtDelta) / a22, minMax);
         }
         static bezierBoundingBox(x0, y0, x1, y1, x2, y2, x3, y3, minMax) {
           minMax[0] = Math.min(minMax[0], x0, x3);
@@ -9113,15 +9113,15 @@
             dontFlip
           });
         }
-        convertToViewportPoint(x, y) {
-          const p = [x, y];
-          Util.applyTransform(p, this.transform);
-          return p;
+        convertToViewportPoint(x2, y2) {
+          const p2 = [x2, y2];
+          Util.applyTransform(p2, this.transform);
+          return p2;
         }
-        convertToPdfPoint(x, y) {
-          const p = [x, y];
-          Util.applyInverseTransform(p, this.transform);
-          return p;
+        convertToPdfPoint(x2, y2) {
+          const p2 = [x2, y2];
+          Util.applyInverseTransform(p2, this.transform);
+          return p2;
         }
       };
       XfaText = class _XfaText {
@@ -9359,8 +9359,8 @@
           }
           const stack = [[root, -1, rootHtml]];
           while (stack.length > 0) {
-            const [parent, i, html] = stack.at(-1);
-            if (i + 1 === parent.children.length) {
+            const [parent, i2, html] = stack.at(-1);
+            if (i2 + 1 === parent.children.length) {
               stack.pop();
               continue;
             }
@@ -9534,8 +9534,8 @@
             const {
               style
             } = editToolbar;
-            const x = this.#editor._uiManager.direction === "ltr" ? 1 - position[0] : position[0];
-            style.insetInlineEnd = `${100 * x}%`;
+            const x2 = this.#editor._uiManager.direction === "ltr" ? 1 - position[0] : position[0];
+            style.insetInlineEnd = `${100 * x2}%`;
             style.top = `calc(${100 * position[1]}% + var(--editor-toolbar-vert-offset))`;
           }
           return editToolbar;
@@ -9543,16 +9543,16 @@
         get div() {
           return this.#toolbar;
         }
-        static #pointerDown(e) {
-          e.stopPropagation();
+        static #pointerDown(e2) {
+          e2.stopPropagation();
         }
-        #focusIn(e) {
+        #focusIn(e2) {
           this.#editor._focusEventsAllowed = false;
-          stopEvent(e);
+          stopEvent(e2);
         }
-        #focusOut(e) {
+        #focusOut(e2) {
           this.#editor._focusEventsAllowed = true;
-          stopEvent(e);
+          stopEvent(e2);
         }
         #addListenersToElement(element) {
           const signal = this.#editor._uiManager._signal;
@@ -9591,7 +9591,7 @@
           button.tabIndex = 0;
           button.setAttribute("data-l10n-id", _EditorToolbar.#l10nRemove[editorType]);
           if (this.#addListenersToElement(button)) {
-            button.addEventListener("click", (e) => {
+            button.addEventListener("click", (e2) => {
               _uiManager.delete();
             }, {
               signal: _uiManager._signal
@@ -9741,34 +9741,34 @@
           let lastY = 0;
           let lastX = 0;
           for (const box of boxes) {
-            const y = box.y + box.height;
-            if (y < lastY) {
+            const y2 = box.y + box.height;
+            if (y2 < lastY) {
               continue;
             }
-            const x = box.x + (isLTR ? box.width : 0);
-            if (y > lastY) {
-              lastX = x;
-              lastY = y;
+            const x2 = box.x + (isLTR ? box.width : 0);
+            if (y2 > lastY) {
+              lastX = x2;
+              lastY = y2;
               continue;
             }
             if (isLTR) {
-              if (x > lastX) {
-                lastX = x;
+              if (x2 > lastX) {
+                lastX = x2;
               }
-            } else if (x < lastX) {
-              lastX = x;
+            } else if (x2 < lastX) {
+              lastX = x2;
             }
           }
           return [isLTR ? 1 - lastX : lastX, lastY];
         }
         show(parent, boxes, isLTR) {
-          const [x, y] = this.#getLastPoint(boxes, isLTR);
+          const [x2, y2] = this.#getLastPoint(boxes, isLTR);
           const {
             style
           } = this.#toolbar ||= this.#render();
           parent.append(this.#toolbar);
-          style.insetInlineEnd = `${100 * x}%`;
-          style.top = `calc(${100 * y}% + var(--editor-toolbar-vert-offset))`;
+          style.insetInlineEnd = `${100 * x2}%`;
+          style.top = `calc(${100 * y2}% + var(--editor-toolbar-vert-offset))`;
         }
         hide() {
           this.#toolbar.remove();
@@ -9918,8 +9918,8 @@
               data.bitmap = await createImageBitmap(image);
             }
             data.refCounter = 1;
-          } catch (e) {
-            warn(e);
+          } catch (e2) {
+            warn(e2);
             data = null;
           }
           this.#cache.set(key2, data);
@@ -10108,10 +10108,10 @@
           if (this.#position === -1) {
             return;
           }
-          for (let i = this.#position; i >= 0; i--) {
-            if (this.#commands[i].type !== type) {
-              this.#commands.splice(i + 1, this.#position - i);
-              this.#position = i;
+          for (let i2 = this.#position; i2 >= 0; i2--) {
+            if (this.#commands[i2].type !== type) {
+              this.#commands.splice(i2 + 1, this.#position - i2);
+              this.#position = i2;
               return;
             }
           }
@@ -10133,7 +10133,7 @@
             isMac
           } = FeatureTest.platform;
           for (const [keys, callback, options = {}] of callbacks) {
-            const hasMacOverride = keys.some((k) => k.startsWith("mac+"));
+            const hasMacOverride = keys.some((k2) => k2.startsWith("mac+"));
             for (const key2 of keys) {
               let shortcut = key2;
               if (hasMacOverride) {
@@ -10236,7 +10236,7 @@
             return rgb;
           }
           for (const [name, RGB] of this._colors) {
-            if (RGB.every((x, i) => x === rgb[i])) {
+            if (RGB.every((x2, i2) => x2 === rgb[i2])) {
               return _ColorManager._colorsMapping.get(name);
             }
           }
@@ -10479,7 +10479,7 @@
         }
         get _highlightColors() {
           return util_shadow(this, "_highlightColors", this.#highlightColors ? new Map(this.#highlightColors.split(",").map((pair) => {
-            pair = pair.split("=").map((x) => x.trim());
+            pair = pair.split("=").map((x2) => x2.trim());
             pair[1] = pair[1].toUpperCase();
             return pair;
           })) : null);
@@ -10506,7 +10506,7 @@
           return util_shadow(this, "highlightColors", map);
         }
         get highlightColorNames() {
-          return util_shadow(this, "highlightColorNames", this.highlightColors ? new Map(Array.from(this.highlightColors, (e) => e.reverse())) : null);
+          return util_shadow(this, "highlightColorNames", this.highlightColors ? new Map(Array.from(this.highlightColors, (e2) => e2.reverse())) : null);
         }
         getNonHCMColor(color) {
           if (!this._highlightColors) {
@@ -10648,7 +10648,7 @@
         focusMainContainer() {
           this.#container.focus();
         }
-        findParent(x, y) {
+        findParent(x2, y2) {
           for (const layer of this.#allLayers.values()) {
             const {
               x: layerX,
@@ -10656,7 +10656,7 @@
               width,
               height
             } = layer.div.getBoundingClientRect();
-            if (x >= layerX && x <= layerX + width && y >= layerY && y <= layerY + height) {
+            if (x2 >= layerX && x2 <= layerX + width && y2 >= layerY && y2 <= layerY + height) {
               return layer;
             }
           }
@@ -10850,13 +10850,13 @@
             if (this.#isPointerDown) {
               const ac = new AbortController();
               const signal = this.combinedSignal(ac);
-              const pointerup = (e) => {
-                if (e.type === "pointerup" && e.button !== 0) {
+              const pointerup = (e2) => {
+                if (e2.type === "pointerup" && e2.button !== 0) {
                   return;
                 }
                 ac.abort();
                 activeLayer?.toggleDrawing(true);
-                if (e.type === "pointerup") {
+                if (e2.type === "pointerup") {
                   this.#onSelectEnd("main_toolbar");
                 }
               };
@@ -11697,15 +11697,15 @@
             hasSelectedEditor: false
           });
         }
-        translateSelectedEditors(x, y, noCommit = false) {
+        translateSelectedEditors(x2, y2, noCommit = false) {
           if (!noCommit) {
             this.commitOrRemove();
           }
           if (!this.hasSelection) {
             return;
           }
-          this.#translation[0] += x;
-          this.#translation[1] += y;
+          this.#translation[0] += x2;
+          this.#translation[1] += y2;
           const [totalX, totalY] = this.#translation;
           const editors = [...this.#selectedEditors];
           const TIME_TO_WAIT = 1e3;
@@ -11736,7 +11736,7 @@
             });
           }, TIME_TO_WAIT);
           for (const editor of editors) {
-            editor.translateInPage(x, y);
+            editor.translateInPage(x2, y2);
             editor.translationDone();
           }
         }
@@ -11766,27 +11766,27 @@
           this.#draggingEditors = null;
           let mustBeAddedInUndoStack = false;
           for (const [{
-            x,
-            y,
+            x: x2,
+            y: y2,
             pageIndex
           }, value] of map) {
-            value.newX = x;
-            value.newY = y;
+            value.newX = x2;
+            value.newY = y2;
             value.newPageIndex = pageIndex;
-            mustBeAddedInUndoStack ||= x !== value.savedX || y !== value.savedY || pageIndex !== value.savedPageIndex;
+            mustBeAddedInUndoStack ||= x2 !== value.savedX || y2 !== value.savedY || pageIndex !== value.savedPageIndex;
           }
           if (!mustBeAddedInUndoStack) {
             return false;
           }
-          const move = (editor, x, y, pageIndex) => {
+          const move = (editor, x2, y2, pageIndex) => {
             if (this.#allEditors.has(editor.id)) {
               const parent = this.#allLayers.get(pageIndex);
               if (parent) {
-                editor._setParentAndPosition(parent, x, y);
+                editor._setParentAndPosition(parent, x2, y2);
               } else {
                 editor.pageIndex = pageIndex;
-                editor.x = x;
-                editor.y = y;
+                editor.x = x2;
+                editor.y = y2;
               }
             }
           };
@@ -11859,8 +11859,8 @@
             return null;
           }
           const selection = document.getSelection();
-          for (let i = 0, ii = selection.rangeCount; i < ii; i++) {
-            if (!textLayer.contains(selection.getRangeAt(i).commonAncestorContainer)) {
+          for (let i2 = 0, ii2 = selection.rangeCount; i2 < ii2; i2++) {
+            if (!textLayer.contains(selection.getRangeAt(i2).commonAncestorContainer)) {
               return null;
             }
           }
@@ -11873,54 +11873,54 @@
           let rotator;
           switch (textLayer.getAttribute("data-main-rotation")) {
             case "90":
-              rotator = (x, y, w, h) => ({
-                x: (y - layerY) / parentHeight,
-                y: 1 - (x + w - layerX) / parentWidth,
-                width: h / parentHeight,
-                height: w / parentWidth
+              rotator = (x2, y2, w2, h2) => ({
+                x: (y2 - layerY) / parentHeight,
+                y: 1 - (x2 + w2 - layerX) / parentWidth,
+                width: h2 / parentHeight,
+                height: w2 / parentWidth
               });
               break;
             case "180":
-              rotator = (x, y, w, h) => ({
-                x: 1 - (x + w - layerX) / parentWidth,
-                y: 1 - (y + h - layerY) / parentHeight,
-                width: w / parentWidth,
-                height: h / parentHeight
+              rotator = (x2, y2, w2, h2) => ({
+                x: 1 - (x2 + w2 - layerX) / parentWidth,
+                y: 1 - (y2 + h2 - layerY) / parentHeight,
+                width: w2 / parentWidth,
+                height: h2 / parentHeight
               });
               break;
             case "270":
-              rotator = (x, y, w, h) => ({
-                x: 1 - (y + h - layerY) / parentHeight,
-                y: (x - layerX) / parentWidth,
-                width: h / parentHeight,
-                height: w / parentWidth
+              rotator = (x2, y2, w2, h2) => ({
+                x: 1 - (y2 + h2 - layerY) / parentHeight,
+                y: (x2 - layerX) / parentWidth,
+                width: h2 / parentHeight,
+                height: w2 / parentWidth
               });
               break;
             default:
-              rotator = (x, y, w, h) => ({
-                x: (x - layerX) / parentWidth,
-                y: (y - layerY) / parentHeight,
-                width: w / parentWidth,
-                height: h / parentHeight
+              rotator = (x2, y2, w2, h2) => ({
+                x: (x2 - layerX) / parentWidth,
+                y: (y2 - layerY) / parentHeight,
+                width: w2 / parentWidth,
+                height: h2 / parentHeight
               });
               break;
           }
           const boxes = [];
-          for (let i = 0, ii = selection.rangeCount; i < ii; i++) {
-            const range = selection.getRangeAt(i);
+          for (let i2 = 0, ii2 = selection.rangeCount; i2 < ii2; i2++) {
+            const range = selection.getRangeAt(i2);
             if (range.collapsed) {
               continue;
             }
             for (const {
-              x,
-              y,
+              x: x2,
+              y: y2,
               width,
               height
             } of range.getClientRects()) {
               if (width === 0 || height === 0) {
                 continue;
               }
-              boxes.push(rotator(x, y, width, height));
+              boxes.push(rotator(x2, y2, width, height));
             }
           }
           return boxes.length === 0 ? null : boxes;
@@ -12280,8 +12280,8 @@
             return null;
           }
           const {
-            x,
-            y,
+            x: x2,
+            y: y2,
             height
           } = this.#commentStandaloneButton.getBoundingClientRect();
           const {
@@ -12290,7 +12290,7 @@
             width: parentWidth,
             height: parentHeight
           } = this.#editor.parent.boundingClientRect;
-          return [(x - parentX) / parentWidth, (y + height - parentY) / parentHeight];
+          return [(x2 - parentX) / parentWidth, (y2 + height - parentY) / parentHeight];
         }
         set commentPopupPositionInLayer(pos) {
           this.#popupPosition = pos;
@@ -12337,16 +12337,16 @@
             signal
           });
           if (isStandalone) {
-            comment.addEventListener("focusin", (e) => {
+            comment.addEventListener("focusin", (e2) => {
               this.#editor._focusEventsAllowed = false;
-              stopEvent(e);
+              stopEvent(e2);
             }, {
               capture: true,
               signal
             });
-            comment.addEventListener("focusout", (e) => {
+            comment.addEventListener("focusout", (e2) => {
               this.#editor._focusEventsAllowed = true;
-              stopEvent(e);
+              stopEvent(e2);
             }, {
               capture: true,
               signal
@@ -12397,11 +12397,11 @@
             const {
               width,
               height,
-              x,
-              y
+              x: x2,
+              y: y2
             } = this.#editor;
-            posX = x + posX * width;
-            posY = y + posY * height;
+            posX = x2 + posX * width;
+            posY = y2 + posY * height;
           }
           const parentDimensions = this.#editor.parent.boundingClientRect;
           const {
@@ -12586,16 +12586,16 @@
             signal,
             passive: false
           };
-          const cancelPointerDown = (e) => {
-            if (e.pointerType === "touch") {
+          const cancelPointerDown = (e2) => {
+            if (e2.pointerType === "touch") {
               this.#pointerDownAC?.abort();
               this.#pointerDownAC = null;
             }
           };
-          container.addEventListener("pointerdown", (e) => {
-            if (e.pointerType === "touch") {
-              stopEvent(e);
-              cancelPointerDown(e);
+          container.addEventListener("pointerdown", (e2) => {
+            if (e2.pointerType === "touch") {
+              stopEvent(e2);
+              cancelPointerDown(e2);
             }
           }, opts);
           container.addEventListener("pointerup", cancelPointerDown, opts);
@@ -13023,11 +13023,11 @@
         addToAnnotationStorage() {
           this._uiManager.addToAnnotationStorage(this);
         }
-        setAt(x, y, tx, ty) {
+        setAt(x2, y2, tx, ty) {
           const [width, height] = this.parentDimensions;
           [tx, ty] = this.screenToPageTranslation(tx, ty);
-          this.x = (x + tx) / width;
-          this.y = (y + ty) / height;
+          this.x = (x2 + tx) / width;
+          this.y = (y2 + ty) / height;
           this.fixAndSetPosition();
         }
         _moveAfterPaste(baseX, baseY) {
@@ -13039,19 +13039,19 @@
           this.setAt(baseX * parentWidth, baseY * parentHeight, this.width * parentWidth, this.height * parentHeight);
           this._onTranslated();
         }
-        #translate([width, height], x, y) {
-          [x, y] = this.screenToPageTranslation(x, y);
-          this.x += x / width;
-          this.y += y / height;
+        #translate([width, height], x2, y2) {
+          [x2, y2] = this.screenToPageTranslation(x2, y2);
+          this.x += x2 / width;
+          this.y += y2 / height;
           this._onTranslating(this.x, this.y);
           this.fixAndSetPosition();
         }
-        translate(x, y) {
-          this.#translate(this.parentDimensions, x, y);
+        translate(x2, y2) {
+          this.#translate(this.parentDimensions, x2, y2);
         }
-        translateInPage(x, y) {
+        translateInPage(x2, y2) {
           this.#initialRect ||= [this.x, this.y, this.width, this.height];
-          this.#translate(this.pageDimensions, x, y);
+          this.#translate(this.pageDimensions, x2, y2);
           this.div.scrollIntoView({
             block: "nearest"
           });
@@ -13069,31 +13069,31 @@
           this.y += ty / parentHeight;
           if (this.parent && (this.x < 0 || this.x > 1 || this.y < 0 || this.y > 1)) {
             const {
-              x: x2,
-              y: y2
+              x: x3,
+              y: y3
             } = this.div.getBoundingClientRect();
-            if (this.parent.findNewParent(this, x2, y2)) {
+            if (this.parent.findNewParent(this, x3, y3)) {
               this.x -= Math.floor(this.x);
               this.y -= Math.floor(this.y);
             }
           }
           let {
-            x,
-            y
+            x: x2,
+            y: y2
           } = this;
           const [bx, by] = this.getBaseTranslation();
-          x += bx;
-          y += by;
+          x2 += bx;
+          y2 += by;
           const {
             style
           } = div;
-          style.left = `${(100 * x).toFixed(2)}%`;
-          style.top = `${(100 * y).toFixed(2)}%`;
-          this._onTranslating(x, y);
+          style.left = `${(100 * x2).toFixed(2)}%`;
+          style.top = `${(100 * y2).toFixed(2)}%`;
+          this._onTranslating(x2, y2);
         }
-        _onTranslating(x, y) {
+        _onTranslating(x2, y2) {
         }
-        _onTranslated(x, y) {
+        _onTranslated(x2, y2) {
         }
         get _hasBeenMoved() {
           return !!this.#initialRect && (this.#initialRect[0] !== this.x || this.#initialRect[1] !== this.y);
@@ -13106,17 +13106,17 @@
           const {
             _borderLineWidth
           } = _AnnotationEditor;
-          const x = _borderLineWidth / parentWidth;
-          const y = _borderLineWidth / parentHeight;
+          const x2 = _borderLineWidth / parentWidth;
+          const y2 = _borderLineWidth / parentHeight;
           switch (this.rotation) {
             case 90:
-              return [-x, y];
+              return [-x2, y2];
             case 180:
-              return [x, y];
+              return [x2, y2];
             case 270:
-              return [x, -y];
+              return [x2, -y2];
             default:
-              return [-x, -y];
+              return [-x2, -y2];
           }
         }
         get _mustFixPosition() {
@@ -13130,15 +13130,15 @@
             pageDimensions: [pageWidth, pageHeight]
           } = this;
           let {
-            x,
-            y,
+            x: x2,
+            y: y2,
             width,
             height
           } = this;
           width *= pageWidth;
           height *= pageHeight;
-          x *= pageWidth;
-          y *= pageHeight;
+          x2 *= pageWidth;
+          y2 *= pageHeight;
           let tx = 0;
           let ty = 0;
           const toolbar = this._uiManager._keepToolbarInPage && this._editToolbar?.div;
@@ -13159,55 +13159,55 @@
               ty = top;
             }
             [tx, ty] = _AnnotationEditor.#rotatePoint(tx, ty, rotation);
-            x += tx;
-            y += ty;
+            x2 += tx;
+            y2 += ty;
           }
           if (this._mustFixPosition) {
             switch (rotation) {
               case 0:
-                x = MathClamp(x, 0, pageWidth - width);
-                y = MathClamp(y, 0, pageHeight - height);
+                x2 = MathClamp(x2, 0, pageWidth - width);
+                y2 = MathClamp(y2, 0, pageHeight - height);
                 break;
               case 90:
-                x = MathClamp(x, 0, pageWidth - height);
-                y = MathClamp(y, width, pageHeight);
+                x2 = MathClamp(x2, 0, pageWidth - height);
+                y2 = MathClamp(y2, width, pageHeight);
                 break;
               case 180:
-                x = MathClamp(x, width, pageWidth);
-                y = MathClamp(y, height, pageHeight);
+                x2 = MathClamp(x2, width, pageWidth);
+                y2 = MathClamp(y2, height, pageHeight);
                 break;
               case 270:
-                x = MathClamp(x, height, pageWidth);
-                y = MathClamp(y, 0, pageHeight - width);
+                x2 = MathClamp(x2, height, pageWidth);
+                y2 = MathClamp(y2, 0, pageHeight - width);
                 break;
             }
           }
-          this.x = x = (x - tx) / pageWidth;
-          this.y = y = (y - ty) / pageHeight;
+          this.x = x2 = (x2 - tx) / pageWidth;
+          this.y = y2 = (y2 - ty) / pageHeight;
           const [bx, by] = this.getBaseTranslation();
-          x += bx;
-          y += by;
-          style.left = `${(100 * x).toFixed(2)}%`;
-          style.top = `${(100 * y).toFixed(2)}%`;
+          x2 += bx;
+          y2 += by;
+          style.left = `${(100 * x2).toFixed(2)}%`;
+          style.top = `${(100 * y2).toFixed(2)}%`;
           this.moveInDOM();
         }
-        static #rotatePoint(x, y, angle) {
+        static #rotatePoint(x2, y2, angle) {
           switch (angle) {
             case 90:
-              return [y, -x];
+              return [y2, -x2];
             case 180:
-              return [-x, -y];
+              return [-x2, -y2];
             case 270:
-              return [-y, x];
+              return [-y2, x2];
             default:
-              return [x, y];
+              return [x2, y2];
           }
         }
-        screenToPageTranslation(x, y) {
-          return _AnnotationEditor.#rotatePoint(x, y, this.parentRotation);
+        screenToPageTranslation(x2, y2) {
+          return _AnnotationEditor.#rotatePoint(x2, y2, this.parentRotation);
         }
-        pageTranslationToScreen(x, y) {
-          return _AnnotationEditor.#rotatePoint(x, y, 360 - this.parentRotation);
+        pageTranslationToScreen(x2, y2) {
+          return _AnnotationEditor.#rotatePoint(x2, y2, 360 - this.parentRotation);
         }
         #getRotationMatrix(rotation) {
           switch (rotation) {
@@ -13327,11 +13327,11 @@
             signal
           });
         }
-        #resize(x, y, width, height) {
+        #resize(x2, y2, width, height) {
           this.width = width;
           this.height = height;
-          this.x = x;
-          this.y = y;
+          this.x = x2;
+          this.y = y2;
           this.setDims();
           this.fixAndSetPosition();
           this._onResized();
@@ -13362,8 +13362,8 @@
             mustExec: true
           });
         }
-        static _round(x) {
-          return Math.round(x * 1e4) / 1e4;
+        static _round(x2) {
+          return Math.round(x2 * 1e4) / 1e4;
         }
         #resizerPointermove(name, event) {
           const [parentWidth, parentHeight] = this.parentDimensions;
@@ -13374,9 +13374,9 @@
           const minWidth = _AnnotationEditor.MIN_SIZE / parentWidth;
           const minHeight = _AnnotationEditor.MIN_SIZE / parentHeight;
           const rotationMatrix = this.#getRotationMatrix(this.rotation);
-          const transf = (x, y) => [rotationMatrix[0] * x + rotationMatrix[2] * y, rotationMatrix[1] * x + rotationMatrix[3] * y];
+          const transf = (x2, y2) => [rotationMatrix[0] * x2 + rotationMatrix[2] * y2, rotationMatrix[1] * x2 + rotationMatrix[3] * y2];
           const invRotationMatrix = this.#getRotationMatrix(360 - this.rotation);
-          const invTransf = (x, y) => [invRotationMatrix[0] * x + invRotationMatrix[2] * y, invRotationMatrix[1] * x + invRotationMatrix[3] * y];
+          const invTransf = (x2, y2) => [invRotationMatrix[0] * x2 + invRotationMatrix[2] * y2, invRotationMatrix[1] * x2 + invRotationMatrix[3] * y2];
           let getPoint;
           let getOpposite;
           let isDiagonal = false;
@@ -13384,41 +13384,41 @@
           switch (name) {
             case "topLeft":
               isDiagonal = true;
-              getPoint = (w, h) => [0, 0];
-              getOpposite = (w, h) => [w, h];
+              getPoint = (w2, h2) => [0, 0];
+              getOpposite = (w2, h2) => [w2, h2];
               break;
             case "topMiddle":
-              getPoint = (w, h) => [w / 2, 0];
-              getOpposite = (w, h) => [w / 2, h];
+              getPoint = (w2, h2) => [w2 / 2, 0];
+              getOpposite = (w2, h2) => [w2 / 2, h2];
               break;
             case "topRight":
               isDiagonal = true;
-              getPoint = (w, h) => [w, 0];
-              getOpposite = (w, h) => [0, h];
+              getPoint = (w2, h2) => [w2, 0];
+              getOpposite = (w2, h2) => [0, h2];
               break;
             case "middleRight":
               isHorizontal = true;
-              getPoint = (w, h) => [w, h / 2];
-              getOpposite = (w, h) => [0, h / 2];
+              getPoint = (w2, h2) => [w2, h2 / 2];
+              getOpposite = (w2, h2) => [0, h2 / 2];
               break;
             case "bottomRight":
               isDiagonal = true;
-              getPoint = (w, h) => [w, h];
-              getOpposite = (w, h) => [0, 0];
+              getPoint = (w2, h2) => [w2, h2];
+              getOpposite = (w2, h2) => [0, 0];
               break;
             case "bottomMiddle":
-              getPoint = (w, h) => [w / 2, h];
-              getOpposite = (w, h) => [w / 2, 0];
+              getPoint = (w2, h2) => [w2 / 2, h2];
+              getOpposite = (w2, h2) => [w2 / 2, 0];
               break;
             case "bottomLeft":
               isDiagonal = true;
-              getPoint = (w, h) => [0, h];
-              getOpposite = (w, h) => [w, 0];
+              getPoint = (w2, h2) => [0, h2];
+              getOpposite = (w2, h2) => [w2, 0];
               break;
             case "middleLeft":
               isHorizontal = true;
-              getPoint = (w, h) => [0, h / 2];
-              getOpposite = (w, h) => [w, h / 2];
+              getPoint = (w2, h2) => [0, h2 / 2];
+              getOpposite = (w2, h2) => [w2, h2 / 2];
               break;
           }
           const point = getPoint(savedWidth, savedHeight);
@@ -13731,7 +13731,7 @@
             return;
           }
           const rotationMatrix = this.#getRotationMatrix(this.rotation);
-          const transf = (x, y) => [rotationMatrix[0] * x + rotationMatrix[2] * y, rotationMatrix[1] * x + rotationMatrix[3] * y];
+          const transf = (x2, y2) => [rotationMatrix[0] * x2 + rotationMatrix[2] * y2, rotationMatrix[1] * x2 + rotationMatrix[3] * y2];
           const [parentWidth, parentHeight] = this.parentDimensions;
           const savedX = this.x;
           const savedY = this.y;
@@ -13801,12 +13801,12 @@
             passive: false,
             signal
           };
-          const cancelDrag = (e) => {
+          const cancelDrag = (e2) => {
             ac.abort();
             this.#dragPointerId = null;
             this.#hasBeenClicked = false;
             if (!this._uiManager.endDragSession()) {
-              this.#selectOnPointerEvent(e);
+              this.#selectOnPointerEvent(e2);
             }
             if (hasDraggingStarted) {
               this._onStopDragging();
@@ -13817,45 +13817,45 @@
             this.#prevDragY = event.clientY;
             this.#dragPointerId = event.pointerId;
             this.#dragPointerType = event.pointerType;
-            window.addEventListener("pointermove", (e) => {
+            window.addEventListener("pointermove", (e2) => {
               if (!hasDraggingStarted) {
                 hasDraggingStarted = true;
                 this._uiManager.toggleComment(this, true, false);
                 this._onStartDragging();
               }
               const {
-                clientX: x,
-                clientY: y,
+                clientX: x2,
+                clientY: y2,
                 pointerId
-              } = e;
+              } = e2;
               if (pointerId !== this.#dragPointerId) {
-                stopEvent(e);
+                stopEvent(e2);
                 return;
               }
-              const [tx, ty] = this.screenToPageTranslation(x - this.#prevDragX, y - this.#prevDragY);
-              this.#prevDragX = x;
-              this.#prevDragY = y;
+              const [tx, ty] = this.screenToPageTranslation(x2 - this.#prevDragX, y2 - this.#prevDragY);
+              this.#prevDragX = x2;
+              this.#prevDragY = y2;
               this._uiManager.dragSelectedEditors(tx, ty);
               this.div.scrollIntoView({
                 block: "nearest"
               });
             }, opts);
             window.addEventListener("touchmove", stopEvent, opts);
-            window.addEventListener("pointerdown", (e) => {
-              if (e.pointerType === this.#dragPointerType) {
-                if (this.#touchManager || e.isPrimary) {
-                  cancelDrag(e);
+            window.addEventListener("pointerdown", (e2) => {
+              if (e2.pointerType === this.#dragPointerType) {
+                if (this.#touchManager || e2.isPrimary) {
+                  cancelDrag(e2);
                 }
               }
-              stopEvent(e);
+              stopEvent(e2);
             }, opts);
           }
-          const pointerUpCallback = (e) => {
-            if (!this.#dragPointerId || this.#dragPointerId === e.pointerId) {
-              cancelDrag(e);
+          const pointerUpCallback = (e2) => {
+            if (!this.#dragPointerId || this.#dragPointerId === e2.pointerId) {
+              cancelDrag(e2);
               return;
             }
-            stopEvent(e);
+            stopEvent(e2);
           };
           window.addEventListener("pointerup", pointerUpCallback, {
             signal
@@ -13877,10 +13877,10 @@
             this.parent?.moveEditorInDOM(this);
           }, 0);
         }
-        _setParentAndPosition(parent, x, y) {
+        _setParentAndPosition(parent, x2, y2) {
           parent.changeParent(this);
-          this.x = x;
-          this.y = y;
+          this.x = x2;
+          this.y = y2;
           this.fixAndSetPosition();
           this._onTranslated();
         }
@@ -13890,19 +13890,19 @@
           const [pageX, pageY] = this.pageTranslation;
           const shiftX = tx / scale;
           const shiftY = ty / scale;
-          const x = this.x * pageWidth;
-          const y = this.y * pageHeight;
+          const x2 = this.x * pageWidth;
+          const y2 = this.y * pageHeight;
           const width = this.width * pageWidth;
           const height = this.height * pageHeight;
           switch (rotation) {
             case 0:
-              return [x + shiftX + pageX, pageHeight - y - shiftY - height + pageY, x + shiftX + width + pageX, pageHeight - y - shiftY + pageY];
+              return [x2 + shiftX + pageX, pageHeight - y2 - shiftY - height + pageY, x2 + shiftX + width + pageX, pageHeight - y2 - shiftY + pageY];
             case 90:
-              return [x + shiftY + pageX, pageHeight - y + shiftX + pageY, x + shiftY + height + pageX, pageHeight - y + shiftX + width + pageY];
+              return [x2 + shiftY + pageX, pageHeight - y2 + shiftX + pageY, x2 + shiftY + height + pageX, pageHeight - y2 + shiftX + width + pageY];
             case 180:
-              return [x - shiftX - width + pageX, pageHeight - y + shiftY + pageY, x - shiftX + pageX, pageHeight - y + shiftY + height + pageY];
+              return [x2 - shiftX - width + pageX, pageHeight - y2 + shiftY + pageY, x2 - shiftX + pageX, pageHeight - y2 + shiftY + height + pageY];
             case 270:
-              return [x - shiftY - height + pageX, pageHeight - y - shiftX - width + pageY, x - shiftY + pageX, pageHeight - y - shiftX + pageY];
+              return [x2 - shiftY - height + pageX, pageHeight - y2 - shiftX - width + pageY, x2 - shiftY + pageX, pageHeight - y2 - shiftX + pageY];
             default:
               throw new Error("Invalid rotation");
           }
@@ -14071,9 +14071,9 @@
           editor.#accessibilityData = data.accessibilityData;
           editor._isCopy = data.isCopy || false;
           const [pageWidth, pageHeight] = editor.pageDimensions;
-          const [x, y, width, height] = editor.getRectInCurrentCoords(data.rect, pageHeight);
-          editor.x = x / pageWidth;
-          editor.y = y / pageHeight;
+          const [x2, y2, width, height] = editor.getRectInCurrentCoords(data.rect, pageHeight);
+          editor.x = x2 / pageWidth;
+          editor.y = y2 / pageHeight;
           editor.width = width / pageWidth;
           editor.height = height / pageHeight;
           return editor;
@@ -14197,17 +14197,17 @@
           const nextFirstPosition = (360 - this.rotation + this.parentRotation) % 360 / 90 * (this.#allResizerDivs.length / 4);
           if (nextFirstPosition !== firstPosition) {
             if (nextFirstPosition < firstPosition) {
-              for (let i2 = 0; i2 < firstPosition - nextFirstPosition; i2++) {
+              for (let i3 = 0; i3 < firstPosition - nextFirstPosition; i3++) {
                 this.#resizersDiv.append(this.#resizersDiv.firstElementChild);
               }
             } else if (nextFirstPosition > firstPosition) {
-              for (let i2 = 0; i2 < nextFirstPosition - firstPosition; i2++) {
+              for (let i3 = 0; i3 < nextFirstPosition - firstPosition; i3++) {
                 this.#resizersDiv.firstElementChild.before(this.#resizersDiv.lastElementChild);
               }
             }
-            let i = 0;
+            let i2 = 0;
             for (const child of children) {
-              const div = this.#allResizerDivs[i++];
+              const div = this.#allResizerDivs[i2++];
               const name = div.getAttribute("data-resizer-name");
               child.setAttribute("data-l10n-id", _AnnotationEditor._l10nResizer[name]);
             }
@@ -14239,13 +14239,13 @@
             div.tabIndex = value;
           }
         }
-        _resizeWithKeyboard(x, y) {
+        _resizeWithKeyboard(x2, y2) {
           if (!this.#isResizerEnabledForKeyboard) {
             return;
           }
           this.#resizerPointermove(this.#focusedResizerName, {
-            deltaX: x,
-            deltaY: y,
+            deltaX: x2,
+            deltaY: y2,
             fromKeyboard: true
           });
         }
@@ -14485,8 +14485,8 @@
           if (typeof input === "string") {
             data = new Uint8Array(input.length * 2);
             length = 0;
-            for (let i = 0, ii = input.length; i < ii; i++) {
-              const code = input.charCodeAt(i);
+            for (let i2 = 0, ii2 = input.length; i2 < ii2; i2++) {
+              const code = input.charCodeAt(i2);
               if (code <= 255) {
                 data[length++] = code;
               } else {
@@ -14507,9 +14507,9 @@
           let h1 = this.h1, h2 = this.h2;
           const C1 = 3432918353, C2 = 461845907;
           const C1_LOW = C1 & MASK_LOW, C2_LOW = C2 & MASK_LOW;
-          for (let i = 0; i < blockCounts; i++) {
-            if (i & 1) {
-              k1 = dataUint32[i];
+          for (let i2 = 0; i2 < blockCounts; i2++) {
+            if (i2 & 1) {
+              k1 = dataUint32[i2];
               k1 = k1 * C1 & MASK_HIGH | k1 * C1_LOW & MASK_LOW;
               k1 = k1 << 15 | k1 >>> 17;
               k1 = k1 * C2 & MASK_HIGH | k1 * C2_LOW & MASK_LOW;
@@ -14517,7 +14517,7 @@
               h1 = h1 << 13 | h1 >>> 19;
               h1 = h1 * 5 + 3864292196;
             } else {
-              k2 = dataUint32[i];
+              k2 = dataUint32[i2];
               k2 = k2 * C1 & MASK_HIGH | k2 * C1_LOW & MASK_LOW;
               k2 = k2 << 15 | k2 >>> 17;
               k2 = k2 * C2 & MASK_HIGH | k2 * C2_LOW & MASK_LOW;
@@ -14590,7 +14590,7 @@
           if (this.#storage.size === 0) {
             this.resetModified();
           }
-          if (this.#storage.values().some((v) => v instanceof AnnotationEditor)) {
+          if (this.#storage.values().some((v2) => v2 instanceof AnnotationEditor)) {
             return;
           }
           this.onAnnotationEditor?.(null);
@@ -14753,9 +14753,9 @@
           }
           let hash = "";
           if (ids.length) {
-            const h = new MurmurHash3_64();
-            h.update(ids.join(","));
-            hash = h.hexdigest();
+            const h2 = new MurmurHash3_64();
+            h2.update(ids.join(","));
+            hash = h2.hexdigest();
           }
           return this.#modifiedIds = {
             ids: new Set(ids),
@@ -14803,8 +14803,8 @@
           });
         }
       };
-      isRefProxy = (v) => typeof v === "object" && Number.isInteger(v?.num) && v.num >= 0 && Number.isInteger(v?.gen) && v.gen >= 0;
-      isNameProxy = (v) => typeof v === "object" && typeof v?.name === "string";
+      isRefProxy = (v2) => typeof v2 === "object" && Number.isInteger(v2?.num) && v2.num >= 0 && Number.isInteger(v2?.gen) && v2.gen >= 0;
+      isNameProxy = (v2) => typeof v2 === "object" && typeof v2?.name === "string";
       isValidExplicitDest = _isValidExplicitDest.bind(null, isRefProxy, isNameProxy);
       LoopbackPort = class {
         #listeners = /* @__PURE__ */ new Map();
@@ -14870,8 +14870,8 @@
           this.#started.delete(name);
         }
         toString() {
-          const longest = Math.max(...this.times.map((t) => t.name.length));
-          return this.times.map((t) => `${t.name.padEnd(longest)} ${t.end - t.start}ms
+          const longest = Math.max(...this.times.map((t2) => t2.name.length));
+          return this.times.map((t2) => `${t2.name.padEnd(longest)} ${t2.end - t2.start}ms
 `).join("");
         }
       };
@@ -15640,20 +15640,20 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         get length() {
           return this.#bboxes.length;
         }
-        isEmpty(i) {
-          return this.#bboxes[i] === EMPTY_BBOX;
+        isEmpty(i2) {
+          return this.#bboxes[i2] === EMPTY_BBOX;
         }
-        minX(i) {
-          return this.#coords[i * 4 + 0] / 256;
+        minX(i2) {
+          return this.#coords[i2 * 4 + 0] / 256;
         }
-        minY(i) {
-          return this.#coords[i * 4 + 1] / 256;
+        minY(i2) {
+          return this.#coords[i2 * 4 + 1] / 256;
         }
-        maxX(i) {
-          return (this.#coords[i * 4 + 2] + 1) / 256;
+        maxX(i2) {
+          return (this.#coords[i2 * 4 + 2] + 1) / 256;
         }
-        maxY(i) {
-          return (this.#coords[i * 4 + 3] + 1) / 256;
+        maxY(i2) {
+          return (this.#coords[i2 * 4 + 3] + 1) / 256;
         }
       };
       ensureDebugMetadata = (map, key2) => map?.getOrInsertComputed(key2, () => ({
@@ -15863,7 +15863,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         inheritPendingDependenciesAsFutureForcedDependencies() {
           return this;
         }
-        recordCharacterBBox(idx, ctx, font, scale = 1, x = 0, y = 0, getMeasure) {
+        recordCharacterBBox(idx, ctx, font, scale = 1, x2 = 0, y2 = 0, getMeasure) {
           return this;
         }
         getSimpleIndex(dependencyName) {
@@ -16019,7 +16019,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.#bboxTracker.recordBBox(idx, ctx, minX, maxX, minY, maxY);
           return this;
         }
-        recordCharacterBBox(idx, ctx, font, scale = 1, x = 0, y = 0, getMeasure) {
+        recordCharacterBBox(idx, ctx, font, scale = 1, x2 = 0, y2 = 0, getMeasure) {
           const fontBBox = font.bbox;
           let isBBoxTrustworthy;
           let computedBBox;
@@ -16028,8 +16028,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             if (isBBoxTrustworthy !== false) {
               computedBBox = [0, 0, 0, 0];
               Util.axialAlignedBoundingBox(fontBBox, font.fontMatrix, computedBBox);
-              if (scale !== 1 || x !== 0 || y !== 0) {
-                scaleCharBBox(scale, -scale, x, y, computedBBox);
+              if (scale !== 1 || x2 !== 0 || y2 !== 0) {
+                scaleCharBBox(scale, -scale, x2, y2, computedBBox);
               }
               if (isBBoxTrustworthy) {
                 return this.recordBBox(idx, ctx, computedBBox[0], computedBBox[2], computedBBox[1], computedBBox[3]);
@@ -16041,13 +16041,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           const measure = getMeasure();
           if (fontBBox && computedBBox && isBBoxTrustworthy === void 0) {
-            isBBoxTrustworthy = computedBBox[0] <= x - measure.actualBoundingBoxLeft && computedBBox[2] >= x + measure.actualBoundingBoxRight && computedBBox[1] <= y - measure.actualBoundingBoxAscent && computedBBox[3] >= y + measure.actualBoundingBoxDescent;
+            isBBoxTrustworthy = computedBBox[0] <= x2 - measure.actualBoundingBoxLeft && computedBBox[2] >= x2 + measure.actualBoundingBoxRight && computedBBox[1] <= y2 - measure.actualBoundingBoxAscent && computedBBox[3] >= y2 + measure.actualBoundingBoxDescent;
             this.#fontBBoxTrustworthy.set(font, isBBoxTrustworthy);
             if (isBBoxTrustworthy) {
               return this.recordBBox(idx, ctx, computedBBox[0], computedBBox[2], computedBBox[1], computedBBox[3]);
             }
           }
-          return this.recordBBox(idx, ctx, x - measure.actualBoundingBoxLeft, x + measure.actualBoundingBoxRight, y - measure.actualBoundingBoxAscent, y + measure.actualBoundingBoxDescent);
+          return this.recordBBox(idx, ctx, x2 - measure.actualBoundingBoxLeft, x2 + measure.actualBoundingBoxRight, y2 - measure.actualBoundingBoxAscent, y2 + measure.actualBoundingBoxDescent);
         }
         recordFullPageBBox(idx) {
           this.#bboxTracker.recordFullPageBBox(idx);
@@ -16226,9 +16226,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           return this;
         }
-        recordCharacterBBox(idx, ctx, font, scale, x, y, getMeasure) {
+        recordCharacterBBox(idx, ctx, font, scale, x2, y2, getMeasure) {
           if (!this.#ignoreBBoxes) {
-            this.#dependencyTracker.recordCharacterBBox(this.#opIdx, ctx, font, scale, x, y, getMeasure);
+            this.#dependencyTracker.recordCharacterBBox(this.#opIdx, ctx, font, scale, x2, y2, getMeasure);
           }
           return this;
         }
@@ -16320,9 +16320,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 const cos2 = cos * cos;
                 const cosSin = cos * sin;
                 const denom = cos2 - sin2;
-                const a = (finalBBoxHeight * cos2 - finalBBoxWidth * cosSin) / denom;
-                const b = (finalBBoxHeight * cosSin - finalBBoxWidth * sin2) / denom;
-                coords = [minX + b, minY, minX, minY + a, maxX, maxY - a];
+                const a2 = (finalBBoxHeight * cos2 - finalBBoxWidth * cosSin) / denom;
+                const b2 = (finalBBoxHeight * cosSin - finalBBoxWidth * sin2) / denom;
+                coords = [minX + b2, minY, minX, minY + a2, maxX, maxY - a2];
               }
             }
           }
@@ -16429,9 +16429,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             r1 *= scale[0];
           }
           const grad = ctx.createRadialGradient(firstPoint[0], firstPoint[1], r0, secondPoint[0], secondPoint[1], r1);
-          const reversedStops = this._colorStops.map(([t, c]) => [1 - t, c]).reverse();
-          for (const [t, c] of reversedStops) {
-            grad.addColorStop(t, c);
+          const reversedStops = this._colorStops.map(([t2, c2]) => [1 - t2, c2]).reverse();
+          for (const [t2, c2] of reversedStops) {
+            grad.addColorStop(t2, c2);
           }
           return grad;
         }
@@ -16539,15 +16539,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             const data = tmpCanvas.context.createImageData(width, height);
             if (backgroundColor) {
               const bytes = data.data;
-              for (let i = 0, ii = bytes.length; i < ii; i += 4) {
-                bytes[i] = backgroundColor[0];
-                bytes[i + 1] = backgroundColor[1];
-                bytes[i + 2] = backgroundColor[2];
-                bytes[i + 3] = 255;
+              for (let i2 = 0, ii2 = bytes.length; i2 < ii2; i2 += 4) {
+                bytes[i2] = backgroundColor[0];
+                bytes[i2 + 1] = backgroundColor[1];
+                bytes[i2 + 2] = backgroundColor[2];
+                bytes[i2 + 3] = 255;
               }
             }
-            for (let i = 0, ii = this._vertexCount; i < ii; i += 3) {
-              drawTriangle(data, context, i, i + 1, i + 2, i, i + 1, i + 2);
+            for (let i2 = 0, ii2 = this._vertexCount; i2 < ii2; i2 += 3) {
+              drawTriangle(data, context, i2, i2 + 1, i2 + 2, i2, i2 + 1, i2 + 2);
             }
             tmpCanvas.context.putImageData(data, BORDER_SIZE, BORDER_SIZE);
           }
@@ -16665,7 +16665,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           Util.singularValueDecompose2dScale(this.baseTransform, scale);
           return [matrixScaleX * scale[0], matrixScaleY * scale[1]];
         }
-        drawPattern(owner, path, useEOFill = false, [n, m], opIdx) {
+        drawPattern(owner, path, useEOFill = false, [n2, m2], opIdx) {
           const [x0, y0, x1, y1] = this.bbox;
           const dependencyTracker = owner.dependencyTracker;
           if (dependencyTracker) {
@@ -16679,7 +16679,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               owner.ctx.clip(path);
             }
             owner.ctx.setTransform(...this.patternBaseMatrix);
-            owner.ctx.translate(n * this.xstep, m * this.ystep);
+            owner.ctx.translate(n2 * this.xstep, m2 * this.ystep);
             if (this.needsIsolation || owner.ctx.globalAlpha !== 1 || owner.ctx.globalCompositeOperation !== "source-over" || owner.inSMaskMode) {
               const bboxWidth = x1 - x0;
               const bboxHeight = y1 - y0;
@@ -16745,20 +16745,20 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             const ySize = dimy2.size;
             const tmpCanvas2 = owner.canvasFactory.create(xSize, ySize);
             const tmpCtx2 = tmpCanvas2.context;
-            const ii = redrawHorizontally ? Math.min(Math.floor(width / xstep), Math.ceil(image.width / xSize)) : 0;
+            const ii2 = redrawHorizontally ? Math.min(Math.floor(width / xstep), Math.ceil(image.width / xSize)) : 0;
             const jj = redrawVertically ? Math.min(Math.floor(height / ystep), Math.ceil(image.height / ySize)) : 0;
             let rowSource = image;
             let bandCanvas = null;
             if (redrawVertically) {
               bandCanvas = owner.canvasFactory.create(image.width, ySize);
               const bandCtx = bandCanvas.context;
-              for (let j = jj; j >= 0; j--) {
-                bandCtx.drawImage(image, 0, ySize * j, image.width, ySize, 0, 0, image.width, ySize);
+              for (let j2 = jj; j2 >= 0; j2--) {
+                bandCtx.drawImage(image, 0, ySize * j2, image.width, ySize, 0, 0, image.width, ySize);
               }
               rowSource = bandCanvas.canvas;
             }
-            for (let i = ii; i >= 0; i--) {
-              tmpCtx2.drawImage(rowSource, xSize * i, 0, xSize, ySize, 0, 0, xSize, ySize);
+            for (let i2 = ii2; i2 >= 0; i2--) {
+              tmpCtx2.drawImage(rowSource, xSize * i2, 0, xSize, ySize, 0, 0, xSize, ySize);
             }
             if (bandCanvas) {
               owner.canvasFactory.destroy(bandCanvas);
@@ -16924,18 +16924,18 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           if (typeof color !== "string" || !color.startsWith("#")) {
             return color;
           }
-          const [r, g, b] = getRGBA(color);
+          const [r2, g2, b2] = getRGBA(color);
           const [mapR, mapG, mapB] = this.#maps;
-          return Util.makeHexColor(mapR[r], mapG[g], mapB[b]);
+          return Util.makeHexColor(mapR[r2], mapG[g2], mapB[b2]);
         }
         applyToImageData({
           data
         }) {
           const [mapR, mapG, mapB] = this.#maps;
-          for (let i = 0, ii = data.length; i < ii; i += 4) {
-            data[i] = mapR[data[i]];
-            data[i + 1] = mapG[data[i + 1]];
-            data[i + 2] = mapB[data[i + 2]];
+          for (let i2 = 0, ii2 = data.length; i2 < ii2; i2 += 4) {
+            data[i2] = mapR[data[i2]];
+            data[i2 + 1] = mapG[data[i2 + 1]];
+            data[i2 + 2] = mapB[data[i2 + 2]];
           }
         }
         applyToCanvas(ctx) {
@@ -17053,12 +17053,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const prevPathCache = this._pathCache;
           this._pathCache = operatorList.pathCache ?? _CanvasGraphics.#pathCaches.getOrInsertComputed(operatorList, makeMap);
           try {
-            let i = executionStartIdx || 0;
+            let i2 = executionStartIdx || 0;
             const argsArrayLen = argsArray.length;
-            if (argsArrayLen === i) {
-              return i;
+            if (argsArrayLen === i2) {
+              return i2;
             }
-            const chunkOperations = argsArrayLen - i > EXECUTION_STEPS && typeof continueCallback === "function";
+            const chunkOperations = argsArrayLen - i2 > EXECUTION_STEPS && typeof continueCallback === "function";
             const endTime = chunkOperations ? Date.now() + EXECUTION_TIME : 0;
             let steps = 0;
             const commonObjs = this.commonObjs;
@@ -17066,45 +17066,45 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             let fnId, fnArgs;
             while (true) {
               if (stepper !== void 0) {
-                if (i === stepper.nextBreakPoint) {
-                  stepper.breakIt(i, continueCallback);
-                  return i;
+                if (i2 === stepper.nextBreakPoint) {
+                  stepper.breakIt(i2, continueCallback);
+                  return i2;
                 }
-                if (stepper.shouldSkip(i)) {
-                  if (++i === argsArrayLen) {
-                    return i;
+                if (stepper.shouldSkip(i2)) {
+                  if (++i2 === argsArrayLen) {
+                    return i2;
                   }
                   continue;
                 }
               }
-              if (!operationsFilter || operationsFilter(i, operatorList)) {
-                fnId = fnArray[i];
-                fnArgs = argsArray[i] ?? null;
+              if (!operationsFilter || operationsFilter(i2, operatorList)) {
+                fnId = fnArray[i2];
+                fnArgs = argsArray[i2] ?? null;
                 if (fnId !== OPS.dependency) {
                   if (fnArgs === null) {
-                    this[fnId](i);
+                    this[fnId](i2);
                   } else {
-                    this[fnId](i, ...fnArgs);
+                    this[fnId](i2, ...fnArgs);
                   }
                 } else {
                   for (const depObjId of fnArgs) {
-                    this.dependencyTracker?.recordNamedData(depObjId, i);
+                    this.dependencyTracker?.recordNamedData(depObjId, i2);
                     const objsPool = depObjId.startsWith("g_") ? commonObjs : objs;
                     if (!objsPool.has(depObjId)) {
                       objsPool.get(depObjId, continueCallback, errorCallback);
-                      return i;
+                      return i2;
                     }
                   }
                 }
               }
-              i++;
-              if (i === argsArrayLen) {
-                return i;
+              i2++;
+              if (i2 === argsArrayLen) {
+                return i2;
               }
               if (chunkOperations && ++steps > EXECUTION_STEPS) {
                 if (Date.now() > endTime) {
                   continueCallback();
-                  return i;
+                  return i2;
                 }
                 steps = 0;
               }
@@ -17473,8 +17473,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           let filteredOOBAlpha;
           if (subtype === "Luminosity" && backdrop) {
-            const [r, g, b] = getRGBA(backdrop);
-            const inputAlpha = Math.round(0.3 * r + 0.59 * g + 0.11 * b);
+            const [r2, g2, b2] = getRGBA(backdrop);
+            const inputAlpha = Math.round(0.3 * r2 + 0.59 * g2 + 0.11 * b2);
             filteredOOBAlpha = transferMap?.[inputAlpha] ?? inputAlpha;
           } else {
             filteredOOBAlpha = transferMap?.[0] ?? 0;
@@ -17508,22 +17508,22 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.smaskPreparedOffsetY = offsetY;
           this.smaskPreparedOOBAlpha = !useLayerSize && filteredOOBAlpha !== 0 ? filteredOOBAlpha : null;
         }
-        _bakeSMaskCanvas(maskCanvas, drawX, drawY, w, h, backdrop, filterSpec) {
+        _bakeSMaskCanvas(maskCanvas, drawX, drawY, w2, h2, backdrop, filterSpec) {
           if (!backdrop && !filterSpec) {
             unreachable("_bakeSMaskCanvas with neither backdrop nor filter");
           }
-          const srcEntry = this.canvasFactory.create(w, h);
+          const srcEntry = this.canvasFactory.create(w2, h2);
           const sCtx = srcEntry.context;
           sCtx.drawImage(maskCanvas, drawX, drawY);
           if (backdrop) {
             sCtx.globalCompositeOperation = "destination-atop";
             sCtx.fillStyle = backdrop;
-            sCtx.fillRect(0, 0, w, h);
+            sCtx.fillRect(0, 0, w2, h2);
           }
           if (!filterSpec) {
             return srcEntry;
           }
-          const preparedEntry = this.canvasFactory.create(w, h);
+          const preparedEntry = this.canvasFactory.create(w2, h2);
           const pCtx = preparedEntry.context;
           pCtx.filter = filterSpec.url;
           const filterApplied = FeatureTest.isCanvasFilterSupported && pCtx.filter !== "none" && pCtx.filter !== "";
@@ -17532,7 +17532,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             pCtx.filter = "none";
           }
           if (!filterApplied) {
-            const img = pCtx.getImageData(0, 0, w, h);
+            const img = pCtx.getImageData(0, 0, w2, h2);
             const {
               data
             } = img;
@@ -17540,14 +17540,14 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               transferMap
             } = filterSpec;
             if (filterSpec.subtype === "Luminosity") {
-              for (let i = 0, ii = data.length; i < ii; i += 4) {
-                const a = 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2] + 0.5 | 0;
-                data[i] = data[i + 1] = data[i + 2] = 0;
-                data[i + 3] = transferMap?.[a] ?? a;
+              for (let i2 = 0, ii2 = data.length; i2 < ii2; i2 += 4) {
+                const a2 = 0.3 * data[i2] + 0.59 * data[i2 + 1] + 0.11 * data[i2 + 2] + 0.5 | 0;
+                data[i2] = data[i2 + 1] = data[i2 + 2] = 0;
+                data[i2 + 3] = transferMap?.[a2] ?? a2;
               }
             } else {
-              for (let i = 3, ii = data.length; i < ii; i += 4) {
-                data[i] = transferMap[data[i]];
+              for (let i2 = 3, ii2 = data.length; i2 < ii2; i2 += 4) {
+                data[i2] = transferMap[data[i2]];
               }
             }
             pCtx.putImageData(img, 0, 0);
@@ -17619,8 +17619,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const maskData = maskCtx.createImageData(width, height);
           const sourcePixels = sourceData.data, maskPixels = maskData.data;
           const alphaScale = alpha > 0 ? 1 / alpha : 1e6;
-          for (let i = 3, ii = sourcePixels.length; i < ii; i += 4) {
-            maskPixels[i] = Math.min(Math.round(sourcePixels[i] * alphaScale), 255);
+          for (let i2 = 3, ii2 = sourcePixels.length; i2 < ii2; i2 += 4) {
+            maskPixels[i2] = Math.min(Math.round(sourcePixels[i2] * alphaScale), 255);
           }
           maskCtx.putImageData(maskData, 0, 0);
           return maskEntry;
@@ -17919,9 +17919,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           this._cachedScaleForStroking[0] = -1;
         }
-        transform(opIdx, a, b, c, d, e, f) {
+        transform(opIdx, a2, b2, c2, d2, e2, f2) {
           this.dependencyTracker?.recordIncrementalData("transform", opIdx);
-          this.ctx.transform(a, b, c, d, e, f);
+          this.ctx.transform(a2, b2, c2, d2, e2, f2);
           this._cachedScaleForStroking[0] = -1;
         }
         constructPath(opIdx, op, data, minMax) {
@@ -18110,15 +18110,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             const invTransf = ctx.getTransform().invertSelf();
             for (const {
               transform,
-              x,
-              y,
+              x: x2,
+              y: y2,
               fontSize,
               path
             } of paths) {
               if (!path) {
                 continue;
               }
-              newPath.addPath(path, new DOMMatrix(transform).preMultiplySelf(invTransf).translate(x, y).scale(fontSize, -fontSize));
+              newPath.addPath(path, new DOMMatrix(transform).preMultiplySelf(invTransf).translate(x2, y2).scale(fontSize, -fontSize));
             }
             ctx.clip(newPath);
           }
@@ -18183,14 +18183,14 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.dependencyTracker?.recordSimpleData("textRise", opIdx);
           this.current.textRise = rise;
         }
-        moveText(opIdx, x, y) {
+        moveText(opIdx, x2, y2) {
           this.dependencyTracker?.resetIncrementalData("sameLineText").recordIncrementalData("moveText", opIdx);
-          this.current.x = this.current.lineX += x;
-          this.current.y = this.current.lineY += y;
+          this.current.x = this.current.lineX += x2;
+          this.current.y = this.current.lineY += y2;
         }
-        setLeadingMoveText(opIdx, x, y) {
-          this.setLeading(opIdx, -y);
-          this.moveText(opIdx, x, y);
+        setLeadingMoveText(opIdx, x2, y2) {
+          this.setLeading(opIdx, -y2);
+          this.moveText(opIdx, x2, y2);
         }
         setTextMatrix(opIdx, matrix) {
           this.dependencyTracker?.resetIncrementalData("sameLineText").recordSimpleData("textMatrix", opIdx);
@@ -18211,7 +18211,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           newPath.addPath(path, new DOMMatrix(transform).invertSelf().multiplySelf(currentTransform));
           return newPath;
         }
-        paintChar(opIdx, character, x, y, patternFillTransform, patternStrokeTransform) {
+        paintChar(opIdx, character, x2, y2, patternFillTransform, patternStrokeTransform) {
           const ctx = this.ctx;
           const current = this.current;
           const font = current.font;
@@ -18227,7 +18227,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           if (path && (font.disableFontFace || patternFill || patternStroke)) {
             ctx.save();
-            ctx.translate(x, y);
+            ctx.translate(x2, y2);
             ctx.scale(fontSize, -fontSize);
             this.dependencyTracker?.recordCharacterBBox(opIdx, ctx, font);
             let currentTransform;
@@ -18246,13 +18246,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 currentTransform ||= ctx.getTransform();
                 ctx.setTransform(...patternStrokeTransform);
                 const {
-                  a,
-                  b,
-                  c,
-                  d
+                  a: a2,
+                  b: b2,
+                  c: c2,
+                  d: d2
                 } = currentTransform;
                 const invPatternTransform = Util.inverseTransform(patternStrokeTransform);
-                const transf = Util.transform([a, b, c, d, 0, 0], invPatternTransform);
+                const transf = Util.transform([a2, b2, c2, d2, 0, 0], invPatternTransform);
                 Util.singularValueDecompose2dScale(transf, XY);
                 ctx.lineWidth *= Math.max(XY[0], XY[1]) / fontSize;
                 ctx.stroke(this.#getScaledPath(path, currentTransform, patternStrokeTransform));
@@ -18264,26 +18264,26 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             ctx.restore();
           } else {
             if (fillStrokeMode === TextRenderingMode.FILL || fillStrokeMode === TextRenderingMode.FILL_STROKE) {
-              ctx.fillText(character, x, y);
-              this.dependencyTracker?.recordCharacterBBox(opIdx, ctx, font, fontSize, x, y, () => ctx.measureText(character));
+              ctx.fillText(character, x2, y2);
+              this.dependencyTracker?.recordCharacterBBox(opIdx, ctx, font, fontSize, x2, y2, () => ctx.measureText(character));
             }
             if (fillStrokeMode === TextRenderingMode.STROKE || fillStrokeMode === TextRenderingMode.FILL_STROKE) {
               if (this.dependencyTracker) {
-                this.dependencyTracker?.recordCharacterBBox(opIdx, ctx, font, fontSize, x, y, () => ctx.measureText(character)).recordDependencies(opIdx, Dependencies.stroke);
+                this.dependencyTracker?.recordCharacterBBox(opIdx, ctx, font, fontSize, x2, y2, () => ctx.measureText(character)).recordDependencies(opIdx, Dependencies.stroke);
               }
-              ctx.strokeText(character, x, y);
+              ctx.strokeText(character, x2, y2);
             }
           }
           if (isAddToPathSet) {
             const paths = this.pendingTextPaths ||= [];
             paths.push({
               transform: getCurrentTransform(ctx),
-              x,
-              y,
+              x: x2,
+              y: y2,
               fontSize,
               path
             });
-            this.dependencyTracker?.recordCharacterBBox(opIdx, ctx, font, fontSize, x, y);
+            this.dependencyTracker?.recordCharacterBBox(opIdx, ctx, font, fontSize, x2, y2);
           }
         }
         get isFontSubpixelAAEnabled() {
@@ -18294,8 +18294,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const data = ctx.getImageData(0, 0, 10, 10).data;
           this.canvasFactory.destroy(tmpCanvas);
           let enabled = false;
-          for (let i = 3; i < data.length; i += 4) {
-            if (data[i] > 0 && data[i] < 255) {
+          for (let i2 = 3; i2 < data.length; i2 += 4) {
+            if (data[i2] > 0 && data[i2] < 255) {
               enabled = true;
               break;
             }
@@ -18396,11 +18396,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             this.#endKnockoutElement(started);
             return;
           }
-          let x = 0, i, glyphPatterns = null;
-          for (i = 0; i < glyphsLength; ++i) {
-            const glyph = glyphs[i];
+          let x2 = 0, i2, glyphPatterns = null;
+          for (i2 = 0; i2 < glyphsLength; ++i2) {
+            const glyph = glyphs[i2];
             if (typeof glyph === "number") {
-              x += spacingDir * glyph * fontSize / 1e3;
+              x2 += spacingDir * glyph * fontSize / 1e3;
               continue;
             }
             let restoreNeeded = false;
@@ -18415,7 +18415,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               const vy = vmetric[2] * widthAdvanceScale;
               width = -vmetric[0];
               scaledX = vx / fontSizeScale;
-              scaledY = (x + vy) / fontSizeScale;
+              scaledY = (x2 + vy) / fontSizeScale;
               if (glyph.isRotated) {
                 measure = ctx.measureText(character);
                 const glyphScale = widthAdvanceScale / fontSizeScale;
@@ -18430,7 +18430,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 ctx.rotate(Math.PI / 2);
               }
             } else {
-              scaledX = x / fontSizeScale;
+              scaledX = x2 / fontSizeScale;
               scaledY = 0;
             }
             const glyphWidth = glyph.isRotated ? glyph.width : width;
@@ -18470,15 +18470,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               }
             }
             const charWidth = vertical ? width * widthAdvanceScale - spacing * fontDirection : width * widthAdvanceScale + spacing * fontDirection;
-            x += charWidth;
+            x2 += charWidth;
             if (restoreNeeded) {
               ctx.restore();
             }
           }
           if (vertical) {
-            current.y -= x;
+            current.y -= x2;
           } else {
-            current.x += x * textHScale;
+            current.x += x2 * textHScale;
           }
           ctx.restore();
           this.compose();
@@ -18498,7 +18498,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const fontMatrix = current.fontMatrix || FONT_IDENTITY_MATRIX;
           const glyphsLength = glyphs.length;
           const isTextVisible = current.textRenderingMode !== TextRenderingMode.INVISIBLE;
-          let i, glyph, width, spacingLength;
+          let i2, glyph, width, spacingLength;
           if (fontSize === 0) {
             return;
           }
@@ -18512,8 +18512,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const dependencyTracker = this.dependencyTracker;
           this.dependencyTracker = dependencyTracker ? new CanvasNestedDependencyTracker(dependencyTracker, opIdx) : null;
           try {
-            for (i = 0; i < glyphsLength; ++i) {
-              glyph = glyphs[i];
+            for (i2 = 0; i2 < glyphsLength; ++i2) {
+              glyph = glyphs[i2];
               if (typeof glyph === "number") {
                 spacingLength = spacingDir * glyph * fontSize / 1e3;
                 this.ctx.translate(spacingLength, 0);
@@ -18918,9 +18918,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const {
             data
           } = imageData;
-          for (let i = 0, ii = data.length; i < ii; i += 4) {
-            const gray = data[i] * 0.2126 + data[i + 1] * 0.7152 + data[i + 2] * 0.0722 + 0.5 | 0;
-            data[i] = data[i + 1] = data[i + 2] = gray;
+          for (let i2 = 0, ii2 = data.length; i2 < ii2; i2 += 4) {
+            const gray = data[i2] * 0.2126 + data[i2 + 1] * 0.7152 + data[i2 + 2] * 0.0722 + 0.5 | 0;
+            data[i2] = data[i2 + 1] = data[i2 + 2] = gray;
           }
           groupCtx.putImageData(imageData, 0, 0);
         }
@@ -18970,7 +18970,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               if (canvasName) {
                 const canvases = this.annotationCanvasMap.getOrInsertComputed(id, makeArr);
                 setAnnotationCanvasName(canvas, canvasName);
-                const index = canvases.findIndex((c) => getAnnotationCanvasName(c) === canvasName);
+                const index = canvases.findIndex((c2) => getAnnotationCanvasName(c2) === canvasName);
                 if (index === -1) {
                   canvases.push(canvas);
                 } else {
@@ -19043,8 +19043,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const mask = this._createMaskCanvas(opIdx, img);
           ctx.setTransform(1, 0, 0, 1, mask.offsetX - currentTransform[4], mask.offsetY - currentTransform[5]);
           this.dependencyTracker?.resetBBox(opIdx);
-          for (let i = 0, ii = positions.length; i < ii; i += 2) {
-            const trans = Util.transform(currentTransform, [scaleX, skewX, skewY, scaleY, positions[i], positions[i + 1]]);
+          for (let i2 = 0, ii2 = positions.length; i2 < ii2; i2 += 2) {
+            const trans = Util.transform(currentTransform, [scaleX, skewX, skewY, scaleY, positions[i2], positions[i2 + 1]]);
             ctx.drawImage(mask.canvas, trans[4], trans[5]);
             this.dependencyTracker?.recordBBox(opIdx, this.ctx, trans[4], trans[4] + mask.canvas.width, trans[5], trans[5] + mask.canvas.height);
           }
@@ -19116,9 +19116,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const width = imgData.width;
           const height = imgData.height;
           const map = [];
-          for (let i = 0, ii = positions.length; i < ii; i += 2) {
+          for (let i2 = 0, ii2 = positions.length; i2 < ii2; i2 += 2) {
             map.push({
-              transform: [scaleX, 0, 0, scaleY, positions[i], positions[i + 1]],
+              transform: [scaleX, 0, 0, scaleY, positions[i2], positions[i2 + 1]],
               x: 0,
               y: 0,
               w: width,
@@ -19225,9 +19225,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               canvasEntry: inlineImgCanvas
             } = this.applyTransferMapsToBitmap(imgData));
           } else {
-            const w = imgData.width;
-            const h = imgData.height;
-            const tmpCanvas = this.canvasFactory.create(w, h);
+            const w2 = imgData.width;
+            const h2 = imgData.height;
+            const tmpCanvas = this.canvasFactory.create(w2, h2);
             putBinaryImageData(tmpCanvas.context, imgData);
             imgToPaint = this.applyTransferMapsToCanvas(tmpCanvas.context);
             inlineImgCanvas = tmpCanvas;
@@ -19315,13 +19315,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.current.startNewPathAndClipBox(this.current.clipBox);
         }
         getSinglePixelWidth() {
-          const m = getCurrentTransform(this.ctx);
-          if (m[1] === 0 && m[2] === 0) {
-            return 1 / Math.min(Math.abs(m[0]), Math.abs(m[3]));
+          const m2 = getCurrentTransform(this.ctx);
+          if (m2[1] === 0 && m2[2] === 0) {
+            return 1 / Math.min(Math.abs(m2[0]), Math.abs(m2[3]));
           }
-          const absDet = Math.abs(m[0] * m[3] - m[2] * m[1]);
-          const normX = Math.hypot(m[0], m[2]);
-          const normY = Math.hypot(m[1], m[3]);
+          const absDet = Math.abs(m2[0] * m2[3] - m2[2] * m2[1]);
+          const normX = Math.hypot(m2[0], m2[2]);
+          const normY = Math.hypot(m2[1], m2[3]);
           return Math.max(normX, normY) / absDet;
         }
         getScaleForStroking() {
@@ -19330,15 +19330,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               lineWidth
             } = this.current;
             const {
-              a,
-              b,
-              c,
-              d
+              a: a2,
+              b: b2,
+              c: c2,
+              d: d2
             } = this.ctx.getTransform();
             let scaleX, scaleY;
-            if (b === 0 && c === 0) {
-              const normX = Math.abs(a);
-              const normY = Math.abs(d);
+            if (b2 === 0 && c2 === 0) {
+              const normX = Math.abs(a2);
+              const normY = Math.abs(d2);
               if (normX === normY) {
                 if (lineWidth === 0) {
                   scaleX = scaleY = 1 / normX;
@@ -19356,9 +19356,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 scaleY = scaledYLineWidth < 1 ? 1 / scaledYLineWidth : 1;
               }
             } else {
-              const absDet = Math.abs(a * d - b * c);
-              const normX = Math.hypot(a, b);
-              const normY = Math.hypot(c, d);
+              const absDet = Math.abs(a2 * d2 - b2 * c2);
+              const normX = Math.hypot(a2, b2);
+              const normY = Math.hypot(c2, d2);
               if (lineWidth === 0) {
                 scaleX = normY / absDet;
                 scaleY = normX / absDet;
@@ -19398,7 +19398,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           newPath.addPath(path, SCALE_MATRIX);
           if (dashes.length > 0) {
             const scale = Math.max(scaleX, scaleY);
-            ctx.setLineDash(dashes.map((x) => x / scale));
+            ctx.setLineDash(dashes.map((x2) => x2 / scale));
             ctx.lineDashOffset /= scale;
           }
           ctx.lineWidth = lineWidth || 1;
@@ -19408,8 +19408,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
         }
         isContentVisible() {
-          for (let i = this.markedContentStack.length - 1; i >= 0; i--) {
-            if (!this.markedContentStack[i].visible) {
+          for (let i2 = this.markedContentStack.length - 1; i2 >= 0; i2--) {
+            if (!this.markedContentStack[i2].visible) {
               return false;
             }
           }
@@ -19484,7 +19484,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return this.#_defs;
         }
         #createTables(maps) {
-          const toTable = (map) => map && Array.from(map, (v) => v / 255).join(",");
+          const toTable = (map) => map && Array.from(map, (v2) => v2 / 255).join(",");
           if (maps.length === 1) {
             const table = toTable(maps[0]);
             return [table, table, table];
@@ -19562,18 +19562,18 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           const map = Array.from({
             length: 256
-          }, (_, i) => computeLuminance(i / 255));
+          }, (_2, i2) => computeLuminance(i2 / 255));
           const table = map.join(",");
           const id = `g_${this.#docId}_hcm_filter`;
           const filter = info2.filter = this.#createFilter(id);
           this.#addTransferMapConversion(table, table, table, filter);
           this.#addGrayConversion(filter);
-          const getSteps = (c, n) => {
-            const start2 = fgRGB[c] / 255;
-            const end = bgRGB[c] / 255;
-            const arr = new Array(n + 1);
-            for (let i = 0; i <= n; i++) {
-              arr[i] = start2 + i / n * (end - start2);
+          const getSteps = (c2, n2) => {
+            const start2 = fgRGB[c2] / 255;
+            const end = bgRGB[c2] / 255;
+            const arr = new Array(n2 + 1);
+            for (let i2 = 0; i2 <= n2; i2++) {
+              arr[i2] = start2 + i2 / n2 * (end - start2);
             }
             return arr.join(",");
           };
@@ -19695,22 +19695,22 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             [fgGray, bgGray, newFgRGB, newBgRGB] = [bgGray, fgGray, newBgRGB, newFgRGB];
           }
           this.#resetDefsColor();
-          const getSteps = (fg, bg, n) => {
+          const getSteps = (fg, bg, n2) => {
             const arr = new Array(256);
-            const step = (bgGray - fgGray) / n;
+            const step = (bgGray - fgGray) / n2;
             const newStart = fg / 255;
-            const newStep = (bg - fg) / (255 * n);
+            const newStep = (bg - fg) / (255 * n2);
             let prev = 0;
-            for (let i = 0; i <= n; i++) {
-              const k = Math.round(fgGray + i * step);
-              const value = newStart + i * newStep;
-              for (let j = prev; j <= k; j++) {
-                arr[j] = value;
+            for (let i2 = 0; i2 <= n2; i2++) {
+              const k2 = Math.round(fgGray + i2 * step);
+              const value = newStart + i2 * newStep;
+              for (let j2 = prev; j2 <= k2; j2++) {
+                arr[j2] = value;
               }
-              prev = k + 1;
+              prev = k2 + 1;
             }
-            for (let i = prev; i < 256; i++) {
-              arr[i] = arr[prev - 1];
+            for (let i2 = prev; i2 < 256; i2++) {
+              arr[i2] = arr[prev - 1];
             }
             return arr.join(",");
           };
@@ -19788,12 +19788,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.#defs.style.backgroundColor = "";
         }
         #getOpaqueTextColor(color) {
-          const [r, g, b, alpha] = this.#getRGBA(color);
+          const [r2, g2, b2, alpha] = this.#getRGBA(color);
           if (alpha === 1) {
-            return [r, g, b];
+            return [r2, g2, b2];
           }
           const [canvasR, canvasG, canvasB] = this.#getRGB("Canvas");
-          return [blend(r, canvasR, alpha), blend(g, canvasG, alpha), blend(b, canvasB, alpha)];
+          return [blend(r2, canvasR, alpha), blend(g2, canvasG, alpha), blend(b2, canvasB, alpha)];
         }
       };
       CONTROL_CHAR_REGEXP = new RegExp("\\p{Cc}", "u");
@@ -19956,12 +19956,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           function string32(value) {
             return String.fromCharCode(value >> 24 & 255, value >> 16 & 255, value >> 8 & 255, value & 255);
           }
-          function spliceString(s, offset, remove2, insert) {
-            const chunk1 = s.substring(0, offset);
-            const chunk2 = s.substring(offset + remove2);
+          function spliceString(s2, offset, remove2, insert) {
+            const chunk1 = s2.substring(0, offset);
+            const chunk2 = s2.substring(offset + remove2);
             return chunk1 + insert + chunk2;
           }
-          let i, ii;
+          let i2, ii2;
           const canvas = this._document.createElement("canvas");
           canvas.width = 1;
           canvas.height = 1;
@@ -19989,11 +19989,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const CFF_CHECKSUM_OFFSET = 16;
           const XXXX_VALUE = 1482184792;
           let checksum = int32(data, CFF_CHECKSUM_OFFSET);
-          for (i = 0, ii = loadTestFontId.length - 3; i < ii; i += 4) {
-            checksum = checksum - XXXX_VALUE + int32(loadTestFontId, i) | 0;
+          for (i2 = 0, ii2 = loadTestFontId.length - 3; i2 < ii2; i2 += 4) {
+            checksum = checksum - XXXX_VALUE + int32(loadTestFontId, i2) | 0;
           }
-          if (i < loadTestFontId.length) {
-            checksum = checksum - XXXX_VALUE + int32(loadTestFontId + "XXX", i) | 0;
+          if (i2 < loadTestFontId.length) {
+            checksum = checksum - XXXX_VALUE + int32(loadTestFontId + "XXX", i2) | 0;
           }
           data = spliceString(data, CFF_CHECKSUM_OFFSET, 4, string32(checksum));
           const url = `url(data:font/opentype;base64,${btoa(data)});`;
@@ -20396,7 +20396,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               this._queuedChunks.push(buffer);
             }
           } else {
-            const rangeReader = this._rangeReaders.keys().find((r) => r._begin === begin);
+            const rangeReader = this._rangeReaders.keys().find((r2) => r2._begin === begin);
             util_assert(rangeReader, "#onReceiveData - no `PDFDataTransportStreamRangeReader` instance found.");
             rangeReader._enqueue(buffer);
           }
@@ -20678,8 +20678,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const fullRequestXhr = this._fullRequestXhr;
           stream._responseOrigin = getResponseOrigin(fullRequestXhr.responseURL);
           const rawResponseHeaders = fullRequestXhr.getAllResponseHeaders();
-          const responseHeaders = new Headers(rawResponseHeaders ? trimHeadersEnd(rawResponseHeaders.trimStart()).split(/[\r\n]+/).map((x) => {
-            const [key2, ...val] = x.split(": ");
+          const responseHeaders = new Headers(rawResponseHeaders ? trimHeadersEnd(rawResponseHeaders.trimStart()).split(/[\r\n]+/).map((x2) => {
+            const [key2, ...val] = x2.split(": ");
             return [key2, val.join(": ")];
           }) : []);
           const {
@@ -21139,8 +21139,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           util_assert(len === arrLen, "Invalid array length.");
           const arr = new Array(len);
-          for (let i = 0; i < len; i++) {
-            arr[i] = this.#view[lookupName](offset, true);
+          for (let i2 = 0; i2 < len; i2++) {
+            arr[i2] = this.#view[lookupName](offset, true);
             offset += increment;
           }
           return arr;
@@ -21163,7 +21163,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         #getBufferOffset(index) {
           let offset = FONT_INFO.OFFSET_STRINGS;
-          for (let i = 0; i <= index; i++) {
+          for (let i2 = 0; i2 <= index; i2++) {
             offset += 4 + this.#view.getUint32(offset);
           }
           const length = this.#view.getUint32(offset);
@@ -21236,17 +21236,17 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const colors = new Uint8Array(this.buffer, offset, nColor * 4);
           offset += nColor * 4;
           const stops = [];
-          for (let i = 0; i < nStop; ++i) {
-            const p = dataView.getFloat32(offset, true);
+          for (let i2 = 0; i2 < nStop; ++i2) {
+            const p2 = dataView.getFloat32(offset, true);
             offset += 4;
             const rgb = dataView.getUint32(offset, true);
             offset += 4;
-            stops.push([p, `#${rgb.toString(16).padStart(6, "0")}`]);
+            stops.push([p2, `#${rgb.toString(16).padStart(6, "0")}`]);
           }
           let bbox = null;
           if (hasBBox) {
             bbox = [];
-            for (let i = 0; i < 4; ++i) {
+            for (let i2 = 0; i2 < 4; ++i2) {
               bbox.push(dataView.getFloat32(offset, true));
               offset += 4;
             }
@@ -21267,8 +21267,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             let bounds = null;
             if (coords.length > 0) {
               bounds = BBOX_INIT.slice();
-              for (let i = 0, ii = coords.length; i < ii; i += 2) {
-                Util.pointBoundingBox(coords[i], coords[i + 1], bounds);
+              for (let i2 = 0, ii2 = coords.length; i2 < ii2; i2 += 2) {
+                Util.pointBoundingBox(coords[i2], coords[i2 + 1], bounds);
               }
             }
             return ["Mesh", shadingType, coords, colors, nCoord, bounds, bbox, background];
@@ -21540,8 +21540,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 group._setVisible(INTERNAL, false);
               }
             }
-            for (const on of data.on) {
-              this.#groups.get(on)._setVisible(INTERNAL, true);
+            for (const on2 of data.on) {
+              this.#groups.get(on2)._setVisible(INTERNAL, true);
             }
             for (const off of data.off) {
               this.#groups.get(off)._setVisible(INTERNAL, false);
@@ -21555,8 +21555,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             return true;
           }
           const operator = array[0];
-          for (let i = 1; i < length; i++) {
-            const element = array[i];
+          for (let i2 = 1; i2 < length; i2++) {
+            const element = array[i2];
             let state2;
             if (Array.isArray(element)) {
               state2 = this.#evaluateVisibilityExpression(element);
@@ -21757,11 +21757,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         get pagesNumber() {
           return this.#pagesNumber;
         }
-        set pagesNumber(n) {
-          if (this.#pagesNumber === n) {
+        set pagesNumber(n2) {
+          if (this.#pagesNumber === n2) {
             return;
           }
-          this.#pagesNumber = this.#initialPagesNumber = n;
+          this.#pagesNumber = this.#initialPagesNumber = n2;
           this.#pageNumberToId = null;
           this.#prevPageNumbers = null;
         }
@@ -21769,23 +21769,23 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           if (this.#pageNumberToId) {
             return;
           }
-          const n = this.#pagesNumber;
-          const pageNumberToId = this.#pageNumberToId = new Uint32Array(n);
-          for (let i = 0; i < n; i++) {
-            pageNumberToId[i] = i + 1;
+          const n2 = this.#pagesNumber;
+          const pageNumberToId = this.#pageNumberToId = new Uint32Array(n2);
+          for (let i2 = 0; i2 < n2; i2++) {
+            pageNumberToId[i2] = i2 + 1;
           }
           this.#prevPageNumbers = new Int32Array(pageNumberToId);
         }
         #buildIdToPageNumber() {
           const idToPageNumber = /* @__PURE__ */ new Map();
           const pageNumberToId = this.#pageNumberToId;
-          for (let i = 0, ii = this.#pagesNumber; i < ii; i++) {
-            const id = pageNumberToId[i];
+          for (let i2 = 0, ii2 = this.#pagesNumber; i2 < ii2; i2++) {
+            const id = pageNumberToId[i2];
             const pageNumbers = idToPageNumber.get(id);
             if (pageNumbers) {
-              pageNumbers.push(i + 1);
+              pageNumbers.push(i2 + 1);
             } else {
-              idToPageNumber.set(id, [i + 1]);
+              idToPageNumber.set(id, [i2 + 1]);
             }
           }
           return idToPageNumber;
@@ -21796,9 +21796,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const movedCount = pagesToMove.length;
           const mappedPagesToMove = new Uint32Array(movedCount);
           let removedBeforeTarget = 0;
-          for (let i = 0; i < movedCount; i++) {
-            const pageIndex = pagesToMove[i] - 1;
-            mappedPagesToMove[i] = pageNumberToId[pageIndex];
+          for (let i2 = 0; i2 < movedCount; i2++) {
+            const pageIndex = pagesToMove[i2] - 1;
+            mappedPagesToMove[i2] = pageNumberToId[pageIndex];
             if (pageIndex < index) {
               removedBeforeTarget++;
             }
@@ -21807,10 +21807,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const remainingLen = pagesNumber - movedCount;
           const prevPageNumbers = new Int32Array(pagesNumber);
           const adjustedTarget = MathClamp(index - removedBeforeTarget, 0, remainingLen);
-          for (let i = 0, r = 0; i < pagesNumber; i++) {
-            if (!selectedPages.has(i + 1)) {
-              pageNumberToId[r] = pageNumberToId[i];
-              prevPageNumbers[r++] = i + 1;
+          for (let i2 = 0, r2 = 0; i2 < pagesNumber; i2++) {
+            if (!selectedPages.has(i2 + 1)) {
+              pageNumberToId[r2] = pageNumberToId[i2];
+              prevPageNumbers[r2++] = i2 + 1;
             }
           }
           pageNumberToId.copyWithin(adjustedTarget + movedCount, adjustedTarget, remainingLen);
@@ -21818,7 +21818,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           prevPageNumbers.copyWithin(adjustedTarget + movedCount, adjustedTarget, remainingLen);
           prevPageNumbers.set(pagesToMove, adjustedTarget);
           this.#prevPageNumbers = prevPageNumbers;
-          if (pagesNumber === this.#initialPagesNumber && pageNumberToId.every((id, i) => id === i + 1)) {
+          if (pagesNumber === this.#initialPagesNumber && pageNumberToId.every((id, i2) => id === i2 + 1)) {
             this.#pageNumberToId = null;
           }
         }
@@ -21865,7 +21865,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.#ensureInit();
           this.#clipboard = {
             pageNumbers: pagesToCopy,
-            pageIds: pagesToCopy.map((n) => this.#pageNumberToId[n - 1])
+            pageIds: pagesToCopy.map((n2) => this.#pageNumberToId[n2 - 1])
           };
         }
         cancelCopy() {
@@ -21894,21 +21894,21 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const newPageNumberToId = this.#pageNumberToId;
           const pasteEnd = pasteIndex + (copiedPageNumbers?.length ?? 0);
           const idsIndices = /* @__PURE__ */ new Map();
-          for (let i = 0, ii = this.#pagesNumber; i < ii; i++) {
-            if (i >= pasteIndex && i < pasteEnd) {
-              prevPageNumbers[i] = -copiedPageNumbers[i - pasteIndex];
+          for (let i2 = 0, ii2 = this.#pagesNumber; i2 < ii2; i2++) {
+            if (i2 >= pasteIndex && i2 < pasteEnd) {
+              prevPageNumbers[i2] = -copiedPageNumbers[i2 - pasteIndex];
               continue;
             }
-            const id = newPageNumberToId[i];
+            const id = newPageNumberToId[i2];
             const oldPositions = prevIdToPageNumber.get(id);
-            let j = idsIndices.get(id) || 0;
+            let j2 = idsIndices.get(id) || 0;
             if (deletedPageNumbers && oldPositions) {
-              while (j < oldPositions.length && deletedPageNumbers.has(oldPositions[j])) {
-                j++;
+              while (j2 < oldPositions.length && deletedPageNumbers.has(oldPositions[j2])) {
+                j2++;
               }
             }
-            prevPageNumbers[i] = oldPositions?.[j];
-            idsIndices.set(id, j + 1);
+            prevPageNumbers[i2] = oldPositions?.[j2];
+            idsIndices.set(id, j2 + 1);
           }
         }
         hasBeenAltered() {
@@ -21928,11 +21928,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               copyLevels[pageNumber - 1] = level;
             }
           } else {
-            for (let i = 0, ii = this.#pagesNumber; i < ii; i++) {
-              const id = this.#pageNumberToId[i];
+            for (let i2 = 0, ii2 = this.#pagesNumber; i2 < ii2; i2++) {
+              const id = this.#pageNumberToId[i2];
               const level = counts.get(id) ?? 0;
               counts.set(id, level + 1);
-              copyLevels[i] = level;
+              copyLevels[i2] = level;
             }
           }
           return copyLevels;
@@ -21944,26 +21944,26 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             nCopy = Math.max(nCopy, pageNumbers.length);
           }
           const extractParams = new Array(nCopy);
-          for (let i = 0; i < nCopy; i++) {
-            extractParams[i] = {
+          for (let i2 = 0; i2 < nCopy; i2++) {
+            extractParams[i2] = {
               document: null,
               pageIndices: [],
               includePages: []
             };
           }
           for (const [id, pageNumbers] of idToPageNumber) {
-            for (let i = 0, ii = pageNumbers.length; i < ii; i++) {
-              extractParams[i].includePages.push([id - 1, pageNumbers[i] - 1]);
+            for (let i2 = 0, ii2 = pageNumbers.length; i2 < ii2; i2++) {
+              extractParams[i2].includePages.push([id - 1, pageNumbers[i2] - 1]);
             }
           }
           for (const {
             includePages,
             pageIndices
           } of extractParams) {
-            includePages.sort((a, b) => a[0] - b[0]);
-            for (let i = 0, ii = includePages.length; i < ii; i++) {
-              pageIndices.push(includePages[i][1]);
-              includePages[i] = includePages[i][0];
+            includePages.sort((a2, b2) => a2[0] - b2[0]);
+            for (let i2 = 0, ii2 = includePages.length; i2 < ii2; i2++) {
+              pageIndices.push(includePages[i2][1]);
+              includePages[i2] = includePages[i2][0];
             }
           }
           return {
@@ -21972,12 +21972,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           };
         }
         extractPages(extractedPageNumbers) {
-          extractedPageNumbers = Array.from(extractedPageNumbers).sort((a, b) => a - b);
+          extractedPageNumbers = Array.from(extractedPageNumbers).sort((a2, b2) => a2 - b2);
           const usedIds = /* @__PURE__ */ new Map();
-          for (let i = 0, ii = extractedPageNumbers.length; i < ii; i++) {
-            const id = this.getPageId(extractedPageNumbers[i]);
+          for (let i2 = 0, ii2 = extractedPageNumbers.length; i2 < ii2; i2++) {
+            const id = this.getPageId(extractedPageNumbers[i2]);
             const usedPageNumbers = usedIds.getOrInsertComputed(id, makeArr);
-            usedPageNumbers.push(i + 1);
+            usedPageNumbers.push(i2 + 1);
           }
           return this.getPageMappingForSaving(usedIds, this.#buildCopyLevels(extractedPageNumbers));
         }
@@ -21989,9 +21989,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             return id;
           }
           const pageNumberToId = this.#pageNumberToId;
-          for (let i = 0, ii = this.#pagesNumber; i < ii; i++) {
-            if (pageNumberToId[i] === id) {
-              return i + 1;
+          for (let i2 = 0, ii2 = this.#pagesNumber; i2 < ii2; i2++) {
+            if (pageNumberToId[i2] === id) {
+              return i2 + 1;
             }
           }
           return 0;
@@ -22093,8 +22093,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           if (operationsFilter && this.#filteredLength < end) {
             const start2 = this.#filteredLength;
             operationsFilterMask = new Uint8Array(end - start2);
-            for (let i = start2; i < end; i++) {
-              operationsFilterMask[i - start2] = operationsFilter(i, operatorList) ? 1 : 0;
+            for (let i2 = start2; i2 < end; i2++) {
+              operationsFilterMask[i2 - start2] = operationsFilter(i2, operatorList) ? 1 : 0;
             }
             this.#filteredLength = end;
           }
@@ -22384,7 +22384,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           ports = [],
           ...params
         } = {}) {
-          const port = ports.find((p) => !this.#usedPorts.has(p)) ?? null;
+          const port = ports.find((p2) => !this.#usedPorts.has(p2)) ?? null;
           if (!port && ports.length > 0) {
             warn("RendererWorker.create - no unused `rendererPorts` available, falling back to `rendererSrc`.");
           }
@@ -22725,9 +22725,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             this.#container.append(textDiv);
           }
           if (textDivProperties.hasEOL) {
-            const br = document.createElement("br");
-            br.setAttribute("role", "presentation");
-            this.#container.append(br);
+            const br2 = document.createElement("br");
+            br2.setAttribute("role", "presentation");
+            this.#container.append(br2);
           }
         }
         #layout(params) {
@@ -22794,8 +22794,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         static #quantizeFontSize(size) {
           size = Math.fround(size);
-          const d = Math.fround(size * ((1 << 17) + 1));
-          return Math.fround(d - Math.fround(d - size));
+          const d2 = Math.fround(size * ((1 << 17) + 1));
+          return Math.fround(d2 - Math.fround(d2 - size));
         }
         static #ensureCtxFont(ctx, size, family) {
           const cached = this.#canvasCtxFonts.get(ctx);
@@ -23400,9 +23400,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           intentState.displayReadyCapability?.resolve(transparency);
         }
         _renderPageChunk(operatorListChunk, intentState) {
-          for (let i = 0, ii = operatorListChunk.length; i < ii; i++) {
-            intentState.operatorList.fnArray.push(operatorListChunk.fnArray[i]);
-            intentState.operatorList.argsArray.push(operatorListChunk.argsArray[i]);
+          for (let i2 = 0, ii2 = operatorListChunk.length; i2 < ii2; i2++) {
+            intentState.operatorList.fnArray.push(operatorListChunk.fnArray[i2]);
+            intentState.operatorList.argsArray.push(operatorListChunk.argsArray[i2]);
           }
           intentState.operatorList.lastChunk = operatorListChunk.lastChunk;
           intentState.operatorList.separateAnnots = operatorListChunk.separateAnnots;
@@ -24069,20 +24069,20 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             const mapping = this.pagesMapper.getMapping();
             if (mapping) {
               const remapped = /* @__PURE__ */ new Map();
-              for (const [k, v] of map) {
-                if (v?.pageIndex !== void 0 && v.pageIndex >= 0 && v.pageIndex < mapping.length) {
-                  const copyLevel = copyLevels?.[v.pageIndex] ?? 0;
-                  const sourceIdx = mapping[v.pageIndex] - 1;
-                  if (sourceIdx !== v.pageIndex || copyLevel !== 0) {
-                    remapped.set(k, {
-                      ...v,
+              for (const [k2, v2] of map) {
+                if (v2?.pageIndex !== void 0 && v2.pageIndex >= 0 && v2.pageIndex < mapping.length) {
+                  const copyLevel = copyLevels?.[v2.pageIndex] ?? 0;
+                  const sourceIdx = mapping[v2.pageIndex] - 1;
+                  if (sourceIdx !== v2.pageIndex || copyLevel !== 0) {
+                    remapped.set(k2, {
+                      ...v2,
                       pageIndex: sourceIdx,
                       copyLevel
                     });
                     continue;
                   }
                 }
-                remapped.set(k, v);
+                remapped.set(k2, v2);
               }
               map = remapped;
             }
@@ -24754,9 +24754,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           if (!this.#dropdown) {
             return;
           }
-          const i = this.#uiManager.highlightColors.values();
+          const i2 = this.#uiManager.highlightColors.values();
           for (const child of this.#dropdown.children) {
-            child.ariaSelected = i.next().value === color.toUpperCase();
+            child.ariaSelected = i2.next().value === color.toUpperCase();
           }
         }
         destroy() {
@@ -24812,8 +24812,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               if (!rgba) {
                 return;
               }
-              const [r, g, b, op] = rgba;
-              const hex = Util.makeHexColor(r, g, b);
+              const [r2, g2, b2, op] = rgba;
+              const hex = Util.makeHexColor(r2, g2, b2);
               if (colorAndOpacityType !== void 0) {
                 this.#uiManager.updateParams(colorAndOpacityType, {
                   color: hex,
@@ -24858,25 +24858,25 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       };
       es_iterator_flat_map_namespaceFn();
       ColorConverters = class {
-        static CMYK_G([c, y, m, k]) {
-          return ["G", 1 - Math.min(1, 0.3 * c + 0.59 * m + 0.11 * y + k)];
+        static CMYK_G([c2, y2, m2, k2]) {
+          return ["G", 1 - Math.min(1, 0.3 * c2 + 0.59 * m2 + 0.11 * y2 + k2)];
         }
-        static G_CMYK([g]) {
-          return ["CMYK", 0, 0, 0, 1 - g];
+        static G_CMYK([g2]) {
+          return ["CMYK", 0, 0, 0, 1 - g2];
         }
-        static G_RGB([g]) {
-          return ["RGB", g, g, g];
+        static G_RGB([g2]) {
+          return ["RGB", g2, g2, g2];
         }
-        static G_rgb([g]) {
-          g = scaleAndClamp(g);
-          return [g, g, g];
+        static G_rgb([g2]) {
+          g2 = scaleAndClamp(g2);
+          return [g2, g2, g2];
         }
-        static G_HTML([g]) {
-          const G = makeColorComp(g);
-          return `#${G}${G}${G}`;
+        static G_HTML([g2]) {
+          const G2 = makeColorComp(g2);
+          return `#${G2}${G2}${G2}`;
         }
-        static RGB_G([r, g, b]) {
-          return ["G", 0.3 * r + 0.59 * g + 0.11 * b];
+        static RGB_G([r2, g2, b2]) {
+          return ["G", 0.3 * r2 + 0.59 * g2 + 0.11 * b2];
         }
         static RGB_rgb(color) {
           return color.map(scaleAndClamp);
@@ -24890,22 +24890,22 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         static T_rgb() {
           return [null];
         }
-        static CMYK_RGB([c, y, m, k]) {
-          return ["RGB", 1 - Math.min(1, c + k), 1 - Math.min(1, m + k), 1 - Math.min(1, y + k)];
+        static CMYK_RGB([c2, y2, m2, k2]) {
+          return ["RGB", 1 - Math.min(1, c2 + k2), 1 - Math.min(1, m2 + k2), 1 - Math.min(1, y2 + k2)];
         }
-        static CMYK_rgb([c, y, m, k]) {
-          return [scaleAndClamp(1 - Math.min(1, c + k)), scaleAndClamp(1 - Math.min(1, m + k)), scaleAndClamp(1 - Math.min(1, y + k))];
+        static CMYK_rgb([c2, y2, m2, k2]) {
+          return [scaleAndClamp(1 - Math.min(1, c2 + k2)), scaleAndClamp(1 - Math.min(1, m2 + k2)), scaleAndClamp(1 - Math.min(1, y2 + k2))];
         }
         static CMYK_HTML(components) {
           const rgb = this.CMYK_RGB(components).slice(1);
           return this.RGB_HTML(rgb);
         }
-        static RGB_CMYK([r, g, b]) {
-          const c = 1 - r;
-          const m = 1 - g;
-          const y = 1 - b;
-          const k = Math.min(c, m, y);
-          return ["CMYK", c, m, y, k];
+        static RGB_CMYK([r2, g2, b2]) {
+          const c2 = 1 - r2;
+          const m2 = 1 - g2;
+          const y2 = 1 - b2;
+          const k2 = Math.min(c2, m2, y2);
+          return ["CMYK", c2, m2, y2, k2];
         }
       };
       BaseSVGFactory = class {
@@ -25075,24 +25075,24 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           let maxX = -Infinity;
           let maxY = -Infinity;
           if (quadPoints?.length >= 8) {
-            for (let i = 0; i < quadPoints.length; i += 8) {
-              if (quadPoints[i + 1] > maxY) {
-                maxY = quadPoints[i + 1];
-                maxX = quadPoints[i + 2];
-              } else if (quadPoints[i + 1] === maxY) {
-                maxX = Math.max(maxX, quadPoints[i + 2]);
+            for (let i2 = 0; i2 < quadPoints.length; i2 += 8) {
+              if (quadPoints[i2 + 1] > maxY) {
+                maxY = quadPoints[i2 + 1];
+                maxX = quadPoints[i2 + 2];
+              } else if (quadPoints[i2 + 1] === maxY) {
+                maxX = Math.max(maxX, quadPoints[i2 + 2]);
               }
             }
             return [maxX, maxY];
           }
           if (inkLists?.length >= 1) {
             for (const inkList of inkLists) {
-              for (let i = 0, ii = inkList.length; i < ii; i += 2) {
-                if (inkList[i + 1] > maxY) {
-                  maxY = inkList[i + 1];
-                  maxX = inkList[i];
-                } else if (inkList[i + 1] === maxY) {
-                  maxX = Math.max(maxX, inkList[i]);
+              for (let i2 = 0, ii2 = inkList.length; i2 < ii2; i2 += 2) {
+                if (inkList[i2 + 1] > maxY) {
+                  maxY = inkList[i2 + 1];
+                  maxX = inkList[i2];
+                } else if (inkList[i2 + 1] === maxY) {
+                  maxX = Math.max(maxX, inkList[i2]);
                 }
               }
             }
@@ -25488,22 +25488,22 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           clipPath.setAttribute("id", id);
           clipPath.setAttribute("clipPathUnits", "objectBoundingBox");
           defs.append(clipPath);
-          for (let i = 2, ii = quadPoints.length; i < ii; i += 8) {
-            const trX = quadPoints[i];
-            const trY = quadPoints[i + 1];
-            const blX = quadPoints[i + 2];
-            const blY = quadPoints[i + 3];
+          for (let i2 = 2, ii2 = quadPoints.length; i2 < ii2; i2 += 8) {
+            const trX = quadPoints[i2];
+            const trY = quadPoints[i2 + 1];
+            const blX = quadPoints[i2 + 2];
+            const blY = quadPoints[i2 + 3];
             const rect = svgFactory.createElement("rect");
-            const x = (blX - rectBlX) / width;
-            const y = (rectTrY - trY) / height;
+            const x2 = (blX - rectBlX) / width;
+            const y2 = (rectTrY - trY) / height;
             const rectWidth = (trX - blX) / width;
             const rectHeight = (trY - blY) / height;
-            rect.setAttribute("x", x);
-            rect.setAttribute("y", y);
+            rect.setAttribute("x", x2);
+            rect.setAttribute("y", y2);
             rect.setAttribute("width", rectWidth);
             rect.setAttribute("height", rectHeight);
             clipPath.append(rect);
-            svgBuffer?.push(`<rect vector-effect="non-scaling-stroke" x="${x}" y="${y}" width="${rectWidth}" height="${rectHeight}"/>`);
+            svgBuffer?.push(`<rect vector-effect="non-scaling-stroke" x="${x2}" y="${y2}" width="${rectWidth}" height="${rectHeight}"/>`);
           }
           if (this.#hasBorder) {
             svgBuffer.push(`</g></svg>')`);
@@ -26062,7 +26062,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const style = element.style;
           let computedFontSize;
           const BORDER_SIZE = 2;
-          const roundToOneDecimal = (x) => Math.round(10 * x) / 10;
+          const roundToOneDecimal = (x2) => Math.round(10 * x2) / 10;
           if (this.data.multiLine) {
             const height = Math.abs(this.data.rect[3] - this.data.rect[1] - BORDER_SIZE);
             const numberOfLines = Math.round(height / /* inlined export .LINE_FACTOR */
@@ -26215,7 +26215,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                     if (datetimeType === "time") {
                       const date = new Date(value);
                       const parts = [date.getHours(), date.getMinutes(), date.getSeconds()];
-                      target.value = parts.map((v) => v.toString().padStart(2, "0")).join(":");
+                      target.value = parts.map((v2) => v2.toString().padStart(2, "0")).join(":");
                     } else {
                       target.value = new Date(value - TIMEZONE_OFFSET).toISOString().split(datetimeType === "date" ? "T" : ".", 1)[0];
                     }
@@ -26348,7 +26348,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 } = target;
                 if (hasDateOrTime) {
                   if (value && datetimeType === "time") {
-                    const parts = value.split(":").map((v) => parseInt(v, 10));
+                    const parts = value.split(":").map((v2) => parseInt(v2, 10));
                     value = new Date(2e3, 0, 1, parts[0], parts[1], parts[2] || 0).valueOf();
                     target.step = "";
                   } else {
@@ -26759,8 +26759,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                   options[index].selected = false;
                   selectElement.remove(index);
                   if (options.length > 0) {
-                    const i = Array.prototype.findIndex.call(options, (option) => option.selected);
-                    if (i === -1) {
+                    const i2 = Array.prototype.findIndex.call(options, (option) => option.selected);
+                    if (i2 === -1) {
                       options[0].selected = true;
                     }
                   }
@@ -26990,7 +26990,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.#commentManager = commentManager;
           this.#firstElement = elements[0];
           this.#dateObj = PDFDateString.toDateObject(modificationDate);
-          this.trigger = elements.flatMap((e) => e.getElementsToTriggerPopup());
+          this.trigger = elements.flatMap((e2) => e2.getElementsToTriggerPopup());
           if (!commentManager) {
             this.#addEventListeners();
             this.#container.hidden = true;
@@ -27026,7 +27026,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
         }
         #setCommentButtonPosition() {
-          const element = this.#elements.find((e) => e.hasCommentButton);
+          const element = this.#elements.find((e2) => e2.hasCommentButton);
           if (!element) {
             return;
           }
@@ -27110,12 +27110,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           if (!this.#commentButton) {
             this.renderCommentButton();
           }
-          const [x, y] = this.#commentButtonPosition;
+          const [x2, y2] = this.#commentButtonPosition;
           const {
             style
           } = this.#commentButton;
-          style.left = `calc(${x}%)`;
-          style.top = `calc(${y}% - var(--comment-button-dim))`;
+          style.left = `calc(${x2}%)`;
+          style.top = `calc(${y2}% - var(--comment-button-dim))`;
         }
         #updateColor() {
           if (this.#firstElement.extraPopupElement) {
@@ -27194,8 +27194,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             return this.#popupPosition;
           }
           const {
-            x,
-            y,
+            x: x2,
+            y: y2,
             height
           } = this.#commentButton.getBoundingClientRect();
           const {
@@ -27204,7 +27204,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             width: parentWidth,
             height: parentHeight
           } = this.#firstElement.layer.getBoundingClientRect();
-          return [(x - parentX) / parentWidth, (y + height - parentY) / parentHeight];
+          return [(x2 - parentX) / parentWidth, (y2 + height - parentY) / parentHeight];
         }
         set commentPopupPosition(pos) {
           this.#popupPosition = pos;
@@ -27219,7 +27219,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return this.#commentButton.getBoundingClientRect().width / this.parentBoundingClientRect.width;
         }
         editComment(options) {
-          const [posX, posY] = this.#popupPosition || this.commentButtonPosition.map((x) => x / 100);
+          const [posX, posY] = this.#popupPosition || this.commentButtonPosition.map((x2) => x2 / 100);
           const parentDimensions = this.parentBoundingClientRect;
           const {
             x: parentX,
@@ -27675,10 +27675,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const svgFactory = AnnotationElement._svgFactory;
           const svg = svgFactory.create(width, height, true);
           let points = [];
-          for (let i = 0, ii = vertices.length; i < ii; i += 2) {
-            const x = vertices[i] - rect[0];
-            const y = rect[3] - vertices[i + 1];
-            points.push(`${x},${y}`);
+          for (let i2 = 0, ii2 = vertices.length; i2 < ii2; i2 += 2) {
+            const x2 = vertices[i2] - rect[0];
+            const y2 = rect[3] - vertices[i2 + 1];
+            points.push(`${x2},${y2}`);
           }
           points = points.join(" ");
           const polyline = this.#polyline = svgFactory.createElement(this.svgElementName);
@@ -27782,20 +27782,20 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           } = this.#getTransform(rotation, rect);
           const svgFactory = AnnotationElement._svgFactory;
           const svg = svgFactory.create(width, height, true);
-          const g = this.#polylinesGroupElement = svgFactory.createElement("svg:g");
-          svg.append(g);
-          g.setAttribute("stroke-width", borderStyle.width || 1);
-          g.setAttribute("stroke-linecap", "round");
-          g.setAttribute("stroke-linejoin", "round");
-          g.setAttribute("stroke-miterlimit", 10);
-          g.setAttribute("stroke", "transparent");
-          g.setAttribute("fill", "transparent");
-          g.setAttribute("transform", transform);
+          const g2 = this.#polylinesGroupElement = svgFactory.createElement("svg:g");
+          svg.append(g2);
+          g2.setAttribute("stroke-width", borderStyle.width || 1);
+          g2.setAttribute("stroke-linecap", "round");
+          g2.setAttribute("stroke-linejoin", "round");
+          g2.setAttribute("stroke-miterlimit", 10);
+          g2.setAttribute("stroke", "transparent");
+          g2.setAttribute("fill", "transparent");
+          g2.setAttribute("transform", transform);
           for (const inkList of inkLists) {
             const polyline = svgFactory.createElement(this.svgElementName);
             this.#polylines.push(polyline);
             polyline.setAttribute("points", inkList.join(","));
-            g.append(polyline);
+            g2.append(polyline);
           }
           if (!popupRef && this.hasPopupData) {
             this.hasOwnCommentButton = true;
@@ -27812,13 +27812,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             points,
             rect
           } = params;
-          const g = this.#polylinesGroupElement;
+          const g2 = this.#polylinesGroupElement;
           if (thickness >= 0) {
-            g.setAttribute("stroke-width", thickness || 1);
+            g2.setAttribute("stroke-width", thickness || 1);
           }
           if (points) {
-            for (let i = 0, ii = this.#polylines.length; i < ii; i++) {
-              this.#polylines[i].setAttribute("points", points[i].join(","));
+            for (let i2 = 0, ii2 = this.#polylines.length; i2 < ii2; i2++) {
+              this.#polylines[i2].setAttribute("points", points[i2].join(","));
             }
           }
           if (rect) {
@@ -27827,9 +27827,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               width,
               height
             } = this.#getTransform(this.data.rotation, rect);
-            const root = g.parentElement;
+            const root = g2.parentElement;
             root.setAttribute("viewBox", `0 0 ${width} ${height}`);
-            g.setAttribute("transform", transform);
+            g2.setAttribute("transform", transform);
           }
         }
         getElementsToTriggerPopup() {
@@ -28454,9 +28454,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             }
             if (Array.isArray(canvas)) {
               let lastCanvas = firstCanvas;
-              for (let i = 1, ii = canvas.length; i < ii; i++) {
-                lastCanvas.after(canvas[i]);
-                lastCanvas = canvas[i];
+              for (let i2 = 1, ii2 = canvas.length; i2 < ii2; i2++) {
+                lastCanvas.after(canvas[i2]);
+                lastCanvas = canvas[i2];
               }
             }
             this.#annotationCanvasMap.delete(id);
@@ -28674,8 +28674,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             keepUndo: true
           });
         }
-        _translateEmpty(x, y) {
-          this._uiManager.translateSelectedEditors(x, y, true);
+        _translateEmpty(x2, y2) {
+          this._uiManager.translateSelectedEditors(x2, y2, true);
         }
         getInitialTranslation() {
           const scale = this.parentScale;
@@ -29002,9 +29002,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             bufferBefore.push(startContainer.nodeValue.slice(0, startOffset).replaceAll(EOL_PATTERN, ""));
           } else if (startContainer === this.editorDiv) {
             let buffer = bufferBefore;
-            let i = 0;
+            let i2 = 0;
             for (const child of this.editorDiv.childNodes) {
-              if (i++ === startOffset) {
+              if (i2++ === startOffset) {
                 buffer = bufferAfter;
               }
               buffer.push(_FreeTextEditor.#getNodeContent(child));
@@ -29143,7 +29143,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             color,
             pageIndex
           } = this._initialData;
-          return this.hasEditedComment || this._hasBeenMoved || serialized.value !== value || serialized.fontSize !== fontSize || serialized.color.some((c, i) => c !== color[i]) || serialized.pageIndex !== pageIndex;
+          return this.hasEditedComment || this._hasBeenMoved || serialized.value !== value || serialized.fontSize !== fontSize || serialized.color.some((c2, i2) => c2 !== color[i2]) || serialized.pageIndex !== pageIndex;
         }
         renderAnnotationElement(annotation) {
           const content = super.renderAnnotationElement(annotation);
@@ -29420,10 +29420,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const options = this._drawingOptions;
           const savedColor = options[colorName];
           const savedOpacity = options[opacityName];
-          const setter = (c, op) => {
-            options.updateProperty(colorName, c);
+          const setter = (c2, op) => {
+            options.updateProperty(colorName, c2);
             options.updateProperty(opacityName, op);
-            this._drawOutlines.updateProperty(colorName, c);
+            this._drawOutlines.updateProperty(colorName, c2);
             this._drawOutlines.updateProperty(opacityName, op);
             this.parent?.drawLayer.updateProperties(this._drawId, options.toSVGProperties());
             this.onUpdatedColor();
@@ -29582,26 +29582,26 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             this.#internalDiv.style.clipPath = this._clipPathId;
           }
         }
-        #convertToParentSpace([x, y, width, height]) {
+        #convertToParentSpace([x2, y2, width, height]) {
           const {
             parentDimensions: [pW, pH],
             _drawRotation: rotation
           } = this;
           switch (rotation) {
             case 90:
-              return [y, 1 - x, width * (pH / pW), height * (pW / pH)];
+              return [y2, 1 - x2, width * (pH / pW), height * (pW / pH)];
             case 180:
-              return [1 - x, 1 - y, width, height];
+              return [1 - x2, 1 - y2, width, height];
             case 270:
-              return [1 - y, x, width * (pH / pW), height * (pW / pH)];
+              return [1 - y2, x2, width * (pH / pW), height * (pW / pH)];
             default:
-              return [x, y, width, height];
+              return [x2, y2, width, height];
           }
         }
         #convertToDrawSpace() {
           const {
-            x,
-            y,
+            x: x2,
+            y: y2,
             width,
             height,
             parentDimensions: [pW, pH],
@@ -29609,13 +29609,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           } = this;
           switch (rotation) {
             case 90:
-              return [1 - y, x, width * (pW / pH), height * (pH / pW)];
+              return [1 - y2, x2, width * (pW / pH), height * (pH / pW)];
             case 180:
-              return [1 - x, 1 - y, width, height];
+              return [1 - x2, 1 - y2, width, height];
             case 270:
-              return [y, 1 - x, width * (pW / pH), height * (pH / pW)];
+              return [y2, 1 - x2, width * (pW / pH), height * (pH / pW)];
             default:
-              return [x, y, width, height];
+              return [x2, y2, width, height];
           }
         }
         #updateBbox(bbox) {
@@ -29628,8 +29628,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         #rotateBox(parentRotation = this.parentRotation) {
           const {
-            x,
-            y,
+            x: x2,
+            y: y2,
             width,
             height,
             _drawRotation: rotation,
@@ -29637,37 +29637,37 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           } = this;
           switch ((rotation * 4 + parentRotation) / 90) {
             case 1:
-              return [1 - y - height, x, height, width];
+              return [1 - y2 - height, x2, height, width];
             case 2:
-              return [1 - x - width, 1 - y - height, width, height];
+              return [1 - x2 - width, 1 - y2 - height, width, height];
             case 3:
-              return [y, 1 - x - width, height, width];
+              return [y2, 1 - x2 - width, height, width];
             case 4:
-              return [x, y - width * (pW / pH), height * (pH / pW), width * (pW / pH)];
+              return [x2, y2 - width * (pW / pH), height * (pH / pW), width * (pW / pH)];
             case 5:
-              return [1 - y, x, width * (pW / pH), height * (pH / pW)];
+              return [1 - y2, x2, width * (pW / pH), height * (pH / pW)];
             case 6:
-              return [1 - x - height * (pH / pW), 1 - y, height * (pH / pW), width * (pW / pH)];
+              return [1 - x2 - height * (pH / pW), 1 - y2, height * (pH / pW), width * (pW / pH)];
             case 7:
-              return [y - width * (pW / pH), 1 - x - height * (pH / pW), width * (pW / pH), height * (pH / pW)];
+              return [y2 - width * (pW / pH), 1 - x2 - height * (pH / pW), width * (pW / pH), height * (pH / pW)];
             case 8:
-              return [x - width, y - height, width, height];
+              return [x2 - width, y2 - height, width, height];
             case 9:
-              return [1 - y, x - width, height, width];
+              return [1 - y2, x2 - width, height, width];
             case 10:
-              return [1 - x, 1 - y, width, height];
+              return [1 - x2, 1 - y2, width, height];
             case 11:
-              return [y - height, 1 - x, height, width];
+              return [y2 - height, 1 - x2, height, width];
             case 12:
-              return [x - height * (pH / pW), y, height * (pH / pW), width * (pW / pH)];
+              return [x2 - height * (pH / pW), y2, height * (pH / pW), width * (pW / pH)];
             case 13:
-              return [1 - y - width * (pW / pH), x - height * (pH / pW), width * (pW / pH), height * (pH / pW)];
+              return [1 - y2 - width * (pW / pH), x2 - height * (pH / pW), width * (pW / pH), height * (pH / pW)];
             case 14:
-              return [1 - x, 1 - y - width * (pW / pH), height * (pH / pW), width * (pW / pH)];
+              return [1 - x2, 1 - y2 - width * (pW / pH), height * (pH / pW), width * (pW / pH)];
             case 15:
-              return [y, 1 - x, width * (pW / pH), height * (pH / pW)];
+              return [y2, 1 - x2, width * (pW / pH), height * (pH / pW)];
             default:
-              return [x, y, width, height];
+              return [x2, y2, width, height];
           }
         }
         rotate(parentRotation = this.parentRotation) {
@@ -29797,7 +29797,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             return;
           }
           const target = this._getDrawingTarget(parent, event);
-          const [x, y] = this._getPointerCoords(event);
+          const [x2, y2] = this._getPointerCoords(event);
           const {
             viewport: {
               rotation
@@ -29812,25 +29812,25 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const ac = _DrawingEditor.#currentDrawingAC = new AbortController();
           const signal = parent.combinedSignal(ac);
           CurrentPointers.setPointer(pointerType, pointerId);
-          window.addEventListener("pointerup", (e) => {
-            if (CurrentPointers.isSamePointerIdOrRemove(e.pointerId)) {
-              this._endDraw(e);
+          window.addEventListener("pointerup", (e2) => {
+            if (CurrentPointers.isSamePointerIdOrRemove(e2.pointerId)) {
+              this._endDraw(e2);
             }
           }, {
             signal
           });
-          window.addEventListener("pointercancel", (e) => {
-            if (CurrentPointers.isSamePointerIdOrRemove(e.pointerId)) {
+          window.addEventListener("pointercancel", (e2) => {
+            if (CurrentPointers.isSamePointerIdOrRemove(e2.pointerId)) {
               this._endDrawingSession();
             }
           }, {
             signal
           });
-          window.addEventListener("pointerdown", (e) => {
-            if (!CurrentPointers.isSamePointerType(e.pointerType)) {
+          window.addEventListener("pointerdown", (e2) => {
+            if (!CurrentPointers.isSamePointerType(e2.pointerType)) {
               return;
             }
-            CurrentPointers.initializeAndAddPointerId(e.pointerId);
+            CurrentPointers.initializeAndAddPointerId(e2.pointerId);
             if (_DrawingEditor.#currentDraw.isCancellable()) {
               _DrawingEditor.#currentDraw.removeLastElement();
               if (_DrawingEditor.#currentDraw.isEmpty()) {
@@ -29850,9 +29850,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           target.addEventListener("pointermove", this._drawMove.bind(this), {
             signal
           });
-          target.addEventListener("touchmove", (e) => {
-            if (CurrentPointers.isSameTimeStamp(e.timeStamp)) {
-              stopEvent(e);
+          target.addEventListener("touchmove", (e2) => {
+            if (CurrentPointers.isSameTimeStamp(e2.timeStamp)) {
+              stopEvent(e2);
             }
           }, {
             signal
@@ -29861,13 +29861,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           parent.toggleDrawing();
           uiManager._editorUndoBar?.hide();
           if (_DrawingEditor.#currentDraw) {
-            parent.drawLayer.updateProperties(this._currentDrawId, _DrawingEditor.#currentDraw.startNew(x, y, parentWidth, parentHeight, rotation, event.timeStamp));
+            parent.drawLayer.updateProperties(this._currentDrawId, _DrawingEditor.#currentDraw.startNew(x2, y2, parentWidth, parentHeight, rotation, event.timeStamp));
             return;
           }
           uiManager.updateUIForDefaultProperties(this);
           _DrawingEditor.#currentDraw = this.createDrawerInstance({
-            x,
-            y,
+            x: x2,
+            y: y2,
             box: [boxX, boxY, parentWidth, parentHeight],
             rotation,
             parent,
@@ -30064,61 +30064,61 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         getPathTranslatedSVGProperties(_bbox, _parentDimensions) {
           return {};
         }
-        static _rotateBox([x, y, width, height], angle) {
+        static _rotateBox([x2, y2, width, height], angle) {
           switch (angle) {
             case 90:
-              return [1 - y - height, x, height, width];
+              return [1 - y2 - height, x2, height, width];
             case 180:
-              return [1 - x - width, 1 - y - height, width, height];
+              return [1 - x2 - width, 1 - y2 - height, width, height];
             case 270:
-              return [y, 1 - x - width, height, width];
+              return [y2, 1 - x2 - width, height, width];
           }
-          return [x, y, width, height];
+          return [x2, y2, width, height];
         }
         static _rescale(src, tx, ty, sx, sy, dest) {
           dest ||= new Float32Array(src.length);
-          for (let i = 0, ii = src.length; i < ii; i += 2) {
-            dest[i] = tx + src[i] * sx;
-            dest[i + 1] = ty + src[i + 1] * sy;
+          for (let i2 = 0, ii2 = src.length; i2 < ii2; i2 += 2) {
+            dest[i2] = tx + src[i2] * sx;
+            dest[i2 + 1] = ty + src[i2 + 1] * sy;
           }
           return dest;
         }
         static _rescaleAndSwap(src, tx, ty, sx, sy, dest) {
           dest ||= new Float32Array(src.length);
-          for (let i = 0, ii = src.length; i < ii; i += 2) {
-            dest[i] = tx + src[i + 1] * sx;
-            dest[i + 1] = ty + src[i] * sy;
+          for (let i2 = 0, ii2 = src.length; i2 < ii2; i2 += 2) {
+            dest[i2] = tx + src[i2 + 1] * sx;
+            dest[i2 + 1] = ty + src[i2] * sy;
           }
           return dest;
         }
         static _translate(src, tx, ty, dest) {
           dest ||= new Float32Array(src.length);
-          for (let i = 0, ii = src.length; i < ii; i += 2) {
-            dest[i] = tx + src[i];
-            dest[i + 1] = ty + src[i + 1];
+          for (let i2 = 0, ii2 = src.length; i2 < ii2; i2 += 2) {
+            dest[i2] = tx + src[i2];
+            dest[i2 + 1] = ty + src[i2 + 1];
           }
           return dest;
         }
-        static svgRound(x) {
-          return Math.round(x * 1e4);
+        static svgRound(x2) {
+          return Math.round(x2 * 1e4);
         }
-        static _normalizePoint(x, y, parentWidth, parentHeight, rotation, dest = []) {
+        static _normalizePoint(x2, y2, parentWidth, parentHeight, rotation, dest = []) {
           switch (rotation) {
             case 90:
-              dest[0] = 1 - y / parentWidth;
-              dest[1] = x / parentHeight;
+              dest[0] = 1 - y2 / parentWidth;
+              dest[1] = x2 / parentHeight;
               break;
             case 180:
-              dest[0] = 1 - x / parentWidth;
-              dest[1] = 1 - y / parentHeight;
+              dest[0] = 1 - x2 / parentWidth;
+              dest[1] = 1 - y2 / parentHeight;
               break;
             case 270:
-              dest[0] = y / parentWidth;
-              dest[1] = 1 - x / parentHeight;
+              dest[0] = y2 / parentWidth;
+              dest[1] = 1 - x2 / parentHeight;
               break;
             default:
-              dest[0] = x / parentWidth;
-              dest[1] = y / parentHeight;
+              dest[0] = x2 / parentWidth;
+              dest[1] = y2 / parentHeight;
               break;
           }
           return dest;
@@ -30145,16 +30145,16 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         static #MIN_DIST = 8;
         static #MIN_DIFF = 2;
         static #MIN = _FreeDrawOutliner.#MIN_DIST + _FreeDrawOutliner.#MIN_DIFF;
-        constructor(x, y, box, scaleFactor, thickness, isLTR, innerMargin = 0) {
+        constructor(x2, y2, box, scaleFactor, thickness, isLTR, innerMargin = 0) {
           this.#box = box;
           this.#thickness = thickness * scaleFactor;
           this.#isLTR = isLTR;
-          this.#last.set([NaN, NaN, NaN, NaN, x, y], 6);
+          this.#last.set([NaN, NaN, NaN, NaN, x2, y2], 6);
           this.#innerMargin = innerMargin;
           this.#min_dist = _FreeDrawOutliner.#MIN_DIST * scaleFactor;
           this.#min = _FreeDrawOutliner.#MIN * scaleFactor;
           this.#scaleFactor = scaleFactor;
-          this.#points.push(x, y);
+          this.#points.push(x2, y2);
         }
         isEmpty() {
           return isNaN(this.#last[8]);
@@ -30174,39 +30174,39 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         #getLastCoords() {
           const lastTop = this.#last.subarray(4, 6);
           const lastBottom = this.#last.subarray(16, 18);
-          const [x, y, width, height] = this.#box;
-          return [(this.#lastX + (lastTop[0] - lastBottom[0]) / 2 - x) / width, (this.#lastY + (lastTop[1] - lastBottom[1]) / 2 - y) / height, (this.#lastX + (lastBottom[0] - lastTop[0]) / 2 - x) / width, (this.#lastY + (lastBottom[1] - lastTop[1]) / 2 - y) / height];
+          const [x2, y2, width, height] = this.#box;
+          return [(this.#lastX + (lastTop[0] - lastBottom[0]) / 2 - x2) / width, (this.#lastY + (lastTop[1] - lastBottom[1]) / 2 - y2) / height, (this.#lastX + (lastBottom[0] - lastTop[0]) / 2 - x2) / width, (this.#lastY + (lastBottom[1] - lastTop[1]) / 2 - y2) / height];
         }
-        add(x, y) {
-          this.#lastX = x;
-          this.#lastY = y;
+        add(x2, y2) {
+          this.#lastX = x2;
+          this.#lastY = y2;
           const [layerX, layerY, layerWidth, layerHeight] = this.#box;
-          let [x1, y1, x2, y2] = this.#last.subarray(8, 12);
-          const diffX = x - x2;
-          const diffY = y - y2;
-          const d = Math.hypot(diffX, diffY);
-          if (d < this.#min) {
+          let [x1, y1, x22, y22] = this.#last.subarray(8, 12);
+          const diffX = x2 - x22;
+          const diffY = y2 - y22;
+          const d2 = Math.hypot(diffX, diffY);
+          if (d2 < this.#min) {
             return false;
           }
-          const diffD = d - this.#min_dist;
-          const K = diffD / d;
-          const shiftX = K * diffX;
-          const shiftY = K * diffY;
+          const diffD = d2 - this.#min_dist;
+          const K2 = diffD / d2;
+          const shiftX = K2 * diffX;
+          const shiftY = K2 * diffY;
           let x0 = x1;
           let y0 = y1;
-          x1 = x2;
-          y1 = y2;
-          x2 += shiftX;
-          y2 += shiftY;
-          this.#points?.push(x, y);
+          x1 = x22;
+          y1 = y22;
+          x22 += shiftX;
+          y22 += shiftY;
+          this.#points?.push(x2, y2);
           const nX = -shiftY / diffD;
           const nY = shiftX / diffD;
           const thX = nX * this.#thickness;
           const thY = nY * this.#thickness;
           this.#last.set(this.#last.subarray(2, 8), 0);
-          this.#last.set([x2 + thX, y2 + thY], 4);
+          this.#last.set([x22 + thX, y22 + thY], 4);
           this.#last.set(this.#last.subarray(14, 18), 12);
-          this.#last.set([x2 - thX, y2 - thY], 16);
+          this.#last.set([x22 - thX, y22 - thY], 16);
           if (isNaN(this.#last[6])) {
             if (this.#top.length === 0) {
               this.#last.set([x1 + thX, y1 + thY], 2);
@@ -30214,22 +30214,22 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               this.#last.set([x1 - thX, y1 - thY], 14);
               this.#bottom.push(NaN, NaN, NaN, NaN, (x1 - thX - layerX) / layerWidth, (y1 - thY - layerY) / layerHeight);
             }
-            this.#last.set([x0, y0, x1, y1, x2, y2], 6);
+            this.#last.set([x0, y0, x1, y1, x22, y22], 6);
             return !this.isEmpty();
           }
-          this.#last.set([x0, y0, x1, y1, x2, y2], 6);
+          this.#last.set([x0, y0, x1, y1, x22, y22], 6);
           const angle = Math.abs(Math.atan2(y0 - y1, x0 - x1) - Math.atan2(shiftY, shiftX));
           if (angle < Math.PI / 2) {
-            [x1, y1, x2, y2] = this.#last.subarray(2, 6);
-            this.#top.push(NaN, NaN, NaN, NaN, ((x1 + x2) / 2 - layerX) / layerWidth, ((y1 + y2) / 2 - layerY) / layerHeight);
+            [x1, y1, x22, y22] = this.#last.subarray(2, 6);
+            this.#top.push(NaN, NaN, NaN, NaN, ((x1 + x22) / 2 - layerX) / layerWidth, ((y1 + y22) / 2 - layerY) / layerHeight);
             [x1, y1, x0, y0] = this.#last.subarray(14, 18);
             this.#bottom.push(NaN, NaN, NaN, NaN, ((x0 + x1) / 2 - layerX) / layerWidth, ((y0 + y1) / 2 - layerY) / layerHeight);
             return true;
           }
-          [x0, y0, x1, y1, x2, y2] = this.#last.subarray(0, 6);
-          this.#top.push(((x0 + 5 * x1) / 6 - layerX) / layerWidth, ((y0 + 5 * y1) / 6 - layerY) / layerHeight, ((5 * x1 + x2) / 6 - layerX) / layerWidth, ((5 * y1 + y2) / 6 - layerY) / layerHeight, ((x1 + x2) / 2 - layerX) / layerWidth, ((y1 + y2) / 2 - layerY) / layerHeight);
-          [x2, y2, x1, y1, x0, y0] = this.#last.subarray(12, 18);
-          this.#bottom.push(((x0 + 5 * x1) / 6 - layerX) / layerWidth, ((y0 + 5 * y1) / 6 - layerY) / layerHeight, ((5 * x1 + x2) / 6 - layerX) / layerWidth, ((5 * y1 + y2) / 6 - layerY) / layerHeight, ((x1 + x2) / 2 - layerX) / layerWidth, ((y1 + y2) / 2 - layerY) / layerHeight);
+          [x0, y0, x1, y1, x22, y22] = this.#last.subarray(0, 6);
+          this.#top.push(((x0 + 5 * x1) / 6 - layerX) / layerWidth, ((y0 + 5 * y1) / 6 - layerY) / layerHeight, ((5 * x1 + x22) / 6 - layerX) / layerWidth, ((5 * y1 + y22) / 6 - layerY) / layerHeight, ((x1 + x22) / 2 - layerX) / layerWidth, ((y1 + y22) / 2 - layerY) / layerHeight);
+          [x22, y22, x1, y1, x0, y0] = this.#last.subarray(12, 18);
+          this.#bottom.push(((x0 + 5 * x1) / 6 - layerX) / layerWidth, ((y0 + 5 * y1) / 6 - layerY) / layerHeight, ((5 * x1 + x22) / 6 - layerX) / layerWidth, ((5 * y1 + y22) / 6 - layerY) / layerHeight, ((x1 + x22) / 2 - layerX) / layerWidth, ((y1 + y22) / 2 - layerY) / layerHeight);
           return true;
         }
         toSVGPath() {
@@ -30243,39 +30243,39 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           const buffer = [];
           buffer.push(`M${top[4]} ${top[5]}`);
-          for (let i = 6; i < top.length; i += 6) {
-            if (isNaN(top[i])) {
-              buffer.push(`L${top[i + 4]} ${top[i + 5]}`);
+          for (let i2 = 6; i2 < top.length; i2 += 6) {
+            if (isNaN(top[i2])) {
+              buffer.push(`L${top[i2 + 4]} ${top[i2 + 5]}`);
             } else {
-              buffer.push(`C${top[i]} ${top[i + 1]} ${top[i + 2]} ${top[i + 3]} ${top[i + 4]} ${top[i + 5]}`);
+              buffer.push(`C${top[i2]} ${top[i2 + 1]} ${top[i2 + 2]} ${top[i2 + 3]} ${top[i2 + 4]} ${top[i2 + 5]}`);
             }
           }
           this.#toSVGPathEnd(buffer);
-          for (let i = bottom.length - 6; i >= 6; i -= 6) {
-            if (isNaN(bottom[i])) {
-              buffer.push(`L${bottom[i + 4]} ${bottom[i + 5]}`);
+          for (let i2 = bottom.length - 6; i2 >= 6; i2 -= 6) {
+            if (isNaN(bottom[i2])) {
+              buffer.push(`L${bottom[i2 + 4]} ${bottom[i2 + 5]}`);
             } else {
-              buffer.push(`C${bottom[i]} ${bottom[i + 1]} ${bottom[i + 2]} ${bottom[i + 3]} ${bottom[i + 4]} ${bottom[i + 5]}`);
+              buffer.push(`C${bottom[i2]} ${bottom[i2 + 1]} ${bottom[i2 + 2]} ${bottom[i2 + 3]} ${bottom[i2 + 4]} ${bottom[i2 + 5]}`);
             }
           }
           this.#toSVGPathStart(buffer);
           return buffer.join(" ");
         }
         #toSVGPathTwoPoints() {
-          const [x, y, width, height] = this.#box;
+          const [x2, y2, width, height] = this.#box;
           const [lastTopX, lastTopY, lastBottomX, lastBottomY] = this.#getLastCoords();
-          return `M${(this.#last[2] - x) / width} ${(this.#last[3] - y) / height} L${(this.#last[4] - x) / width} ${(this.#last[5] - y) / height} L${lastTopX} ${lastTopY} L${lastBottomX} ${lastBottomY} L${(this.#last[16] - x) / width} ${(this.#last[17] - y) / height} L${(this.#last[14] - x) / width} ${(this.#last[15] - y) / height} Z`;
+          return `M${(this.#last[2] - x2) / width} ${(this.#last[3] - y2) / height} L${(this.#last[4] - x2) / width} ${(this.#last[5] - y2) / height} L${lastTopX} ${lastTopY} L${lastBottomX} ${lastBottomY} L${(this.#last[16] - x2) / width} ${(this.#last[17] - y2) / height} L${(this.#last[14] - x2) / width} ${(this.#last[15] - y2) / height} Z`;
         }
         #toSVGPathStart(buffer) {
           const bottom = this.#bottom;
           buffer.push(`L${bottom[4]} ${bottom[5]} Z`);
         }
         #toSVGPathEnd(buffer) {
-          const [x, y, width, height] = this.#box;
+          const [x2, y2, width, height] = this.#box;
           const lastTop = this.#last.subarray(4, 6);
           const lastBottom = this.#last.subarray(16, 18);
           const [lastTopX, lastTopY, lastBottomX, lastBottomY] = this.#getLastCoords();
-          buffer.push(`L${(lastTop[0] - x) / width} ${(lastTop[1] - y) / height} L${lastTopX} ${lastTopY} L${lastBottomX} ${lastBottomY} L${(lastBottom[0] - x) / width} ${(lastBottom[1] - y) / height}`);
+          buffer.push(`L${(lastTop[0] - x2) / width} ${(lastTop[1] - y2) / height} L${lastTopX} ${lastTopY} L${lastBottomX} ${lastBottomY} L${(lastBottom[0] - x2) / width} ${(lastBottom[1] - y2) / height}`);
         }
         newFreeDrawOutline(outline, points, box, scaleFactor, innerMargin, isLTR) {
           return new FreeDrawOutline(outline, points, box, scaleFactor, innerMargin, isLTR);
@@ -30286,9 +30286,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const last2 = this.#last;
           const [layerX, layerY, layerWidth, layerHeight] = this.#box;
           const points = new Float32Array((this.#points?.length ?? 0) + 2);
-          for (let i = 0, ii = points.length - 2; i < ii; i += 2) {
-            points[i] = (this.#points[i] - layerX) / layerWidth;
-            points[i + 1] = (this.#points[i + 1] - layerY) / layerHeight;
+          for (let i2 = 0, ii2 = points.length - 2; i2 < ii2; i2 += 2) {
+            points[i2] = (this.#points[i2] - layerX) / layerWidth;
+            points[i2 + 1] = (this.#points[i2 + 1] - layerY) / layerHeight;
           }
           points[points.length - 2] = (this.#lastX - layerX) / layerWidth;
           points[points.length - 1] = (this.#lastY - layerY) / layerHeight;
@@ -30296,29 +30296,29 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             return this.#getOutlineTwoPoints(points);
           }
           const outline = new Float32Array(this.#top.length + 24 + this.#bottom.length);
-          let N = top.length;
-          for (let i = 0; i < N; i += 2) {
-            if (isNaN(top[i])) {
-              outline[i] = outline[i + 1] = NaN;
+          let N2 = top.length;
+          for (let i2 = 0; i2 < N2; i2 += 2) {
+            if (isNaN(top[i2])) {
+              outline[i2] = outline[i2 + 1] = NaN;
               continue;
             }
-            outline[i] = top[i];
-            outline[i + 1] = top[i + 1];
+            outline[i2] = top[i2];
+            outline[i2 + 1] = top[i2 + 1];
           }
-          N = this.#getOutlineEnd(outline, N);
-          for (let i = bottom.length - 6; i >= 6; i -= 6) {
-            for (let j = 0; j < 6; j += 2) {
-              if (isNaN(bottom[i + j])) {
-                outline[N] = outline[N + 1] = NaN;
-                N += 2;
+          N2 = this.#getOutlineEnd(outline, N2);
+          for (let i2 = bottom.length - 6; i2 >= 6; i2 -= 6) {
+            for (let j2 = 0; j2 < 6; j2 += 2) {
+              if (isNaN(bottom[i2 + j2])) {
+                outline[N2] = outline[N2 + 1] = NaN;
+                N2 += 2;
                 continue;
               }
-              outline[N] = bottom[i + j];
-              outline[N + 1] = bottom[i + j + 1];
-              N += 2;
+              outline[N2] = bottom[i2 + j2];
+              outline[N2 + 1] = bottom[i2 + j2 + 1];
+              N2 += 2;
             }
           }
-          this.#getOutlineStart(outline, N);
+          this.#getOutlineStart(outline, N2);
           return this.newFreeDrawOutline(outline, points, this.#box, this.#scaleFactor, this.#innerMargin, this.#isLTR);
         }
         #getOutlineTwoPoints(points) {
@@ -30362,24 +30362,24 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.firstPoint = [NaN, NaN];
           this.lastPoint = [NaN, NaN];
           this.#computeMinMax(isLTR);
-          const [x, y, width, height] = this.#bbox;
-          for (let i = 0, ii = outline.length; i < ii; i += 2) {
-            outline[i] = (outline[i] - x) / width;
-            outline[i + 1] = (outline[i + 1] - y) / height;
+          const [x2, y2, width, height] = this.#bbox;
+          for (let i2 = 0, ii2 = outline.length; i2 < ii2; i2 += 2) {
+            outline[i2] = (outline[i2] - x2) / width;
+            outline[i2 + 1] = (outline[i2 + 1] - y2) / height;
           }
-          for (let i = 0, ii = points.length; i < ii; i += 2) {
-            points[i] = (points[i] - x) / width;
-            points[i + 1] = (points[i + 1] - y) / height;
+          for (let i2 = 0, ii2 = points.length; i2 < ii2; i2 += 2) {
+            points[i2] = (points[i2] - x2) / width;
+            points[i2 + 1] = (points[i2 + 1] - y2) / height;
           }
         }
         toSVGPath() {
           const buffer = [`M${this.#outline[4]} ${this.#outline[5]}`];
-          for (let i = 6, ii = this.#outline.length; i < ii; i += 6) {
-            if (isNaN(this.#outline[i])) {
-              buffer.push(`L${this.#outline[i + 4]} ${this.#outline[i + 5]}`);
+          for (let i2 = 6, ii2 = this.#outline.length; i2 < ii2; i2 += 6) {
+            if (isNaN(this.#outline[i2])) {
+              buffer.push(`L${this.#outline[i2 + 4]} ${this.#outline[i2 + 5]}`);
               continue;
             }
-            buffer.push(`C${this.#outline[i]} ${this.#outline[i + 1]} ${this.#outline[i + 2]} ${this.#outline[i + 3]} ${this.#outline[i + 4]} ${this.#outline[i + 5]}`);
+            buffer.push(`C${this.#outline[i2]} ${this.#outline[i2 + 1]} ${this.#outline[i2 + 2]} ${this.#outline[i2 + 3]} ${this.#outline[i2 + 4]} ${this.#outline[i2 + 5]}`);
           }
           buffer.push("Z");
           return buffer.join(" ");
@@ -30423,25 +30423,25 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           let lastPointY = lastY;
           const ltrCallback = isLTR ? Math.max : Math.min;
           const bezierBbox = new Float32Array(4);
-          for (let i = 6, ii = outline.length; i < ii; i += 6) {
-            const x = outline[i + 4], y = outline[i + 5];
-            if (isNaN(outline[i])) {
-              Util.pointBoundingBox(x, y, minMax);
-              if (firstPointY > y) {
-                firstPointX = x;
-                firstPointY = y;
-              } else if (firstPointY === y) {
-                firstPointX = ltrCallback(firstPointX, x);
+          for (let i2 = 6, ii2 = outline.length; i2 < ii2; i2 += 6) {
+            const x2 = outline[i2 + 4], y2 = outline[i2 + 5];
+            if (isNaN(outline[i2])) {
+              Util.pointBoundingBox(x2, y2, minMax);
+              if (firstPointY > y2) {
+                firstPointX = x2;
+                firstPointY = y2;
+              } else if (firstPointY === y2) {
+                firstPointX = ltrCallback(firstPointX, x2);
               }
-              if (lastPointY < y) {
-                lastPointX = x;
-                lastPointY = y;
-              } else if (lastPointY === y) {
-                lastPointX = ltrCallback(lastPointX, x);
+              if (lastPointY < y2) {
+                lastPointX = x2;
+                lastPointY = y2;
+              } else if (lastPointY === y2) {
+                lastPointX = ltrCallback(lastPointX, x2);
               }
             } else {
               bezierBbox.set(BBOX_INIT, 0);
-              Util.bezierBoundingBox(lastX, lastY, ...outline.slice(i, i + 6), bezierBbox);
+              Util.bezierBoundingBox(lastX, lastY, ...outline.slice(i2, i2 + 6), bezierBbox);
               Util.rectBoundingBox(...bezierBbox, minMax);
               if (firstPointY > bezierBbox[1]) {
                 firstPointX = bezierBbox[0];
@@ -30456,8 +30456,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 lastPointX = ltrCallback(lastPointX, bezierBbox[2]);
               }
             }
-            lastX = x;
-            lastY = y;
+            lastX = x2;
+            lastY = y2;
           }
           const bbox = this.#bbox;
           bbox[0] = minMax[0] - this.#innerMargin;
@@ -30470,8 +30470,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         get box() {
           return this.#bbox;
         }
-        newOutliner(x, y, box, scaleFactor, thickness, isLTR, innerMargin = 0) {
-          return new FreeDrawOutliner(x, y, box, scaleFactor, thickness, isLTR, innerMargin);
+        newOutliner(x2, y2, box, scaleFactor, thickness, isLTR, innerMargin = 0) {
+          return new FreeDrawOutliner(x2, y2, box, scaleFactor, thickness, isLTR, innerMargin);
         }
         updateThickness(thickness) {
           const outline = this.getNewOutline(thickness);
@@ -30483,16 +30483,16 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return this.#bbox;
         }
         getNewOutline(thickness, innerMargin) {
-          const [x, y, width, height] = this.#bbox;
+          const [x2, y2, width, height] = this.#bbox;
           const [layerX, layerY, layerWidth, layerHeight] = this.#box;
           const sx = width * layerWidth;
           const sy = height * layerHeight;
-          const tx = x * layerWidth + layerX;
-          const ty = y * layerHeight + layerY;
+          const tx = x2 * layerWidth + layerX;
+          const ty = y2 * layerHeight + layerY;
           const points = this.#points;
           const outliner = this.newOutliner(points[0] * sx + tx, points[1] * sy + ty, this.#box, this.#scaleFactor, thickness, this.#isLTR, innerMargin ?? this.#innerMargin);
-          for (let i = 2, ii = points.length; i < ii; i += 2) {
-            outliner.add(points[i] * sx + tx, points[i + 1] * sy + ty);
+          for (let i2 = 2, ii2 = points.length; i2 < ii2; i2 += 2) {
+            outliner.add(points[i2] * sx + tx, points[i2 + 1] * sy + ty);
           }
           return outliner.getOutlines();
         }
@@ -30508,19 +30508,19 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const NUMBER_OF_DIGITS = 4;
           const EPSILON = 10 ** -NUMBER_OF_DIGITS;
           for (const {
-            x,
-            y,
+            x: x2,
+            y: y2,
             width,
             height
           } of boxes) {
-            const x1 = Math.floor((x - borderWidth) / EPSILON) * EPSILON;
-            const x2 = Math.ceil((x + width + borderWidth) / EPSILON) * EPSILON;
-            const y1 = Math.floor((y - borderWidth) / EPSILON) * EPSILON;
-            const y2 = Math.ceil((y + height + borderWidth) / EPSILON) * EPSILON;
-            const left = [x1, y1, y2, true];
-            const right = [x2, y1, y2, false];
+            const x1 = Math.floor((x2 - borderWidth) / EPSILON) * EPSILON;
+            const x22 = Math.ceil((x2 + width + borderWidth) / EPSILON) * EPSILON;
+            const y1 = Math.floor((y2 - borderWidth) / EPSILON) * EPSILON;
+            const y22 = Math.ceil((y2 + height + borderWidth) / EPSILON) * EPSILON;
+            const left = [x1, y1, y22, true];
+            const right = [x22, y1, y22, false];
             this.#verticalEdges.push(left, right);
-            Util.rectBoundingBox(x1, y1, x2, y2, minMax);
+            Util.rectBoundingBox(x1, y1, x22, y22, minMax);
           }
           const bboxWidth = minMax[2] - minMax[0] + 2 * innerMargin;
           const bboxHeight = minMax[3] - minMax[1] + 2 * innerMargin;
@@ -30531,23 +30531,23 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const lastEdge = this.#verticalEdges.at(isLTR ? -1 : -2);
           const lastPoint = [lastEdge[0], lastEdge[2]];
           for (const edge of this.#verticalEdges) {
-            const [x, y1, y2, left] = edge;
+            const [x2, y1, y2, left] = edge;
             if (!left && isLTR) {
               if (y1 < firstPointY) {
                 firstPointY = y1;
-                firstPointX = x;
+                firstPointX = x2;
               } else if (y1 === firstPointY) {
-                firstPointX = Math.max(firstPointX, x);
+                firstPointX = Math.max(firstPointX, x2);
               }
             } else if (left && !isLTR) {
               if (y1 < firstPointY) {
                 firstPointY = y1;
-                firstPointX = x;
+                firstPointX = x2;
               } else if (y1 === firstPointY) {
-                firstPointX = Math.min(firstPointX, x);
+                firstPointX = Math.min(firstPointX, x2);
               }
             }
-            edge[0] = (x - shiftedMinX) / bboxWidth;
+            edge[0] = (x2 - shiftedMinX) / bboxWidth;
             edge[1] = (y1 - shiftedMinY) / bboxHeight;
             edge[2] = (y2 - shiftedMinY) / bboxHeight;
           }
@@ -30556,7 +30556,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.#lastPoint = lastPoint;
         }
         getOutlines() {
-          this.#verticalEdges.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+          this.#verticalEdges.sort((a2, b2) => a2[0] - b2[0] || a2[1] - b2[1] || a2[2] - b2[2]);
           const outlineVerticalEdges = [];
           for (const edge of this.#verticalEdges) {
             if (edge[3]) {
@@ -30573,13 +30573,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const edges = [];
           const allEdges = /* @__PURE__ */ new Set();
           for (const edge of outlineVerticalEdges) {
-            const [x, y1, y2] = edge;
-            edges.push([x, y1, edge], [x, y2, edge]);
+            const [x2, y1, y2] = edge;
+            edges.push([x2, y1, edge], [x2, y2, edge]);
           }
-          edges.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-          for (let i = 0, ii = edges.length; i < ii; i += 2) {
-            const edge1 = edges[i][2];
-            const edge2 = edges[i + 1][2];
+          edges.sort((a2, b2) => a2[1] - b2[1] || a2[0] - b2[0]);
+          for (let i2 = 0, ii2 = edges.length; i2 < ii2; i2 += 2) {
+            const edge1 = edges[i2][2];
+            const edge2 = edges[i2 + 1][2];
             edge1.push(edge2);
             edge2.push(edge1);
             allEdges.add(edge1);
@@ -30588,26 +30588,26 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const outlines = [];
           while (allEdges.size > 0) {
             const edge = allEdges.values().next().value;
-            let [x, y1, y2, edge1, edge2] = edge;
+            let [x2, y1, y2, edge1, edge2] = edge;
             allEdges.delete(edge);
-            let lastPointX = x;
+            let lastPointX = x2;
             let lastPointY = y1;
-            const outline = [x, y2];
+            const outline = [x2, y2];
             outlines.push(outline);
             while (true) {
-              let e;
+              let e2;
               if (allEdges.has(edge1)) {
-                e = edge1;
+                e2 = edge1;
               } else if (allEdges.has(edge2)) {
-                e = edge2;
+                e2 = edge2;
               } else {
                 break;
               }
-              allEdges.delete(e);
-              [x, y1, y2, edge1, edge2] = e;
-              if (lastPointX !== x) {
-                outline.push(lastPointX, lastPointY, x, lastPointY === y1 ? y1 : y2);
-                lastPointX = x;
+              allEdges.delete(e2);
+              [x2, y1, y2, edge1, edge2] = e2;
+              if (lastPointX !== x2) {
+                outline.push(lastPointX, lastPointY, x2, lastPointY === y1 ? y1 : y2);
+                lastPointX = x2;
               }
               lastPointY = lastPointY === y1 ? y2 : y1;
             }
@@ -30615,17 +30615,17 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           return new HighlightOutline(outlines, this.#box, this.#firstPoint, this.#lastPoint);
         }
-        #binarySearch(y) {
+        #binarySearch(y2) {
           const array = this.#intervals;
           let start2 = 0;
           let end = array.length - 1;
           while (start2 <= end) {
             const middle = start2 + end >> 1;
             const y1 = array[middle][0];
-            if (y1 === y) {
+            if (y1 === y2) {
               return middle;
             }
-            if (y1 < y) {
+            if (y1 < y2) {
               start2 = middle + 1;
             } else {
               end = middle - 1;
@@ -30639,54 +30639,54 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         #remove([, y1, y2]) {
           const index = this.#binarySearch(y1);
-          for (let i = index; i < this.#intervals.length; i++) {
-            const [start2, end] = this.#intervals[i];
+          for (let i2 = index; i2 < this.#intervals.length; i2++) {
+            const [start2, end] = this.#intervals[i2];
             if (start2 !== y1) {
               break;
             }
             if (start2 === y1 && end === y2) {
-              this.#intervals.splice(i, 1);
+              this.#intervals.splice(i2, 1);
               return;
             }
           }
-          for (let i = index - 1; i >= 0; i--) {
-            const [start2, end] = this.#intervals[i];
+          for (let i2 = index - 1; i2 >= 0; i2--) {
+            const [start2, end] = this.#intervals[i2];
             if (start2 !== y1) {
               break;
             }
             if (start2 === y1 && end === y2) {
-              this.#intervals.splice(i, 1);
+              this.#intervals.splice(i2, 1);
               return;
             }
           }
         }
         #breakEdge(edge) {
-          const [x, y1, y2] = edge;
-          const results = [[x, y1, y2]];
+          const [x2, y1, y2] = edge;
+          const results = [[x2, y1, y2]];
           const index = this.#binarySearch(y2);
-          for (let i = 0; i < index; i++) {
-            const [start2, end] = this.#intervals[i];
-            for (let j = 0, jj = results.length; j < jj; j++) {
-              const [, y3, y4] = results[j];
+          for (let i2 = 0; i2 < index; i2++) {
+            const [start2, end] = this.#intervals[i2];
+            for (let j2 = 0, jj = results.length; j2 < jj; j2++) {
+              const [, y3, y4] = results[j2];
               if (end <= y3 || y4 <= start2) {
                 continue;
               }
               if (y3 >= start2) {
                 if (y4 > end) {
-                  results[j][1] = end;
+                  results[j2][1] = end;
                 } else {
                   if (jj === 1) {
                     return [];
                   }
-                  results.splice(j, 1);
-                  j--;
+                  results.splice(j2, 1);
+                  j2--;
                   jj--;
                 }
                 continue;
               }
-              results[j][2] = start2;
+              results[j2][2] = start2;
               if (y4 > end) {
-                results.push([x, end, y4]);
+                results.push([x2, end, y4]);
               }
             }
           }
@@ -30729,20 +30729,20 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         serializeQuadPoints([pageX, pageY], [pageWidth, pageHeight]) {
           const boxes = this.#boxes;
           const quadPoints = new Float32Array(boxes.length * 8);
-          let i = 0;
+          let i2 = 0;
           for (const {
-            x,
-            y,
+            x: x2,
+            y: y2,
             width,
             height
           } of boxes) {
-            const sx = x * pageWidth + pageX;
-            const sy = (1 - y) * pageHeight + pageY;
-            quadPoints[i] = quadPoints[i + 4] = sx;
-            quadPoints[i + 1] = quadPoints[i + 3] = sy;
-            quadPoints[i + 2] = quadPoints[i + 6] = sx + width * pageWidth;
-            quadPoints[i + 5] = quadPoints[i + 7] = sy - height * pageHeight;
-            i += 8;
+            const sx = x2 * pageWidth + pageX;
+            const sy = (1 - y2) * pageHeight + pageY;
+            quadPoints[i2] = quadPoints[i2 + 4] = sx;
+            quadPoints[i2 + 1] = quadPoints[i2 + 3] = sy;
+            quadPoints[i2 + 2] = quadPoints[i2 + 6] = sx + width * pageWidth;
+            quadPoints[i2 + 5] = quadPoints[i2 + 7] = sy - height * pageHeight;
+            i2 += 8;
           }
           return quadPoints;
         }
@@ -30751,15 +30751,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           for (const polygon of this.#outlines) {
             let [prevX, prevY] = polygon;
             buffer.push(`M${prevX} ${prevY}`);
-            for (let i = 2; i < polygon.length; i += 2) {
-              const x = polygon[i];
-              const y = polygon[i + 1];
-              if (x === prevX) {
-                buffer.push(`V${y}`);
-                prevY = y;
-              } else if (y === prevY) {
-                buffer.push(`H${x}`);
-                prevX = x;
+            for (let i2 = 2; i2 < polygon.length; i2 += 2) {
+              const x2 = polygon[i2];
+              const y2 = polygon[i2 + 1];
+              if (x2 === prevX) {
+                buffer.push(`V${y2}`);
+                prevY = y2;
+              } else if (y2 === prevY) {
+                buffer.push(`H${x2}`);
+                prevX = x2;
               }
             }
             buffer.push("Z");
@@ -30772,9 +30772,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const height = trY - blY;
           for (const outline of this.#outlines) {
             const points = new Array(outline.length);
-            for (let i = 0; i < outline.length; i += 2) {
-              points[i] = blX + outline[i] * width;
-              points[i + 1] = trY - outline[i + 1] * height;
+            for (let i2 = 0; i2 < outline.length; i2 += 2) {
+              points[i2] = blX + outline[i2] * width;
+              points[i2 + 1] = trY - outline[i2 + 1] * height;
             }
             outlines.push(points);
           }
@@ -30792,12 +30792,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       FreeHighlightDrawer = class {
         #outliner;
         #thickness;
-        constructor(x, y, box, scaleFactor, thickness, isLTR, innerMargin) {
-          this.#outliner = new FreeHighlightOutliner(x, y, box, scaleFactor, thickness, isLTR, innerMargin);
+        constructor(x2, y2, box, scaleFactor, thickness, isLTR, innerMargin) {
+          this.#outliner = new FreeHighlightOutliner(x2, y2, box, scaleFactor, thickness, isLTR, innerMargin);
           this.#thickness = thickness;
         }
-        add(x, y) {
-          return this.#outliner.add(x, y) ? {
+        add(x2, y2) {
+          return this.#outliner.add(x2, y2) ? {
             path: {
               d: this.#outliner.toSVGPath()
             }
@@ -30805,8 +30805,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         addPoints(points) {
           let hasChanged = false;
-          for (let i = 0, ii = points.length; i < ii; i += 2) {
-            hasChanged = this.#outliner.add(points[i], points[i + 1]) || hasChanged;
+          for (let i2 = 0, ii2 = points.length; i2 < ii2; i2 += 2) {
+            hasChanged = this.#outliner.add(points[i2], points[i2 + 1]) || hasChanged;
           }
           return hasChanged ? {
             path: {
@@ -30814,8 +30814,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             }
           } : null;
         }
-        end(x, y) {
-          return x === void 0 ? null : this.add(x, y);
+        end(x2, y2) {
+          return x2 === void 0 ? null : this.add(x2, y2);
         }
         isEmpty() {
           return this.#outliner.isEmpty();
@@ -30852,8 +30852,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       };
       FreeHighlightOutline = class _FreeHighlightOutline extends FreeDrawOutline {
         static #EXTRA_THICKNESS = 1.5;
-        newOutliner(x, y, box, scaleFactor, thickness, isLTR, innerMargin = 0) {
-          return new FreeHighlightOutliner(x, y, box, scaleFactor, thickness, isLTR, innerMargin);
+        newOutliner(x2, y2, box, scaleFactor, thickness, isLTR, innerMargin = 0) {
+          return new FreeHighlightOutliner(x2, y2, box, scaleFactor, thickness, isLTR, innerMargin);
         }
         get isFree() {
           return true;
@@ -31034,7 +31034,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             numberOfColors: data.get("color").size
           };
         }
-        translateInPage(x, y) {
+        translateInPage(x2, y2) {
         }
         get toolbarPosition() {
           return this.#relativeToBox(this._drawOutlines.focusOutline.lastPoint);
@@ -31043,8 +31043,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return this.#relativeToBox(this._drawOutlines.firstPoint);
         }
         #relativeToBox([pointX, pointY]) {
-          const [x, y, width, height] = this._drawOutlines.box;
-          return [(pointX - x) / width, (pointY - y) / height];
+          const [x2, y2, width, height] = this._drawOutlines.box;
+          return [(pointX - x2) / width, (pointY - y2) / height];
         }
         updateParams(type, value) {
           switch (type) {
@@ -31151,13 +31151,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
         }
         static createDrawerInstance({
-          x,
-          y,
+          x: x2,
+          y: y2,
           box,
           parent,
           isLTR
         }) {
-          return new FreeHighlightDrawer(x, y, box, parent.scale, this._defaultDrawingOptions.thickness / 2, isLTR, 1e-3);
+          return new FreeHighlightDrawer(x2, y2, box, parent.scale, this._defaultDrawingOptions.thickness / 2, isLTR, 1e-3);
         }
         static _getDrawingTarget(parent, {
           target
@@ -31165,10 +31165,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return target.closest(".textLayer");
         }
         static _getPointerCoords({
-          x,
-          y
+          x: x2,
+          y: y2
         }) {
-          return [x, y];
+          return [x2, y2];
         }
         static _addDrawingListeners(target, signal) {
           target.classList.add("free");
@@ -31208,12 +31208,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           } = data;
           if (quadPoints) {
             const boxes = [];
-            for (let i = 0, ii = quadPoints.length; i < ii; i += 8) {
+            for (let i2 = 0, ii2 = quadPoints.length; i2 < ii2; i2 += 8) {
               boxes.push({
-                x: (quadPoints[i] - pageX) / pageWidth,
-                y: 1 - (quadPoints[i + 1] - pageY) / pageHeight,
-                width: (quadPoints[i + 2] - quadPoints[i]) / pageWidth,
-                height: (quadPoints[i + 1] - quadPoints[i + 5]) / pageHeight
+                x: (quadPoints[i2] - pageX) / pageWidth,
+                y: 1 - (quadPoints[i2 + 1] - pageY) / pageHeight,
+                width: (quadPoints[i2 + 2] - quadPoints[i2]) / pageWidth,
+                height: (quadPoints[i2 + 1] - quadPoints[i2 + 5]) / pageHeight
               });
             }
             return HighlightOutline.build(boxes, uiManager.direction === "ltr");
@@ -31221,8 +31221,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const thickness = data.thickness || this._defaultDrawingOptions.thickness;
           const points = (data.inkLists || data.outlines.points)[0];
           const outliner = new FreeHighlightOutliner(points[0] - pageX, pageHeight - (points[1] - pageY), [0, 0, pageWidth, pageHeight], 1, thickness / 2, true, 1e-3);
-          for (let i = 0, ii = points.length; i < ii; i += 2) {
-            outliner.add(points[i] - pageX, pageHeight - (points[i + 1] - pageY));
+          for (let i2 = 0, ii2 = points.length; i2 < ii2; i2 += 2) {
+            outliner.add(points[i2] - pageX, pageHeight - (points[i2 + 1] - pageY));
           }
           const outlines = outliner.getOutlines();
           outlines.buildFocusOutline(thickness);
@@ -31342,7 +31342,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const {
             color
           } = this._initialData;
-          return this.hasEditedComment || serialized.color.some((c, i) => c !== color[i]);
+          return this.hasEditedComment || serialized.color.some((c2, i2) => c2 !== color[i2]);
         }
         renderAnnotationElement(annotation) {
           if (this.deleted) {
@@ -31364,15 +31364,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         #samples;
         #firstTime;
         #lastTime;
-        constructor(x, y, timeStamp) {
-          this.#samples = [x, y, timeStamp];
+        constructor(x2, y2, timeStamp) {
+          this.#samples = [x2, y2, timeStamp];
           this.#firstTime = this.#lastTime = timeStamp;
         }
-        add(x, y, timeStamp) {
+        add(x2, y2, timeStamp) {
           const samples = this.#samples;
           const lastTime = samples.at(-1);
           timeStamp = timeStamp > lastTime ? timeStamp : lastTime + _InputSmoother.#TIME_EPSILON;
-          samples.push(x, y, timeStamp);
+          samples.push(x2, y2, timeStamp);
           const points = this.#smooth(timeStamp - _InputSmoother.#HALF_WINDOW, true);
           const start2 = this.#getSampleIndex(this.#lastTime - _InputSmoother.#HALF_WINDOW);
           if (start2 >= samples.length / 2) {
@@ -31393,22 +31393,22 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const lastTime = samples.at(-1);
           const points = [];
           const time = this.#lastTime;
-          for (let i = this.#getSampleIndex(time) + 3; i < samples.length; i += 3) {
-            const startTime = samples[i - 1];
-            const dt = samples[i + 2] - startTime;
-            const n = Math.min(Math.ceil(dt / _InputSmoother.#UPSAMPLING_PERIOD), _InputSmoother.#MAX_DIVISIONS);
-            for (let k = 1; k <= n; k++) {
-              const t = k === n ? samples[i + 2] : startTime + dt * k / n;
-              if (t <= time) {
+          for (let i2 = this.#getSampleIndex(time) + 3; i2 < samples.length; i2 += 3) {
+            const startTime = samples[i2 - 1];
+            const dt2 = samples[i2 + 2] - startTime;
+            const n2 = Math.min(Math.ceil(dt2 / _InputSmoother.#UPSAMPLING_PERIOD), _InputSmoother.#MAX_DIVISIONS);
+            for (let k2 = 1; k2 <= n2; k2++) {
+              const t2 = k2 === n2 ? samples[i2 + 2] : startTime + dt2 * k2 / n2;
+              if (t2 <= time) {
                 continue;
               }
-              if (t > maxTime) {
+              if (t2 > maxTime) {
                 return points;
               }
-              const halfWindow = Math.min(_InputSmoother.#HALF_WINDOW, t - firstTime, lastTime - t);
-              this.#average(t - halfWindow, t + halfWindow, points);
+              const halfWindow = Math.min(_InputSmoother.#HALF_WINDOW, t2 - firstTime, lastTime - t2);
+              this.#average(t2 - halfWindow, t2 + halfWindow, points);
               if (isStable) {
-                this.#lastTime = t;
+                this.#lastTime = t2;
               }
             }
           }
@@ -31432,18 +31432,18 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const samples = this.#samples;
           const index = this.#getSampleIndex(startTime);
           let sumX = 0, sumY = 0, duration = 0;
-          for (let i = index; i < samples.length - 3 && samples[i + 2] < endTime; i += 3) {
-            const x1 = samples[i], y1 = samples[i + 1], t1 = samples[i + 2], t2 = samples[i + 5];
+          for (let i2 = index; i2 < samples.length - 3 && samples[i2 + 2] < endTime; i2 += 3) {
+            const x1 = samples[i2], y1 = samples[i2 + 1], t1 = samples[i2 + 2], t2 = samples[i2 + 5];
             const start2 = Math.max(t1, startTime);
             const end = Math.min(t2, endTime);
             if (end <= start2) {
               continue;
             }
-            const dt = end - start2;
+            const dt2 = end - start2;
             const ratio = (start2 + end - 2 * t1) / (t2 - t1);
-            sumX += dt * (x1 + ratio * (samples[i + 3] - x1) / 2);
-            sumY += dt * (y1 + ratio * (samples[i + 4] - y1) / 2);
-            duration += dt;
+            sumX += dt2 * (x1 + ratio * (samples[i2 + 3] - x1) / 2);
+            sumY += dt2 * (y1 + ratio * (samples[i2 + 4] - y1) / 2);
+            duration += dt2;
           }
           if (duration === 0) {
             points.push(samples[index], samples[index + 1]);
@@ -31468,18 +31468,18 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         #outlines = new InkDrawOutline();
         #parentWidth;
         #parentHeight;
-        constructor(x, y, parentWidth, parentHeight, rotation, thickness, timeStamp) {
+        constructor(x2, y2, parentWidth, parentHeight, rotation, thickness, timeStamp) {
           this.#parentWidth = parentWidth;
           this.#parentHeight = parentHeight;
           this.#rotation = rotation;
           this.#thickness = thickness;
           this.#lines = [];
-          this.#startLine(x, y, timeStamp);
+          this.#startLine(x2, y2, timeStamp);
         }
-        #startLine(x, y, timeStamp) {
-          [x, y] = this.#normalizeToTip(x, y);
-          const line = this.#line = [NaN, NaN, NaN, NaN, x, y];
-          this.#points = [x, y];
+        #startLine(x2, y2, timeStamp) {
+          [x2, y2] = this.#normalizeToTip(x2, y2);
+          const line = this.#line = [NaN, NaN, NaN, NaN, x2, y2];
+          this.#points = [x2, y2];
           this.#lines.push({
             line,
             points: this.#points
@@ -31488,15 +31488,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.#lastIndex = 0;
           this.#inputCount = 1;
           this.#lastInput.set(this.#tip);
-          this.#smoother = timeStamp === void 0 ? null : new InputSmoother(x, y, timeStamp);
+          this.#smoother = timeStamp === void 0 ? null : new InputSmoother(x2, y2, timeStamp);
         }
         updateProperty(name, value) {
           if (name === "stroke-width") {
             this.#thickness = value;
           }
         }
-        #normalizeToTip(x, y) {
-          return Outline._normalizePoint(x, y, this.#parentWidth, this.#parentHeight, this.#rotation, this.#tip);
+        #normalizeToTip(x2, y2) {
+          return Outline._normalizePoint(x2, y2, this.#parentWidth, this.#parentHeight, this.#rotation, this.#tip);
         }
         isEmpty() {
           return !this.#lines?.length;
@@ -31504,8 +31504,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         isCancellable() {
           return this.#inputCount <= 5;
         }
-        add(x, y, timeStamp) {
-          this.#addSample(x, y, timeStamp);
+        add(x2, y2, timeStamp) {
+          this.#addSample(x2, y2, timeStamp);
           return {
             path: {
               d: this.#toSVGPathWithTip()
@@ -31513,8 +31513,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           };
         }
         addPoints(points, timeStamps) {
-          for (let i = 0, ii = points.length; i < ii; i += 2) {
-            this.#addSample(points[i], points[i + 1], timeStamps?.[i / 2]);
+          for (let i2 = 0, ii2 = points.length; i2 < ii2; i2 += 2) {
+            this.#addSample(points[i2], points[i2 + 1], timeStamps?.[i2 / 2]);
           }
           return {
             path: {
@@ -31522,44 +31522,44 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             }
           };
         }
-        #addSample(x, y, timeStamp) {
-          [x, y] = this.#normalizeToTip(x, y);
+        #addSample(x2, y2, timeStamp) {
+          [x2, y2] = this.#normalizeToTip(x2, y2);
           const [lastX, lastY] = this.#lastInput;
-          if (!this.#isTooClose(x, y, lastX, lastY)) {
+          if (!this.#isTooClose(x2, y2, lastX, lastY)) {
             this.#inputCount++;
             this.#lastInput.set(this.#tip);
           }
           if (this.#smoother) {
-            this.#addSmoothedPoints(this.#smoother.add(x, y, timeStamp));
+            this.#addSmoothedPoints(this.#smoother.add(x2, y2, timeStamp));
           } else {
-            this.#addPoint(x, y);
+            this.#addPoint(x2, y2);
           }
         }
-        #isTooClose(x, y, lastX, lastY) {
-          return Math.hypot(this.#parentWidth * (x - lastX), this.#parentHeight * (y - lastY)) <= 2;
+        #isTooClose(x2, y2, lastX, lastY) {
+          return Math.hypot(this.#parentWidth * (x2 - lastX), this.#parentHeight * (y2 - lastY)) <= 2;
         }
         #addSmoothedPoints(points) {
-          for (let i = 0, ii = points.length; i < ii; i += 2) {
-            this.#addPoint(points[i], points[i + 1]);
+          for (let i2 = 0, ii2 = points.length; i2 < ii2; i2 += 2) {
+            this.#addPoint(points[i2], points[i2 + 1]);
           }
         }
-        #addPoint(x, y) {
-          const [, , x1, y1, x2, y2] = this.#last;
-          if (this.#isTooClose(x, y, x2, y2)) {
+        #addPoint(x2, y2) {
+          const [, , x1, y1, x22, y22] = this.#last;
+          if (this.#isTooClose(x2, y2, x22, y22)) {
             return;
           }
-          this.#points.push(x, y);
+          this.#points.push(x2, y2);
           if (isNaN(x1)) {
-            this.#line.push(NaN, NaN, NaN, NaN, x, y);
+            this.#line.push(NaN, NaN, NaN, NaN, x2, y2);
           } else {
             if (isNaN(this.#last[0])) {
               this.#line.splice(6, 6);
             }
-            Outline.createBezierPoints(x1, y1, x2, y2, x, y, this.#line);
+            Outline.createBezierPoints(x1, y1, x22, y22, x2, y2, this.#line);
           }
           this.#last.copyWithin(0, 2);
-          this.#last[4] = x;
-          this.#last[5] = y;
+          this.#last[4] = x2;
+          this.#last[5] = y2;
         }
         #updatePath() {
           const line = this.#line;
@@ -31592,9 +31592,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           this.#line = this.#points = null;
         }
-        end(x, y, timeStamp) {
-          if (this.#line && x !== void 0) {
-            this.#addSample(x, y, timeStamp);
+        end(x2, y2, timeStamp) {
+          if (this.#line && x2 !== void 0) {
+            this.#addSample(x2, y2, timeStamp);
           }
           this.#endLine();
           return {
@@ -31603,7 +31603,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             }
           };
         }
-        startNew(x, y, parentWidth, parentHeight, rotation, timeStamp) {
+        startNew(x2, y2, parentWidth, parentHeight, rotation, timeStamp) {
           this.#parentWidth = parentWidth;
           this.#parentHeight = parentHeight;
           this.#rotation = rotation;
@@ -31612,7 +31612,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             last2.line = new Float32Array(last2.line);
             last2.points = new Float32Array(last2.points);
           }
-          this.#startLine(x, y, timeStamp);
+          this.#startLine(x2, y2, timeStamp);
           return null;
         }
         getLastElement() {
@@ -31658,8 +31658,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           if (!points?.length) {
             points = this.#tip;
           }
-          for (let i = 0, ii = points.length; i < ii; i += 2) {
-            buffer.push(`L${svgPoint(points, i)}`);
+          for (let i2 = 0, ii2 = points.length; i2 < ii2; i2 += 2) {
+            buffer.push(`L${svgPoint(points, i2)}`);
           }
           return buffer.join("");
         }
@@ -31734,8 +31734,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         serialize([pageX, pageY, pageWidth, pageHeight], isForCopying) {
           const serializedLines = [];
           const serializedPoints = [];
-          const [x, y, width, height] = this.#getBBoxWithNoMargin();
-          let tx, ty, sx, sy, x1, y1, x2, y2, rescaleFn;
+          const [x2, y2, width, height] = this.#getBBoxWithNoMargin();
+          let tx, ty, sx, sy, x1, y1, x22, y22, rescaleFn;
           switch (this.#rotation) {
             case 0:
               rescaleFn = Outline._rescale;
@@ -31743,10 +31743,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               ty = pageY + pageHeight;
               sx = pageWidth;
               sy = -pageHeight;
-              x1 = pageX + x * pageWidth;
-              y1 = pageY + (1 - y - height) * pageHeight;
-              x2 = pageX + (x + width) * pageWidth;
-              y2 = pageY + (1 - y) * pageHeight;
+              x1 = pageX + x2 * pageWidth;
+              y1 = pageY + (1 - y2 - height) * pageHeight;
+              x22 = pageX + (x2 + width) * pageWidth;
+              y22 = pageY + (1 - y2) * pageHeight;
               break;
             case 90:
               rescaleFn = Outline._rescaleAndSwap;
@@ -31754,10 +31754,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               ty = pageY;
               sx = pageWidth;
               sy = pageHeight;
-              x1 = pageX + y * pageWidth;
-              y1 = pageY + x * pageHeight;
-              x2 = pageX + (y + height) * pageWidth;
-              y2 = pageY + (x + width) * pageHeight;
+              x1 = pageX + y2 * pageWidth;
+              y1 = pageY + x2 * pageHeight;
+              x22 = pageX + (y2 + height) * pageWidth;
+              y22 = pageY + (x2 + width) * pageHeight;
               break;
             case 180:
               rescaleFn = Outline._rescale;
@@ -31765,10 +31765,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               ty = pageY;
               sx = -pageWidth;
               sy = pageHeight;
-              x1 = pageX + (1 - x - width) * pageWidth;
-              y1 = pageY + y * pageHeight;
-              x2 = pageX + (1 - x) * pageWidth;
-              y2 = pageY + (y + height) * pageHeight;
+              x1 = pageX + (1 - x2 - width) * pageWidth;
+              y1 = pageY + y2 * pageHeight;
+              x22 = pageX + (1 - x2) * pageWidth;
+              y22 = pageY + (y2 + height) * pageHeight;
               break;
             case 270:
               rescaleFn = Outline._rescaleAndSwap;
@@ -31776,10 +31776,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               ty = pageY + pageHeight;
               sx = -pageWidth;
               sy = -pageHeight;
-              x1 = pageX + (1 - y - height) * pageWidth;
-              y1 = pageY + (1 - x - width) * pageHeight;
-              x2 = pageX + (1 - y) * pageWidth;
-              y2 = pageY + (1 - x) * pageHeight;
+              x1 = pageX + (1 - y2 - height) * pageWidth;
+              y1 = pageY + (1 - x2 - width) * pageHeight;
+              x22 = pageX + (1 - y2) * pageWidth;
+              y22 = pageY + (1 - x2) * pageHeight;
               break;
           }
           for (const {
@@ -31792,7 +31792,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return {
             lines: serializedLines,
             points: serializedPoints,
-            rect: [x1, y1, x2, y2]
+            rect: [x1, y1, x22, y22]
           };
         }
         static deserialize(pageX, pageY, pageWidth, pageHeight, innerMargin, {
@@ -31851,19 +31851,19 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               lines.push(line);
               let [x1, y1, x2, y2] = point.subarray(0, 4);
               line.set([NaN, NaN, NaN, NaN, x1, y1], 0);
-              for (let i = 4; i <= len; i += 2) {
-                const j = Math.min(i, len - 2);
-                const x = point[j];
-                const y = point[j + 1];
-                line.set(Outline.createBezierPoints(x1, y1, x2, y2, x, y), (i - 2) * 3);
-                [x1, y1, x2, y2] = [x2, y2, x, y];
+              for (let i2 = 4; i2 <= len; i2 += 2) {
+                const j2 = Math.min(i2, len - 2);
+                const x3 = point[j2];
+                const y3 = point[j2 + 1];
+                line.set(Outline.createBezierPoints(x1, y1, x2, y2, x3, y3), (i2 - 2) * 3);
+                [x1, y1, x2, y2] = [x2, y2, x3, y3];
               }
             }
           }
-          for (let i = 0, ii = lines.length; i < ii; i++) {
+          for (let i2 = 0, ii2 = lines.length; i2 < ii2; i2++) {
             newLines.push({
-              line: rescaleFn(lines[i].map((x) => x ?? NaN), tx, ty, sx, sy),
-              points: rescaleFn(points[i].map((x) => x ?? NaN), tx, ty, sx, sy)
+              line: rescaleFn(lines[i2].map((x2) => x2 ?? NaN), tx, ty, sx, sy),
+              points: rescaleFn(points[i2].map((x2) => x2 ?? NaN), tx, ty, sx, sy)
             });
           }
           const outlines = new this.prototype.constructor();
@@ -31875,9 +31875,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return this.#rotation % 180 === 0 ? [margin / this.#parentWidth, margin / this.#parentHeight] : [margin / this.#parentHeight, margin / this.#parentWidth];
         }
         #getBBoxWithNoMargin() {
-          const [x, y, width, height] = this.#bbox;
+          const [x2, y2, width, height] = this.#bbox;
           const [marginX, marginY] = this.#getMarginComponents(0);
-          return [x + marginX, y + marginY, width - 2 * marginX, height - 2 * marginY];
+          return [x2 + marginX, y2 + marginY, width - 2 * marginX, height - 2 * marginY];
         }
         #computeBbox() {
           const bbox = this.#bbox = F32_BBOX_INIT.slice();
@@ -31885,17 +31885,17 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             line
           } of this.#lines) {
             if (line.length <= 12) {
-              for (let i = 4, ii = line.length; i < ii; i += 6) {
-                Util.pointBoundingBox(line[i], line[i + 1], bbox);
+              for (let i2 = 4, ii2 = line.length; i2 < ii2; i2 += 6) {
+                Util.pointBoundingBox(line[i2], line[i2 + 1], bbox);
               }
               continue;
             }
             let lastX = line[4], lastY = line[5];
-            for (let i = 6, ii = line.length; i < ii; i += 6) {
-              const [c1x, c1y, c2x, c2y, x, y] = line.subarray(i, i + 6);
-              Util.bezierBoundingBox(lastX, lastY, c1x, c1y, c2x, c2y, x, y, bbox);
-              lastX = x;
-              lastY = y;
+            for (let i2 = 6, ii2 = line.length; i2 < ii2; i2 += 6) {
+              const [c1x, c1y, c2x, c2y, x2, y2] = line.subarray(i2, i2 + 6);
+              Util.bezierBoundingBox(lastX, lastY, c1x, c1y, c2x, c2y, x2, y2, bbox);
+              lastX = x2;
+              lastY = y2;
             }
           }
           const [marginX, marginY] = this.#getMarginComponents();
@@ -31951,47 +31951,47 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return this.#bbox.map(Outline.svgRound).join(" ");
         }
         get defaultProperties() {
-          const [x, y] = this.#bbox;
+          const [x2, y2] = this.#bbox;
           return {
             root: {
               viewBox: this.viewBox
             },
             path: {
-              "transform-origin": `${Outline.svgRound(x)} ${Outline.svgRound(y)}`
+              "transform-origin": `${Outline.svgRound(x2)} ${Outline.svgRound(y2)}`
             }
           };
         }
         get rotationTransform() {
           const [, , width, height] = this.#bbox;
-          let a = 0, b = 0, c = 0, d = 0, e = 0, f = 0;
+          let a2 = 0, b2 = 0, c2 = 0, d2 = 0, e2 = 0, f2 = 0;
           switch (this.#currentRotation) {
             case 90:
-              b = height / width;
-              c = -width / height;
-              e = width;
+              b2 = height / width;
+              c2 = -width / height;
+              e2 = width;
               break;
             case 180:
-              a = -1;
-              d = -1;
-              e = width;
-              f = height;
+              a2 = -1;
+              d2 = -1;
+              e2 = width;
+              f2 = height;
               break;
             case 270:
-              b = -height / width;
-              c = width / height;
-              f = height;
+              b2 = -height / width;
+              c2 = width / height;
+              f2 = height;
               break;
             default:
               return "";
           }
-          return `matrix(${a} ${b} ${c} ${d} ${Outline.svgRound(e)} ${Outline.svgRound(f)})`;
+          return `matrix(${a2} ${b2} ${c2} ${d2} ${Outline.svgRound(e2)} ${Outline.svgRound(f2)})`;
         }
         getPathResizingSVGProperties([newX, newY, newWidth, newHeight]) {
           const [marginX, marginY] = this.#getMarginComponents();
-          const [x, y, width, height] = this.#bbox;
+          const [x2, y2, width, height] = this.#bbox;
           if (Math.abs(width - marginX) <= Outline.PRECISION || Math.abs(height - marginY) <= Outline.PRECISION) {
-            const tx = newX + newWidth / 2 - (x + width / 2);
-            const ty = newY + newHeight / 2 - (y + height / 2);
+            const tx = newX + newWidth / 2 - (x2 + width / 2);
+            const ty = newY + newHeight / 2 - (y2 + height / 2);
             return {
               path: {
                 "transform-origin": `${Outline.svgRound(newX)} ${Outline.svgRound(newY)}`,
@@ -32005,7 +32005,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const s2y = height / newHeight;
           return {
             path: {
-              "transform-origin": `${Outline.svgRound(x)} ${Outline.svgRound(y)}`,
+              "transform-origin": `${Outline.svgRound(x2)} ${Outline.svgRound(y2)}`,
               transform: `${this.rotationTransform} scale(${s2x} ${s2y}) translate(${Outline.svgRound(marginX)} ${Outline.svgRound(marginY)}) scale(${s1x} ${s1y}) translate(${Outline.svgRound(-marginX)} ${Outline.svgRound(-marginY)})`
             }
           };
@@ -32013,14 +32013,14 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         getPathResizedSVGProperties([newX, newY, newWidth, newHeight]) {
           const [marginX, marginY] = this.#getMarginComponents();
           const bbox = this.#bbox;
-          const [x, y, width, height] = bbox;
+          const [x2, y2, width, height] = bbox;
           bbox[0] = newX;
           bbox[1] = newY;
           bbox[2] = newWidth;
           bbox[3] = newHeight;
           if (Math.abs(width - marginX) <= Outline.PRECISION || Math.abs(height - marginY) <= Outline.PRECISION) {
-            const tx2 = newX + newWidth / 2 - (x + width / 2);
-            const ty2 = newY + newHeight / 2 - (y + height / 2);
+            const tx2 = newX + newWidth / 2 - (x2 + width / 2);
+            const ty2 = newY + newHeight / 2 - (y2 + height / 2);
             for (const {
               line,
               points
@@ -32041,8 +32041,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           const s1x = (newWidth - 2 * marginX) / (width - 2 * marginX);
           const s1y = (newHeight - 2 * marginY) / (height - 2 * marginY);
-          const tx = -s1x * (x + marginX) + newX + marginX;
-          const ty = -s1y * (y + marginY) + newY + marginY;
+          const tx = -s1x * (x2 + marginX) + newX + marginX;
+          const ty = -s1y * (y2 + marginY) + newY + marginY;
           if (s1x !== 1 || s1y !== 1 || tx !== 0 || ty !== 0) {
             for (const {
               line,
@@ -32176,13 +32176,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return util_shadow(this, "typesMap", /* @__PURE__ */ new Map([[AnnotationEditorParamsType.INK_THICKNESS, "stroke-width"], [AnnotationEditorParamsType.INK_COLOR, "stroke"], [AnnotationEditorParamsType.INK_OPACITY, "stroke-opacity"]]));
         }
         static createDrawerInstance({
-          x,
-          y,
+          x: x2,
+          y: y2,
           box: [, , width, height],
           rotation,
           timeStamp
         }) {
-          return new InkDrawOutliner(x, y, width, height, rotation, this._defaultDrawingOptions["stroke-width"], timeStamp);
+          return new InkDrawOutliner(x2, y2, width, height, rotation, this._defaultDrawingOptions["stroke-width"], timeStamp);
         }
         static deserializeDraw(pageX, pageY, pageWidth, pageHeight, innerMargin, data) {
           return InkDrawOutline.deserialize(pageX, pageY, pageWidth, pageHeight, innerMargin, data);
@@ -32354,7 +32354,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             opacity,
             pageIndex
           } = this._initialData;
-          return this.hasEditedComment || this._hasBeenMoved || this._hasBeenResized || serialized.color.some((c, i) => c !== color[i]) || serialized.thickness !== thickness || serialized.opacity !== opacity || serialized.pageIndex !== pageIndex;
+          return this.hasEditedComment || this._hasBeenMoved || this._hasBeenResized || serialized.color.some((c2, i2) => c2 !== color[i2]) || serialized.thickness !== thickness || serialized.opacity !== opacity || serialized.pageIndex !== pageIndex;
         }
         renderAnnotationElement(annotation) {
           if (this.deleted) {
@@ -32393,19 +32393,19 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           sigmaR: 25,
           kernelSize: 16
         };
-        static #neighborIndexToId(i0, j0, i, j) {
-          i -= i0;
-          j -= j0;
-          if (i === 0) {
-            return j > 0 ? 0 : 4;
+        static #neighborIndexToId(i0, j0, i2, j2) {
+          i2 -= i0;
+          j2 -= j0;
+          if (i2 === 0) {
+            return j2 > 0 ? 0 : 4;
           }
-          return i === 1 ? j + 6 : 2 - j;
+          return i2 === 1 ? j2 + 6 : 2 - j2;
         }
         static #neighborIdToIndex = new Int32Array([0, 1, -1, 1, -1, 0, -1, -1, 0, -1, 1, -1, 1, 0, 1, 1]);
-        static #clockwiseNonZero(buf, width, i0, j0, i, j, offset) {
-          const id = this.#neighborIndexToId(i0, j0, i, j);
-          for (let k = 0; k < 8; k++) {
-            const kk = (-k + id - offset + 16) % 8;
+        static #clockwiseNonZero(buf, width, i0, j0, i2, j2, offset) {
+          const id = this.#neighborIndexToId(i0, j0, i2, j2);
+          for (let k2 = 0; k2 < 8; k2++) {
+            const kk = (-k2 + id - offset + 16) % 8;
             const shiftI = this.#neighborIdToIndex[2 * kk];
             const shiftJ = this.#neighborIdToIndex[2 * kk + 1];
             if (buf[(i0 + shiftI) * width + (j0 + shiftJ)] !== 0) {
@@ -32414,10 +32414,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           return -1;
         }
-        static #counterClockwiseNonZero(buf, width, i0, j0, i, j, offset) {
-          const id = this.#neighborIndexToId(i0, j0, i, j);
-          for (let k = 0; k < 8; k++) {
-            const kk = (k + id + offset + 16) % 8;
+        static #counterClockwiseNonZero(buf, width, i0, j0, i2, j2, offset) {
+          const id = this.#neighborIndexToId(i0, j0, i2, j2);
+          for (let k2 = 0; k2 < 8; k2++) {
+            const kk = (k2 + id + offset + 16) % 8;
             const shiftI = this.#neighborIdToIndex[2 * kk];
             const shiftJ = this.#neighborIdToIndex[2 * kk + 1];
             if (buf[(i0 + shiftI) * width + (j0 + shiftJ)] !== 0) {
@@ -32427,36 +32427,36 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return -1;
         }
         static #findContours(buf, width, height, threshold) {
-          const N = buf.length;
-          const types = new Int32Array(N);
-          for (let i = 0; i < N; i++) {
-            types[i] = buf[i] <= threshold ? 1 : 0;
+          const N2 = buf.length;
+          const types = new Int32Array(N2);
+          for (let i2 = 0; i2 < N2; i2++) {
+            types[i2] = buf[i2] <= threshold ? 1 : 0;
           }
-          for (let i = 1; i < height - 1; i++) {
-            types[i * width] = types[i * width + width - 1] = 0;
+          for (let i2 = 1; i2 < height - 1; i2++) {
+            types[i2 * width] = types[i2 * width + width - 1] = 0;
           }
-          for (let i = 0; i < width; i++) {
-            types[i] = types[width * height - 1 - i] = 0;
+          for (let i2 = 0; i2 < width; i2++) {
+            types[i2] = types[width * height - 1 - i2] = 0;
           }
           let nbd = 1;
           let lnbd;
           const contours = [];
-          for (let i = 1; i < height - 1; i++) {
+          for (let i2 = 1; i2 < height - 1; i2++) {
             lnbd = 1;
-            for (let j = 1; j < width - 1; j++) {
-              const ij = i * width + j;
+            for (let j2 = 1; j2 < width - 1; j2++) {
+              const ij = i2 * width + j2;
               const pix = types[ij];
               if (pix === 0) {
                 continue;
               }
-              let i2 = i;
-              let j2 = j;
+              let i22 = i2;
+              let j22 = j2;
               if (pix === 1 && types[ij - 1] === 0) {
                 nbd += 1;
-                j2 -= 1;
+                j22 -= 1;
               } else if (pix >= 1 && types[ij + 1] === 0) {
                 nbd += 1;
-                j2 += 1;
+                j22 += 1;
                 if (pix > 1) {
                   lnbd = pix;
                 }
@@ -32466,8 +32466,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 }
                 continue;
               }
-              const points = [j, i];
-              const isHole = j2 === j + 1;
+              const points = [j2, i2];
+              const isHole = j22 === j2 + 1;
               const contour = {
                 isHole,
                 points,
@@ -32476,9 +32476,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               };
               contours.push(contour);
               let contour0;
-              for (const c of contours) {
-                if (c.id === lnbd) {
-                  contour0 = c;
+              for (const c2 of contours) {
+                if (c2.id === lnbd) {
+                  contour0 = c2;
                   break;
                 }
               }
@@ -32489,24 +32489,24 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               } else {
                 contour.parent = isHole ? lnbd : contour0.parent;
               }
-              const k = this.#clockwiseNonZero(types, width, i, j, i2, j2, 0);
-              if (k === -1) {
+              const k2 = this.#clockwiseNonZero(types, width, i2, j2, i22, j22, 0);
+              if (k2 === -1) {
                 types[ij] = -nbd;
                 if (types[ij] !== 1) {
                   lnbd = Math.abs(types[ij]);
                 }
                 continue;
               }
-              let shiftI = this.#neighborIdToIndex[2 * k];
-              let shiftJ = this.#neighborIdToIndex[2 * k + 1];
-              const i1 = i + shiftI;
-              const j1 = j + shiftJ;
-              i2 = i1;
-              j2 = j1;
-              let i3 = i;
-              let j3 = j;
+              let shiftI = this.#neighborIdToIndex[2 * k2];
+              let shiftJ = this.#neighborIdToIndex[2 * k2 + 1];
+              const i1 = i2 + shiftI;
+              const j1 = j2 + shiftJ;
+              i22 = i1;
+              j22 = j1;
+              let i3 = i2;
+              let j3 = j2;
               while (true) {
-                const kk = this.#counterClockwiseNonZero(types, width, i3, j3, i2, j2, 1);
+                const kk = this.#counterClockwiseNonZero(types, width, i3, j3, i22, j22, 1);
                 shiftI = this.#neighborIdToIndex[2 * kk];
                 shiftJ = this.#neighborIdToIndex[2 * kk + 1];
                 const i4 = i3 + shiftI;
@@ -32518,14 +32518,14 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 } else if (types[ij3] === 1) {
                   types[ij3] = nbd;
                 }
-                if (i4 === i && j4 === j && i3 === i1 && j3 === j1) {
+                if (i4 === i2 && j4 === j2 && i3 === i1 && j3 === j1) {
                   if (types[ij] !== 1) {
                     lnbd = Math.abs(types[ij]);
                   }
                   break;
                 } else {
-                  i2 = i3;
-                  j2 = j3;
+                  i22 = i3;
+                  j22 = j3;
                   i3 = i4;
                   j3 = j4;
                 }
@@ -32536,8 +32536,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         static #douglasPeuckerHelper(points, start2, end, output) {
           if (end - start2 <= 4) {
-            for (let i = start2; i < end - 2; i += 2) {
-              output.push(points[i], points[i + 1]);
+            for (let i2 = start2; i2 < end - 2; i2 += 2) {
+              output.push(points[i2], points[i2 + 1]);
             }
             return;
           }
@@ -32549,9 +32549,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const nabx = abx / dist;
           const naby = aby / dist;
           const aa = nabx * ay - naby * ax;
-          const m = aby / abx;
+          const m2 = aby / abx;
           const invS = 1 / dist;
-          const phi = Math.atan(m);
+          const phi = Math.atan(m2);
           const cosPhi = Math.cos(phi);
           const sinPhi = Math.sin(phi);
           const tmax = invS * (Math.abs(cosPhi) + Math.abs(sinPhi));
@@ -32559,11 +32559,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const partialPhi = Math.max(Math.atan(Math.abs(sinPhi + cosPhi) * poly), Math.atan(Math.abs(sinPhi - cosPhi) * poly));
           let dmax = 0;
           let index = start2;
-          for (let i = start2 + 2; i < end - 2; i += 2) {
-            const d = Math.abs(aa - nabx * points[i + 1] + naby * points[i]);
-            if (d > dmax) {
-              index = i;
-              dmax = d;
+          for (let i2 = start2 + 2; i2 < end - 2; i2 += 2) {
+            const d2 = Math.abs(aa - nabx * points[i2 + 1] + naby * points[i2]);
+            if (d2 > dmax) {
+              index = i2;
+              dmax = d2;
             }
           }
           if (dmax > (dist * partialPhi) ** 2) {
@@ -32584,40 +32584,40 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const kernel = new Float32Array(kernelSize ** 2);
           const sigmaS2 = -2 * sigmaS ** 2;
           const halfSize = kernelSize >> 1;
-          for (let i = 0; i < kernelSize; i++) {
-            const x = (i - halfSize) ** 2;
-            for (let j = 0; j < kernelSize; j++) {
-              kernel[i * kernelSize + j] = Math.exp((x + (j - halfSize) ** 2) / sigmaS2);
+          for (let i2 = 0; i2 < kernelSize; i2++) {
+            const x2 = (i2 - halfSize) ** 2;
+            for (let j2 = 0; j2 < kernelSize; j2++) {
+              kernel[i2 * kernelSize + j2] = Math.exp((x2 + (j2 - halfSize) ** 2) / sigmaS2);
             }
           }
           const rangeValues = new Float32Array(256);
           const sigmaR2 = -2 * sigmaR ** 2;
-          for (let i = 0; i < 256; i++) {
-            rangeValues[i] = Math.exp(i ** 2 / sigmaR2);
+          for (let i2 = 0; i2 < 256; i2++) {
+            rangeValues[i2] = Math.exp(i2 ** 2 / sigmaR2);
           }
-          const N = buf.length;
-          const out = new Uint8Array(N);
+          const N2 = buf.length;
+          const out = new Uint8Array(N2);
           const histogram = new Uint32Array(256);
-          for (let i = 0; i < height; i++) {
-            for (let j = 0; j < width; j++) {
-              const ij = i * width + j;
+          for (let i2 = 0; i2 < height; i2++) {
+            for (let j2 = 0; j2 < width; j2++) {
+              const ij = i2 * width + j2;
               const center = buf[ij];
               let sum = 0;
               let norm = 0;
-              for (let k = 0; k < kernelSize; k++) {
-                const y = i + k - halfSize;
-                if (y < 0 || y >= height) {
+              for (let k2 = 0; k2 < kernelSize; k2++) {
+                const y2 = i2 + k2 - halfSize;
+                if (y2 < 0 || y2 >= height) {
                   continue;
                 }
-                for (let l = 0; l < kernelSize; l++) {
-                  const x = j + l - halfSize;
-                  if (x < 0 || x >= width) {
+                for (let l2 = 0; l2 < kernelSize; l2++) {
+                  const x2 = j2 + l2 - halfSize;
+                  if (x2 < 0 || x2 >= width) {
                     continue;
                   }
-                  const neighbour = buf[y * width + x];
-                  const w = kernel[k * kernelSize + l] * rangeValues[Math.abs(neighbour - center)];
-                  sum += neighbour * w;
-                  norm += w;
+                  const neighbour = buf[y2 * width + x2];
+                  const w2 = kernel[k2 * kernelSize + l2] * rangeValues[Math.abs(neighbour - center)];
+                  sum += neighbour * w2;
+                  norm += w2;
                 }
               }
               const pix = out[ij] = Math.round(sum / norm);
@@ -32628,51 +32628,51 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         static #getHistogram(buf) {
           const histogram = new Uint32Array(256);
-          for (const g of buf) {
-            histogram[g]++;
+          for (const g2 of buf) {
+            histogram[g2]++;
           }
           return histogram;
         }
         static #toUint8(buf) {
-          const N = buf.length;
-          const out = new Uint8ClampedArray(N >> 2);
+          const N2 = buf.length;
+          const out = new Uint8ClampedArray(N2 >> 2);
           let max = -Infinity;
           let min = Infinity;
-          for (let i = 0, ii = out.length; i < ii; i++) {
-            const pix = out[i] = buf[i << 2];
+          for (let i2 = 0, ii2 = out.length; i2 < ii2; i2++) {
+            const pix = out[i2] = buf[i2 << 2];
             max = Math.max(max, pix);
             min = Math.min(min, pix);
           }
           const ratio = 255 / (max - min);
-          for (let i = 0, ii = out.length; i < ii; i++) {
-            out[i] = (out[i] - min) * ratio;
+          for (let i2 = 0, ii2 = out.length; i2 < ii2; i2++) {
+            out[i2] = (out[i2] - min) * ratio;
           }
           return out;
         }
         static #guessThreshold(histogram) {
-          let i;
-          let M = -Infinity;
-          let L = -Infinity;
-          const min = histogram.findIndex((v) => v !== 0);
+          let i2;
+          let M2 = -Infinity;
+          let L2 = -Infinity;
+          const min = histogram.findIndex((v2) => v2 !== 0);
           let pos = min;
           let spos = min;
-          for (i = min; i < 256; i++) {
-            const v = histogram[i];
-            if (v > M) {
-              if (i - pos > L) {
-                L = i - pos;
-                spos = i - 1;
+          for (i2 = min; i2 < 256; i2++) {
+            const v2 = histogram[i2];
+            if (v2 > M2) {
+              if (i2 - pos > L2) {
+                L2 = i2 - pos;
+                spos = i2 - 1;
               }
-              M = v;
-              pos = i;
+              M2 = v2;
+              pos = i2;
             }
           }
-          for (i = spos - 1; i >= 0; i--) {
-            if (histogram[i] > histogram[i + 1]) {
+          for (i2 = spos - 1; i2 >= 0; i2--) {
+            if (histogram[i2] > histogram[i2 + 1]) {
               break;
             }
           }
-          return i;
+          return i2;
         }
         static #getGrayPixels(bitmap) {
           const originalBitmap = bitmap;
@@ -32691,7 +32691,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             let steps = Math.log2(Math.max(width, height) / maxDim);
             const isteps = Math.floor(steps);
             steps = steps === isteps ? isteps - 1 : isteps;
-            for (let i = 0; i < steps; i++) {
+            for (let i2 = 0; i2 < steps; i2++) {
               newWidth = Math.ceil(prevWidth / 2);
               newHeight = Math.ceil(prevHeight / 2);
               const offscreen2 = new OffscreenCanvas(newWidth, newHeight);
@@ -32842,11 +32842,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             y2 *= yScale;
             newPoints.set([x1, y1, x2, y2], 0);
             line.set([NaN, NaN, NaN, NaN, x1, y1], 0);
-            for (let i = 4; i < len; i += 2) {
-              const x = newPoints[i] = reducedPoints[i] * xScale;
-              const y = newPoints[i + 1] = reducedPoints[i + 1] * yScale;
-              line.set(Outline.createBezierPoints(x1, y1, x2, y2, x, y), (i - 2) * 3);
-              [x1, y1, x2, y2] = [x2, y2, x, y];
+            for (let i2 = 4; i2 < len; i2 += 2) {
+              const x3 = newPoints[i2] = reducedPoints[i2] * xScale;
+              const y3 = newPoints[i2 + 1] = reducedPoints[i2 + 1] * yScale;
+              line.set(Outline.createBezierPoints(x1, y1, x2, y2, x3, y3), (i2 - 2) * 3);
+              [x1, y1, x2, y2] = [x2, y2, x3, y3];
             }
           }
           if (linesAndPoints.length === 0) {
@@ -32875,8 +32875,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           let outlinesLength = 0;
           for (const points of outlines) {
             outlinesLength += points.length;
-            for (let i = 2, ii = points.length; i < ii; i++) {
-              const dx = points[i] - points[i - 2];
+            for (let i2 = 2, ii2 = points.length; i2 < ii2; i2++) {
+              const dx = points[i2] - points[i2 - 2];
               minDiff = Math.min(minDiff, dx);
               maxDiff = Math.max(maxDiff, dx);
             }
@@ -32913,8 +32913,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const BufferCtor = bufferType.prototype.constructor;
           for (const points of outlines) {
             const diffs = new BufferCtor(points.length - 2);
-            for (let i = 2, ii = points.length; i < ii; i++) {
-              diffs[i - 2] = points[i] - points[i - 2];
+            for (let i2 = 2, ii2 = points.length; i2 < ii2; i2++) {
+              diffs[i2 - 2] = points[i2] - points[i2 - 2];
             }
             writer.write(diffs);
           }
@@ -32969,15 +32969,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 break;
             }
             offset = 0;
-            for (let i = 0; i < numberOfDrawings; i++) {
-              const len = header[POINTS_PROPERTIES_NUMBER * i + BASE_HEADER_LENGTH];
+            for (let i2 = 0; i2 < numberOfDrawings; i2++) {
+              const len = header[POINTS_PROPERTIES_NUMBER * i2 + BASE_HEADER_LENGTH];
               const points = new Float32Array(len + 2);
               outlines.push(points);
-              for (let j = 0; j < POINTS_PROPERTIES_NUMBER - 1; j++) {
-                points[j] = header[POINTS_PROPERTIES_NUMBER * i + BASE_HEADER_LENGTH + j + 1];
+              for (let j2 = 0; j2 < POINTS_PROPERTIES_NUMBER - 1; j2++) {
+                points[j2] = header[POINTS_PROPERTIES_NUMBER * i2 + BASE_HEADER_LENGTH + j2 + 1];
               }
-              for (let j = 0; j < len; j++) {
-                points[j + 2] = points[j] + diffs[offset++];
+              for (let j2 = 0; j2 < len; j2++) {
+                points[j2 + 2] = points[j2] + diffs[offset++];
               }
             }
             return {
@@ -32987,8 +32987,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               width,
               height
             };
-          } catch (e) {
-            warn(`decompressSignature: ${e}`);
+          } catch (e2) {
+            warn(`decompressSignature: ${e2}`);
             return null;
           }
         }
@@ -34219,13 +34219,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           if (this.#textLayer && !this.#textLayerDblClickAC) {
             this.#textLayerDblClickAC = new AbortController();
             const signal = this.#uiManager.combinedSignal(this.#textLayerDblClickAC);
-            this.#textLayer.div.addEventListener("pointerdown", (e) => {
+            this.#textLayer.div.addEventListener("pointerdown", (e2) => {
               const DBL_CLICK_THRESHOLD = 500;
               const {
                 clientX,
                 clientY,
                 timeStamp
-              } = e;
+              } = e2;
               const lastPointerDownTimestamp = this.#lastPointerDownTimestamp;
               if (timeStamp - lastPointerDownTimestamp > DBL_CLICK_THRESHOLD) {
                 this.#lastPointerDownTimestamp = timeStamp;
@@ -34254,8 +34254,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               }
               const editor = this.#editors.get(id);
               if (editor?.annotationElementId === null) {
-                stopEvent(e);
-                editor.dblclick(e);
+                stopEvent(e2);
+                editor.dblclick(e2);
               }
             }, {
               signal,
@@ -34559,17 +34559,17 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         #getCenterPoint() {
           const {
-            x,
-            y,
+            x: x2,
+            y: y2,
             width,
             height
           } = this.boundingClientRect;
-          const tlX = Math.max(0, x);
-          const tlY = Math.max(0, y);
-          const brX = Math.min(window.innerWidth, x + width);
-          const brY = Math.min(window.innerHeight, y + height);
-          const centerX = (tlX + brX) / 2 - x;
-          const centerY = (tlY + brY) / 2 - y;
+          const tlX = Math.max(0, x2);
+          const tlY = Math.max(0, y2);
+          const brX = Math.min(window.innerWidth, x2 + width);
+          const brY = Math.min(window.innerHeight, y2 + height);
+          const centerX = (tlX + brX) / 2 - x2;
+          const centerY = (tlY + brY) / 2 - y2;
           const [offsetX, offsetY] = this.viewport.rotation % 180 === 0 ? [centerX, centerY] : [centerY, centerX];
           return {
             offsetX,
@@ -34664,8 +34664,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           });
           this.#currentEditorType.startDrawing(this, this.#uiManager, false, event);
         }
-        pause(on) {
-          if (on) {
+        pause(on2) {
+          if (on2) {
             const {
               activeElement
             } = document;
@@ -34691,8 +34691,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.#focusedElement = null;
           return this.#currentEditorType.endDrawing(isAborted);
         }
-        findNewParent(editor, x, y) {
-          const layer = this.#uiManager.findParent(x, y);
+        findNewParent(editor, x2, y2) {
+          const layer = this.#uiManager.findParent(x2, y2);
           if (layer === null || layer === this) {
             return false;
           }
@@ -34907,8 +34907,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const rotators = /* @__PURE__ */ new WeakMap();
           const orderedTextLayers = this.#getOrderedTextLayers();
           const ranges = [];
-          for (let i = 0, ii = selection.rangeCount; i < ii; i++) {
-            const range = selection.getRangeAt(i);
+          for (let i2 = 0, ii2 = selection.rangeCount; i2 < ii2; i2++) {
+            const range = selection.getRangeAt(i2);
             if (range.collapsed) {
               continue;
             }
@@ -35046,18 +35046,18 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             let rotator = rotators.get(textLayer);
             if (!rotator) {
               const clientRect = textLayer.getBoundingClientRect();
-              rotator = (x, y, w, h) => ({
-                x: (x - clientRect.x) / clientRect.width,
-                y: (y - clientRect.y) / clientRect.height,
-                width: w / clientRect.width,
-                height: h / clientRect.height
+              rotator = (x2, y2, w2, h2) => ({
+                x: (x2 - clientRect.x) / clientRect.width,
+                y: (y2 - clientRect.y) / clientRect.height,
+                width: w2 / clientRect.width,
+                height: h2 / clientRect.height
               });
               rotators.set(textLayer, rotator);
             }
             const boxes = [];
             for (let {
-              x,
-              y,
+              x: x2,
+              y: y2,
               width,
               height
             } of range.getClientRects()) {
@@ -35065,15 +35065,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 continue;
               }
               ({
-                x,
-                y,
+                x: x2,
+                y: y2,
                 width,
                 height
-              } = rotator(x, y, width, height));
+              } = rotator(x2, y2, width, height));
               if (width === 1 && height === 1) {
                 continue;
               }
-              boxes.push(`M${x} ${y} h${width} v${height} h-${width} Z`);
+              boxes.push(`M${x2} ${y2} h${width} v${height} h-${width} Z`);
             }
             if (boxes.length === 0) {
               continue;
@@ -35116,12 +35116,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         static get _svgFactory() {
           return util_shadow(this, "_svgFactory", new DOMSVGFactory());
         }
-        static #setBox(element, [x, y, width, height]) {
+        static #setBox(element, [x2, y2, width, height]) {
           const {
             style
           } = element;
-          style.top = `${100 * y}%`;
-          style.left = `${100 * x}%`;
+          style.top = `${100 * y2}%`;
+          style.left = `${100 * x2}%`;
           style.width = `${100 * width}%`;
           style.height = `${100 * height}%`;
         }
@@ -35321,8 +35321,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         render() {
           const container = document.createElement("div");
           container.className = "textLayerImages";
-          for (let i = 0; i < this.#coordinates.length; i += 6) {
-            const el3 = this.#createImagePlaceholder(this.#coordinates.subarray(i, i + 6));
+          for (let i2 = 0; i2 < this.#coordinates.length; i2 += 6) {
+            const el3 = this.#createImagePlaceholder(this.#coordinates.subarray(i2, i2 + 6));
             if (el3) {
               container.append(el3);
             }
@@ -35478,7 +35478,2296 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
   });
 
+  // node_modules/web-streams-polyfill/dist/ponyfill.mjs
+  function e() {
+  }
+  function n(e2) {
+    return typeof e2 == `object` && !!e2 || typeof e2 == `function`;
+  }
+  function i(e2, t2) {
+    try {
+      Object.defineProperty(e2, "name", { value: t2, configurable: true });
+    } catch (e3) {
+    }
+  }
+  function u(e2) {
+    return new a(e2);
+  }
+  function d(e2) {
+    return n(e2) ? u((t2) => t2(e2)) : o(e2);
+  }
+  function f(e2) {
+    return c(e2);
+  }
+  function p(e2, t2, n2) {
+    return s.call(e2, t2, n2);
+  }
+  function m(e2, t2, n2) {
+    p(e2, t2, n2);
+  }
+  function h(e2, t2) {
+    m(e2, t2, r);
+  }
+  function ee(e2, t2) {
+    m(e2, void 0, t2);
+  }
+  function g(e2, t2, n2) {
+    return p(e2, t2, n2);
+  }
+  function _(e2) {
+    p(e2, void 0, r);
+  }
+  function y(e2, t2, n2) {
+    if (typeof e2 != `function`) throw TypeError(`Argument is not a function`);
+    return Function.prototype.apply.call(e2, t2, n2);
+  }
+  function b(e2, t2, n2) {
+    try {
+      return d(y(e2, t2, n2));
+    } catch (e3) {
+      return f(e3);
+    }
+  }
+  function ce(e2, t2) {
+    e2._ownerReadableStream = t2, t2._reader = e2, ge(e2), e2._stateChangeListener = void 0;
+  }
+  function le(e2, t2) {
+    let n2 = e2._ownerReadableStream;
+    return Z(n2, t2);
+  }
+  function S(e2) {
+    let t2 = e2._ownerReadableStream;
+    t2._state === `readable` ? e2._closedPromise !== void 0 && he(e2, pe()) : ge(e2), t2._readableStreamController[se](), t2._reader = void 0, e2._ownerReadableStream = void 0, e2._stateChangeListener = void 0;
+  }
+  function ue(e2, t2) {
+    e2._stateChangeListener = t2;
+  }
+  function de(e2) {
+    let t2 = e2._stateChangeListener;
+    t2 !== void 0 && (e2._stateChangeListener = void 0, t2());
+  }
+  function fe(e2) {
+    return TypeError(`Cannot ${e2} a stream using a released reader`);
+  }
+  function pe() {
+    return TypeError(`Reader was released`);
+  }
+  function me(e2) {
+    if (e2._closedPromise === void 0) {
+      let t2 = e2._ownerReadableStream;
+      if (t2 === void 0) e2._closedPromise = f(pe()), _(e2._closedPromise);
+      else switch (t2._state) {
+        case `readable`:
+          e2._closedPromise = u((t3, n2) => {
+            e2._closedPromise_resolve = t3, e2._closedPromise_reject = n2;
+          });
+          break;
+        case `closed`:
+          e2._closedPromise = l(void 0);
+          break;
+        case `errored`:
+          e2._closedPromise = f(t2._storedError), _(e2._closedPromise);
+      }
+    }
+    return e2._closedPromise;
+  }
+  function he(e2, t2) {
+    e2._closedPromise_reject !== void 0 && (_(e2._closedPromise), e2._closedPromise_reject(t2), e2._closedPromise_resolve = void 0, e2._closedPromise_reject = void 0);
+  }
+  function ge(e2) {
+    e2._closedPromise = void 0, e2._closedPromise_resolve = void 0, e2._closedPromise_reject = void 0;
+  }
+  function _e(e2) {
+    e2._closedPromise_resolve !== void 0 && (e2._closedPromise_resolve(void 0), e2._closedPromise_resolve = void 0, e2._closedPromise_reject = void 0);
+  }
+  function be(e2) {
+    return typeof e2 == `object` || typeof e2 == `function`;
+  }
+  function C(e2, t2) {
+    if (e2 !== void 0 && !be(e2)) throw TypeError(`${t2} is not an object.`);
+  }
+  function w(e2, t2) {
+    if (typeof e2 != `function`) throw TypeError(`${t2} is not a function.`);
+  }
+  function xe(e2) {
+    return typeof e2 == `object` && !!e2 || typeof e2 == `function`;
+  }
+  function Se(e2, t2) {
+    if (!xe(e2)) throw TypeError(`${t2} is not an object.`);
+  }
+  function T(e2, t2, n2) {
+    if (e2 === void 0) throw TypeError(`Parameter ${t2} is required in '${n2}'.`);
+  }
+  function Ce(e2, t2, n2) {
+    if (e2 === void 0) throw TypeError(`${t2} is required in '${n2}'.`);
+  }
+  function we(e2) {
+    return Number(e2);
+  }
+  function Te(e2) {
+    return e2 === 0 ? 0 : e2;
+  }
+  function Ee(e2) {
+    return Te(ye(e2));
+  }
+  function De(e2, t2) {
+    let n2 = 9007199254740991, r2 = Number(e2);
+    if (r2 = Te(r2), !ve(r2)) throw TypeError(`${t2} is not a finite number`);
+    if (r2 = Ee(r2), r2 < 0 || r2 > n2) throw TypeError(`${t2} is outside the accepted range of 0 to ${n2}, inclusive`);
+    return !ve(r2) || r2 === 0 ? 0 : r2;
+  }
+  function Oe(e2, t2) {
+    if (!Y(e2)) throw TypeError(`${t2} is not a ReadableStream.`);
+  }
+  function E(e2) {
+    return new ReadableStreamDefaultReader(e2);
+  }
+  function ke(e2, t2) {
+    e2._reader._readRequests.push(t2);
+  }
+  function Ae(e2, t2, n2) {
+    let r2 = e2._reader._readRequests.shift();
+    n2 ? r2._closeSteps() : r2._chunkSteps(t2);
+  }
+  function je(e2) {
+    return e2._reader._readRequests.length;
+  }
+  function Me(e2) {
+    let t2 = e2._reader;
+    return !(t2 === void 0 || !D(t2));
+  }
+  function D(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_readRequests`) ? false : e2 instanceof ReadableStreamDefaultReader;
+  }
+  function O(e2, t2) {
+    let n2 = e2._ownerReadableStream;
+    n2._disturbed = true, n2._state === `closed` ? t2._closeSteps() : n2._state === `errored` ? t2._errorSteps(n2._storedError) : n2._readableStreamController[ae](t2);
+  }
+  function Fe(e2) {
+    let t2 = e2._ownerReadableStream;
+    return t2._state === `closed` || t2._state === `errored` || t2._readableStreamController[oe]();
+  }
+  function Ie(e2) {
+    S(e2), Le(e2, pe());
+  }
+  function Le(e2, t2) {
+    let n2 = e2._readRequests;
+    e2._readRequests = new x(), n2.forEach((e3) => {
+      e3._errorSteps(t2);
+    });
+  }
+  function Re(e2) {
+    return TypeError(`ReadableStreamDefaultReader.prototype.${e2} can only be used on a ReadableStreamDefaultReader`);
+  }
+  function Ue(e2) {
+    return e2.slice();
+  }
+  function We(e2, t2, n2, r2, i2) {
+    new Uint8Array(e2).set(new Uint8Array(n2, r2, i2), t2);
+  }
+  function Ge(e2, t2, n2) {
+    if (e2.slice) return e2.slice(t2, n2);
+    let r2 = n2 - t2, i2 = new ArrayBuffer(r2);
+    return We(i2, 0, e2, t2, r2), i2;
+  }
+  function Ke(e2, t2) {
+    let n2 = e2[t2];
+    if (n2 != null) {
+      if (typeof n2 != `function`) throw TypeError(`${String(t2)} is not a function`);
+      return n2;
+    }
+  }
+  function qe(e2) {
+    let t2 = { next() {
+      let t3;
+      try {
+        t3 = $e(e2);
+      } catch (e3) {
+        return f(e3);
+      }
+      return Xe(t3);
+    }, return(t3) {
+      let r2;
+      try {
+        let n2 = Ke(e2.iterator, `return`);
+        if (n2 === void 0) return d({ done: true, value: t3 });
+        r2 = y(n2, e2.iterator, [t3]);
+      } catch (e3) {
+        return f(e3);
+      }
+      return n(r2) ? Xe(r2) : f(TypeError(`The iterator.return() method must return an object`));
+    } };
+    return { iterator: t2, nextMethod: t2.next, done: false };
+  }
+  function Xe(e2) {
+    try {
+      let t2 = e2.done, n2 = e2.value;
+      return p(l(n2), t2 ? Je : Ye);
+    } catch (e3) {
+      return f(e3);
+    }
+  }
+  function Qe(e2, t2 = `sync`, r2) {
+    if (r2 === void 0) {
+      if (t2 === `async`) {
+        if (r2 = Ke(e2, Ze), r2 === void 0) return qe(Qe(e2, `sync`, Ke(e2, Symbol.iterator)));
+      } else r2 = Ke(e2, Symbol.iterator);
+    }
+    if (r2 === void 0) throw TypeError(`The object is not iterable`);
+    let i2 = y(r2, e2, []);
+    if (!n(i2)) throw TypeError(`The iterator method must return an object`);
+    return { iterator: i2, nextMethod: i2.next, done: false };
+  }
+  function $e(e2) {
+    let t2 = y(e2.nextMethod, e2.iterator, []);
+    if (!n(t2)) throw TypeError(`The iterator.next() method must return an object`);
+    return t2;
+  }
+  function rt(e2, t2) {
+    let n2 = new et(E(e2), t2), r2 = Object.create(nt);
+    return r2._asyncIteratorImpl = n2, r2;
+  }
+  function it(e2) {
+    if (!n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_asyncIteratorImpl`)) return false;
+    try {
+      return e2._asyncIteratorImpl instanceof et;
+    } catch (e3) {
+      return false;
+    }
+  }
+  function at(e2) {
+    return TypeError(`ReadableStreamAsyncIterator.${e2} can only be used on a ReadableSteamAsyncIterator`);
+  }
+  function st(e2) {
+    return !(typeof e2 != `number` || ot(e2) || e2 < 0);
+  }
+  function ct(e2) {
+    let t2 = Ge(e2.buffer, e2.byteOffset, e2.byteOffset + e2.byteLength);
+    return new Uint8Array(t2);
+  }
+  function lt(e2) {
+    let t2 = e2._queue.shift();
+    return e2._queueTotalSize -= t2.size, e2._queueTotalSize < 0 && (e2._queueTotalSize = 0), t2.value;
+  }
+  function ut(e2, t2, size) {
+    if (!st(size) || size === 1 / 0) throw RangeError(`Size must be a finite, non-NaN, non-negative number.`);
+    e2._queue.push({ value: t2, size }), e2._queueTotalSize += size;
+  }
+  function dt(e2) {
+    return e2._queue.peek().value;
+  }
+  function j(e2) {
+    e2._queue = new x(), e2._queueTotalSize = 0;
+  }
+  function ft(e2) {
+    return e2 === DataView;
+  }
+  function pt(e2) {
+    return ft(e2.constructor);
+  }
+  function mt(e2) {
+    return ft(e2) ? 1 : e2.BYTES_PER_ELEMENT;
+  }
+  function M(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_controlledReadableByteStream`) ? false : e2 instanceof ReadableByteStreamController;
+  }
+  function ht(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_associatedReadableByteStreamController`) ? false : e2 instanceof ReadableStreamBYOBRequest;
+  }
+  function N(e2) {
+    if (!Pt(e2)) return;
+    if (e2._pulling) {
+      e2._pullAgain = true;
+      return;
+    }
+    e2._pulling = true;
+    let t2 = e2._pullFulfillCallback, n2 = e2._pullRejectCallback;
+    t2 === void 0 && (t2 = () => (e2._pulling = false, e2._pullAgain && (e2._pullAgain = false, N(e2)), null), n2 = (t3) => (I(e2, t3), null), e2._pullFulfillCallback = t2, e2._pullRejectCallback = n2), m(e2._pullAlgorithm(), t2, n2);
+  }
+  function gt(e2) {
+    Et(e2), e2._pendingPullIntos = new x();
+  }
+  function _t(e2, t2) {
+    let n2 = false;
+    e2._state === `closed` && (n2 = true);
+    let r2 = yt(t2);
+    t2.readerType === "default" ? Ae(e2, r2, n2) : Zt(e2, r2, n2);
+  }
+  function vt(e2, t2) {
+    for (let n2 = 0; n2 < t2.length; ++n2) _t(e2, t2[n2]);
+  }
+  function yt(e2) {
+    let t2 = e2.bytesFilled, n2 = e2.elementSize;
+    return new e2.viewConstructor(e2.buffer, e2.byteOffset, t2 / n2);
+  }
+  function bt(e2, t2, n2, r2) {
+    e2._queue.push({ buffer: t2, byteOffset: n2, byteLength: r2 }), e2._queueTotalSize += r2;
+  }
+  function xt(e2, t2, n2, r2) {
+    let i2;
+    try {
+      i2 = Ge(t2, n2, n2 + r2);
+    } catch (t3) {
+      throw I(e2, t3), t3;
+    }
+    bt(e2, i2, 0, r2);
+  }
+  function St(e2, t2) {
+    t2.bytesFilled > 0 && xt(e2, t2.buffer, t2.byteOffset, t2.bytesFilled), P(e2);
+  }
+  function Ct(e2, t2) {
+    let n2 = Math.min(e2._queueTotalSize, t2.byteLength - t2.bytesFilled), r2 = t2.bytesFilled + n2, i2 = n2, a2 = false, o2 = r2 - r2 % t2.elementSize;
+    o2 >= t2.minimumFill && (i2 = o2 - t2.bytesFilled, a2 = true);
+    let s2 = e2._queue;
+    for (; i2 > 0; ) {
+      let n3 = s2.peek(), r3 = Math.min(i2, n3.byteLength), a3 = t2.byteOffset + t2.bytesFilled, o3 = t2.buffer, c2 = n3.buffer, l2 = n3.byteOffset;
+      We(o3, a3, c2, l2, r3), n3.byteLength === r3 ? s2.shift() : (n3.byteOffset += r3, n3.byteLength -= r3), e2._queueTotalSize -= r3, wt(e2, r3, t2), i2 -= r3;
+    }
+    return a2;
+  }
+  function wt(e2, size, t2) {
+    t2.bytesFilled += size;
+  }
+  function Tt(e2) {
+    e2._queueTotalSize === 0 && e2._closeRequested ? (Ft(e2), ui(e2._controlledReadableByteStream)) : N(e2);
+  }
+  function Et(e2) {
+    e2._byobRequest !== null && (e2._byobRequest._associatedReadableByteStreamController = void 0, e2._byobRequest._view = null, e2._byobRequest = null);
+  }
+  function Dt(e2) {
+    let t2 = [];
+    for (; e2._pendingPullIntos.length > 0 && e2._queueTotalSize !== 0; ) {
+      let n2 = e2._pendingPullIntos.peek();
+      Ct(e2, n2) && (P(e2), t2.push(n2));
+    }
+    return t2;
+  }
+  function Ot(e2) {
+    let t2 = e2._controlledReadableByteStream._reader;
+    for (; t2._readRequests.length > 0; ) {
+      if (e2._queueTotalSize === 0) return;
+      Lt(e2, t2._readRequests.shift());
+    }
+  }
+  function kt(e2, t2, n2, r2) {
+    let i2 = e2._controlledReadableByteStream, a2 = t2.constructor, o2 = mt(a2), { byteOffset: s2, byteLength: c2 } = t2, l2 = n2 * o2, u2;
+    try {
+      u2 = k(t2.buffer);
+    } catch (e3) {
+      r2._errorSteps(e3);
+      return;
+    }
+    let d2 = { buffer: u2, bufferByteLength: u2.byteLength, byteOffset: s2, byteLength: c2, bytesFilled: 0, minimumFill: l2, elementSize: o2, viewConstructor: a2, readerType: `byob` };
+    if (e2._pendingPullIntos.length > 0) e2._pendingPullIntos.push(d2), Xt(i2, r2);
+    else if (i2._state === `closed`) {
+      let e3 = new a2(d2.buffer, d2.byteOffset, 0);
+      r2._closeSteps(e3);
+    } else {
+      if (e2._queueTotalSize > 0) {
+        if (Ct(e2, d2)) {
+          let t3 = yt(d2);
+          Tt(e2), r2._chunkSteps(t3);
+          return;
+        }
+        if (e2._closeRequested) {
+          let t3 = TypeError(`Insufficient bytes to fill elements in the given buffer`);
+          I(e2, t3), r2._errorSteps(t3);
+          return;
+        }
+      }
+      e2._pendingPullIntos.push(d2), Xt(i2, r2), N(e2);
+    }
+  }
+  function At(e2, t2, n2) {
+    let r2 = e2._controlledReadableByteStream, i2 = t2.constructor, a2 = mt(i2), { byteLength: o2 } = t2, s2 = n2 * a2;
+    return e2._pendingPullIntos.length > 0 ? false : r2._state === `closed` || e2._queueTotalSize >= s2;
+  }
+  function jt(e2, t2) {
+    t2.readerType === `none` && P(e2);
+    let n2 = e2._controlledReadableByteStream;
+    if ($t(n2)) {
+      let t3 = [];
+      for (; t3.length < Qt(n2); ) t3.push(P(e2));
+      vt(n2, t3);
+    }
+  }
+  function Mt(e2, t2, n2) {
+    if (wt(e2, t2, n2), n2.readerType === `none`) {
+      St(e2, n2);
+      let t3 = Dt(e2);
+      vt(e2._controlledReadableByteStream, t3);
+      return;
+    }
+    if (n2.bytesFilled < n2.minimumFill) return;
+    P(e2);
+    let r2 = n2.bytesFilled % n2.elementSize;
+    if (r2 > 0) {
+      let t3 = n2.byteOffset + n2.bytesFilled;
+      xt(e2, n2.buffer, t3 - r2, r2);
+    }
+    n2.bytesFilled -= r2;
+    let i2 = Dt(e2);
+    _t(e2._controlledReadableByteStream, n2), vt(e2._controlledReadableByteStream, i2);
+  }
+  function Nt(e2, t2) {
+    let n2 = e2._pendingPullIntos.peek();
+    Et(e2), e2._controlledReadableByteStream._state === `closed` ? jt(e2, n2) : Mt(e2, t2, n2), N(e2);
+  }
+  function P(e2) {
+    return e2._pendingPullIntos.shift();
+  }
+  function Pt(e2) {
+    let t2 = e2._controlledReadableByteStream;
+    return t2._state !== `readable` || e2._closeRequested || !e2._started ? false : !!(Me(t2) && je(t2) > 0 || $t(t2) && Qt(t2) > 0 || zt(e2) > 0);
+  }
+  function Ft(e2) {
+    e2._pullAlgorithm = void 0, e2._cancelAlgorithm = void 0;
+  }
+  function F(e2) {
+    let t2 = e2._controlledReadableByteStream;
+    if (!(e2._closeRequested || t2._state !== `readable`)) {
+      if (e2._queueTotalSize > 0) e2._closeRequested = true;
+      else {
+        if (e2._pendingPullIntos.length > 0) {
+          let t3 = e2._pendingPullIntos.peek();
+          if (t3.bytesFilled % t3.elementSize !== 0) {
+            let t4 = TypeError(`Insufficient bytes to fill elements in the given buffer`);
+            throw I(e2, t4), t4;
+          }
+        }
+        Ft(e2), ui(t2);
+      }
+    }
+  }
+  function It(e2, t2) {
+    let n2 = e2._controlledReadableByteStream;
+    if (e2._closeRequested || n2._state !== `readable`) return;
+    let { buffer: r2, byteOffset: i2, byteLength: a2 } = t2;
+    if (A(r2)) throw TypeError(`chunk's buffer is detached and so cannot be enqueued`);
+    let o2 = k(r2);
+    if (e2._pendingPullIntos.length > 0) {
+      let t3 = e2._pendingPullIntos.peek();
+      if (A(t3.buffer)) throw TypeError(`The BYOB request's buffer has been detached and so cannot be filled with an enqueued chunk`);
+      Et(e2), t3.buffer = k(t3.buffer), t3.readerType === `none` && St(e2, t3);
+    }
+    Me(n2) ? (Ot(e2), je(n2) === 0 ? bt(e2, o2, i2, a2) : (e2._pendingPullIntos.length > 0 && P(e2), Ae(n2, new Uint8Array(o2, i2, a2), false))) : $t(n2) ? (bt(e2, o2, i2, a2), vt(n2, Dt(e2))) : bt(e2, o2, i2, a2), N(e2);
+  }
+  function I(e2, t2) {
+    let n2 = e2._controlledReadableByteStream;
+    n2._state === `readable` && (gt(e2), j(e2), Ft(e2), di(n2, t2));
+  }
+  function Lt(e2, t2) {
+    let n2 = e2._queue.shift();
+    e2._queueTotalSize -= n2.byteLength, Tt(e2);
+    let r2 = new Uint8Array(n2.buffer, n2.byteOffset, n2.byteLength);
+    t2._chunkSteps(r2);
+  }
+  function Rt(e2) {
+    if (e2._byobRequest === null && e2._pendingPullIntos.length > 0) {
+      let t2 = e2._pendingPullIntos.peek(), n2 = new Uint8Array(t2.buffer, t2.byteOffset + t2.bytesFilled, t2.byteLength - t2.bytesFilled), r2 = Object.create(ReadableStreamBYOBRequest.prototype);
+      Wt(r2, e2, n2), e2._byobRequest = r2;
+    }
+    return e2._byobRequest;
+  }
+  function zt(e2) {
+    let t2 = e2._controlledReadableByteStream._state;
+    return t2 === `errored` ? null : t2 === `closed` ? 0 : e2._strategyHWM - e2._queueTotalSize;
+  }
+  function Bt(e2, t2) {
+    let n2 = e2._pendingPullIntos.peek();
+    if (e2._controlledReadableByteStream._state === `closed`) {
+      if (t2 !== 0) throw TypeError(`bytesWritten must be 0 when calling respond() on a closed stream`);
+    } else {
+      if (t2 === 0) throw TypeError(`bytesWritten must be greater than 0 when calling respond() on a readable stream`);
+      if (n2.bytesFilled + t2 > n2.byteLength) throw RangeError(`bytesWritten out of range`);
+    }
+    n2.buffer = k(n2.buffer), Nt(e2, t2);
+  }
+  function Vt(e2, t2) {
+    let n2 = e2._pendingPullIntos.peek();
+    if (e2._controlledReadableByteStream._state === `closed`) {
+      if (t2.byteLength !== 0) throw TypeError(`The view's length must be 0 when calling respondWithNewView() on a closed stream`);
+    } else if (t2.byteLength === 0) throw TypeError(`The view's length must be greater than 0 when calling respondWithNewView() on a readable stream`);
+    if (n2.byteOffset + n2.bytesFilled !== t2.byteOffset) throw RangeError(`The region specified by view does not match byobRequest`);
+    if (n2.bufferByteLength !== t2.buffer.byteLength) throw RangeError(`The buffer of view has different capacity than byobRequest`);
+    if (n2.bytesFilled + t2.byteLength > n2.byteLength) throw RangeError(`The region specified by view is larger than byobRequest`);
+    let r2 = t2.byteLength;
+    n2.buffer = k(t2.buffer), Nt(e2, r2);
+  }
+  function Ht(e2, t2, r2, i2, a2, o2, s2) {
+    t2._controlledReadableByteStream = e2, t2._pullAgain = false, t2._pulling = false, t2._pullFulfillCallback = void 0, t2._pullRejectCallback = void 0, t2._byobRequest = null, t2._queue = t2._queueTotalSize = void 0, j(t2), t2._closeRequested = false, t2._started = false, t2._strategyHWM = o2, t2._pullAlgorithm = i2, t2._cancelAlgorithm = a2, t2._autoAllocateChunkSize = s2, t2._pendingPullIntos = new x(), e2._readableStreamController = t2;
+    let c2 = r2(), l2 = () => (t2._started = true, N(t2), null);
+    n(c2) ? m(d(c2), l2, (e3) => (I(t2, e3), null)) : v(l2);
+  }
+  function Ut(e2, t2, n2) {
+    let r2 = Object.create(ReadableByteStreamController.prototype), i2, a2, o2;
+    i2 = t2.start === void 0 ? () => void 0 : () => t2.start(r2), a2 = t2.pull === void 0 ? () => d(void 0) : () => t2.pull(r2), o2 = t2.cancel === void 0 ? () => d(void 0) : (e3) => t2.cancel(e3);
+    let s2 = t2.autoAllocateChunkSize;
+    if (s2 === 0) throw TypeError(`autoAllocateChunkSize must be greater than 0`);
+    Ht(e2, r2, i2, a2, o2, n2, s2);
+  }
+  function Wt(e2, t2, n2) {
+    e2._associatedReadableByteStreamController = t2, e2._view = n2;
+  }
+  function Gt(e2) {
+    return TypeError(`ReadableStreamBYOBRequest.prototype.${e2} can only be used on a ReadableStreamBYOBRequest`);
+  }
+  function L(e2) {
+    return TypeError(`ReadableByteStreamController.prototype.${e2} can only be used on a ReadableByteStreamController`);
+  }
+  function Kt(e2, t2) {
+    C(e2, t2);
+    let n2 = e2 == null ? void 0 : e2.mode;
+    return { mode: n2 === void 0 ? void 0 : qt(n2, `${t2} has member 'mode' that`) };
+  }
+  function qt(e2, t2) {
+    if (e2 = `${e2}`, e2 !== `byob`) throw TypeError(`${t2} '${e2}' is not a valid enumeration value for ReadableStreamReaderMode`);
+    return e2;
+  }
+  function Jt(e2, t2) {
+    var n2;
+    return C(e2, t2), { min: De((n2 = e2 == null ? void 0 : e2.min) == null ? 1 : n2, `${t2} has member 'min' that`) };
+  }
+  function Yt(e2) {
+    return new ReadableStreamBYOBReader(e2);
+  }
+  function Xt(e2, t2) {
+    e2._reader._readIntoRequests.push(t2);
+  }
+  function Zt(e2, t2, n2) {
+    let r2 = e2._reader._readIntoRequests.shift();
+    n2 ? r2._closeSteps(t2) : r2._chunkSteps(t2);
+  }
+  function Qt(e2) {
+    return e2._reader._readIntoRequests.length;
+  }
+  function $t(e2) {
+    let t2 = e2._reader;
+    return !(t2 === void 0 || !R(t2));
+  }
+  function R(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_readIntoRequests`) ? false : e2 instanceof ReadableStreamBYOBReader;
+  }
+  function nn(e2, t2, n2, r2) {
+    let i2 = e2._ownerReadableStream;
+    i2._disturbed = true, i2._state === `errored` ? r2._errorSteps(i2._storedError) : kt(i2._readableStreamController, t2, n2, r2);
+  }
+  function rn(e2, t2, n2) {
+    let r2 = e2._ownerReadableStream;
+    return r2._state === `errored` || At(r2._readableStreamController, t2, n2);
+  }
+  function an(e2) {
+    S(e2), on(e2, pe());
+  }
+  function on(e2, t2) {
+    let n2 = e2._readIntoRequests;
+    e2._readIntoRequests = new x(), n2.forEach((e3) => {
+      e3._errorSteps(t2);
+    });
+  }
+  function sn(e2) {
+    return TypeError(`ReadableStreamBYOBReader.prototype.${e2} can only be used on a ReadableStreamBYOBReader`);
+  }
+  function z(e2, t2) {
+    let { highWaterMark: n2 } = e2;
+    if (n2 === void 0) return t2;
+    if (ot(n2) || n2 < 0) throw RangeError(`Invalid highWaterMark`);
+    return n2;
+  }
+  function ln(e2) {
+    let { size } = e2;
+    return size || cn;
+  }
+  function un(e2, t2) {
+    C(e2, t2);
+    let n2 = e2 == null ? void 0 : e2.highWaterMark, size = e2 == null ? void 0 : e2.size;
+    return { highWaterMark: n2 === void 0 ? void 0 : we(n2), size: size === void 0 ? void 0 : dn(size, `${t2} has member 'size' that`) };
+  }
+  function dn(e2, t2) {
+    return w(e2, t2), (t3) => we(e2(t3));
+  }
+  function fn(e2, t2) {
+    C(e2, t2);
+    let n2 = e2 == null ? void 0 : e2.abort, r2 = e2 == null ? void 0 : e2.close, i2 = e2 == null ? void 0 : e2.start, a2 = e2 == null ? void 0 : e2.type, o2 = e2 == null ? void 0 : e2.write;
+    return { abort: n2 === void 0 ? void 0 : pn(n2, e2, `${t2} has member 'abort' that`), close: r2 === void 0 ? void 0 : mn(r2, e2, `${t2} has member 'close' that`), start: i2 === void 0 ? void 0 : hn(i2, e2, `${t2} has member 'start' that`), write: o2 === void 0 ? void 0 : gn(o2, e2, `${t2} has member 'write' that`), type: a2 };
+  }
+  function pn(e2, t2, n2) {
+    return w(e2, n2), (n3) => b(e2, t2, [n3]);
+  }
+  function mn(e2, t2, n2) {
+    return w(e2, n2), () => b(e2, t2, []);
+  }
+  function hn(e2, t2, n2) {
+    return w(e2, n2), (n3) => y(e2, t2, [n3]);
+  }
+  function gn(e2, t2, n2) {
+    return w(e2, n2), (n3, r2) => b(e2, t2, [n3, r2]);
+  }
+  function _n(e2, t2) {
+    if (!B(e2)) throw TypeError(`${t2} is not a WritableStream.`);
+  }
+  function vn(e2) {
+    if (typeof e2 != `object` || !e2) return false;
+    try {
+      return typeof e2.aborted == `boolean`;
+    } catch (e3) {
+      return false;
+    }
+  }
+  function yn() {
+    if (typeof AbortController == `function`) return new AbortController();
+  }
+  function bn(e2) {
+    return new WritableStreamDefaultWriter(e2);
+  }
+  function xn(e2, t2, n2, r2, i2 = 1, a2 = cn) {
+    let o2 = Object.create(WritableStream.prototype);
+    return Sn(o2), Jn(o2, Object.create(WritableStreamDefaultController.prototype), e2, t2, n2, r2, i2, a2), o2;
+  }
+  function Sn(e2) {
+    e2._state = `writable`, e2._storedError = void 0, e2._writer = void 0, e2._writableStreamController = void 0, e2._writeRequests = new x(), e2._inFlightWriteRequest = void 0, e2._closeRequest = void 0, e2._inFlightCloseRequest = void 0, e2._pendingAbortRequest = void 0, e2._backpressure = false;
+  }
+  function B(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_writableStreamController`) ? false : e2 instanceof WritableStream;
+  }
+  function V(e2) {
+    return e2._writer !== void 0;
+  }
+  function Cn(e2, t2) {
+    var n2;
+    if (e2._state === `closed` || e2._state === `errored`) return d(void 0);
+    e2._writableStreamController._abortReason = t2, (n2 = e2._writableStreamController._abortController) == null || n2.abort(t2);
+    let r2 = e2._state;
+    if (r2 === `closed` || r2 === `errored`) return d(void 0);
+    if (e2._pendingAbortRequest !== void 0) return e2._pendingAbortRequest._promise;
+    let i2 = false;
+    r2 === `erroring` && (i2 = true, t2 = void 0);
+    let a2 = u((n3, r3) => {
+      e2._pendingAbortRequest = { _promise: void 0, _resolve: n3, _reject: r3, _reason: t2, _wasAlreadyErroring: i2 };
+    });
+    return e2._pendingAbortRequest._promise = a2, i2 || Dn(e2, t2), a2;
+  }
+  function wn(e2) {
+    let t2 = e2._state;
+    if (t2 === `closed` || t2 === `errored`) return f(TypeError(`The stream (in ${t2} state) is not in the writable state and cannot be closed`));
+    let n2 = u((t3, n3) => {
+      e2._closeRequest = { _resolve: t3, _reject: n3 };
+    }), r2 = e2._writer;
+    return r2 !== void 0 && e2._backpressure && t2 === `writable` && Sr(r2), Zn(e2._writableStreamController), n2;
+  }
+  function Tn(e2, t2) {
+    e2._writeRequests.push(t2);
+  }
+  function En(e2, t2) {
+    e2._state === `writable` ? Dn(e2, t2) : On(e2);
+  }
+  function Dn(e2, t2) {
+    let n2 = e2._writableStreamController;
+    e2._state = `erroring`, e2._storedError = t2;
+    let r2 = e2._writer;
+    r2 !== void 0 && Vn(r2, t2), !Nn(e2) && n2._started && On(e2);
+  }
+  function On(e2) {
+    e2._state = `errored`, e2._writableStreamController[re]();
+    let t2 = e2._storedError;
+    if (e2._writeRequests.forEach((e3) => {
+      e3._reject(t2);
+    }), e2._writeRequests = new x(), e2._pendingAbortRequest === void 0) {
+      In(e2);
+      return;
+    }
+    let n2 = e2._pendingAbortRequest;
+    e2._pendingAbortRequest = void 0, n2._wasAlreadyErroring ? (n2._reject(t2), In(e2)) : m(e2._writableStreamController[ne](n2._reason), () => (n2._resolve(), In(e2), null), (t3) => (n2._reject(t3), In(e2), null));
+  }
+  function kn(e2) {
+    e2._inFlightWriteRequest._resolve(void 0), e2._inFlightWriteRequest = void 0;
+  }
+  function An(e2, t2) {
+    e2._inFlightWriteRequest._reject(t2), e2._inFlightWriteRequest = void 0, En(e2, t2);
+  }
+  function jn(e2) {
+    e2._inFlightCloseRequest._resolve(void 0), e2._inFlightCloseRequest = void 0, e2._state === `erroring` && (e2._storedError = void 0, e2._pendingAbortRequest !== void 0 && (e2._pendingAbortRequest._resolve(), e2._pendingAbortRequest = void 0)), e2._state = `closed`;
+    let t2 = e2._writer;
+    t2 !== void 0 && vr(t2);
+  }
+  function Mn(e2, t2) {
+    e2._inFlightCloseRequest._reject(t2), e2._inFlightCloseRequest = void 0, e2._pendingAbortRequest !== void 0 && (e2._pendingAbortRequest._reject(t2), e2._pendingAbortRequest = void 0), En(e2, t2);
+  }
+  function H(e2) {
+    return e2._closeRequest !== void 0 || e2._inFlightCloseRequest !== void 0;
+  }
+  function Nn(e2) {
+    return e2._inFlightWriteRequest !== void 0 || e2._inFlightCloseRequest !== void 0;
+  }
+  function Pn(e2) {
+    e2._inFlightCloseRequest = e2._closeRequest, e2._closeRequest = void 0;
+  }
+  function Fn(e2) {
+    e2._inFlightWriteRequest = e2._writeRequests.shift();
+  }
+  function In(e2) {
+    e2._closeRequest !== void 0 && (e2._closeRequest._reject(e2._storedError), e2._closeRequest = void 0);
+    let t2 = e2._writer;
+    t2 !== void 0 && (gr(t2, e2._storedError), fr(t2));
+  }
+  function Ln(e2, t2) {
+    let n2 = e2._writer;
+    n2 !== void 0 && t2 !== e2._backpressure && (t2 ? xr(n2) : Sr(n2)), e2._backpressure = t2;
+  }
+  function U(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_ownerWritableStream`) ? false : e2 instanceof WritableStreamDefaultWriter;
+  }
+  function Rn(e2, t2) {
+    let n2 = e2._ownerWritableStream;
+    return Cn(n2, t2);
+  }
+  function zn(e2) {
+    let t2 = e2._ownerWritableStream;
+    return wn(t2);
+  }
+  function Bn(e2) {
+    let t2 = e2._ownerWritableStream, n2 = t2._state;
+    return H(t2) || n2 === `closed` ? d(void 0) : n2 === `errored` ? f(t2._storedError) : zn(e2);
+  }
+  function Vn(e2, t2) {
+    e2._readyPromise_reject === void 0 ? (e2._readyPromise = f(t2), _(e2._readyPromise)) : br(e2, t2);
+  }
+  function Hn(e2) {
+    let t2 = e2._ownerWritableStream, n2 = t2._state;
+    return n2 === `errored` || n2 === `erroring` ? null : n2 === `closed` ? 0 : $n(t2._writableStreamController);
+  }
+  function Un(e2) {
+    let t2 = e2._ownerWritableStream;
+    e2._readyPromise_reject === void 0 ? xr(e2) : br(e2, pr(e2)), e2._closedPromise_reject === void 0 ? _r(e2) : gr(e2, pr(e2)), t2._writer = void 0, e2._ownerWritableStream = void 0, e2._stateChangeListener = void 0;
+  }
+  function Wn(e2, t2) {
+    let n2, r2 = u((e3, t3) => {
+      n2 = { _resolve: e3, _reject: t3 };
+    });
+    return Gn(e2, t2, n2), r2;
+  }
+  function Gn(e2, t2, n2) {
+    let r2 = e2._ownerWritableStream, i2 = r2._writableStreamController, a2 = Qn(i2, t2);
+    if (r2 !== e2._ownerWritableStream) {
+      n2._reject(lr(`write to`));
+      return;
+    }
+    let o2 = r2._state;
+    o2 === `errored` ? n2._reject(r2._storedError) : H(r2) || o2 === `closed` ? n2._reject(TypeError(`The stream is closing or closed and cannot be written to`)) : o2 === `erroring` ? n2._reject(r2._storedError) : (Tn(r2, n2), er(i2, t2, a2));
+  }
+  function qn(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_controlledWritableStream`) ? false : e2 instanceof WritableStreamDefaultController;
+  }
+  function Jn(e2, t2, r2, i2, a2, o2, s2, c2) {
+    t2._controlledWritableStream = e2, e2._writableStreamController = t2, t2._queue = void 0, t2._queueTotalSize = void 0, j(t2), t2._abortReason = void 0, t2._abortController = yn(), t2._started = false, t2._strategySizeAlgorithm = c2, t2._strategyHWM = s2, t2._writeAlgorithm = i2, t2._closeAlgorithm = a2, t2._abortAlgorithm = o2, t2._writeFulfillCallback = void 0, t2._writeRejectCallback = void 0, Ln(e2, ar(t2));
+    let l2 = r2(), u2 = () => (t2._started = true, tr(t2), null);
+    n(l2) ? m(d(l2), u2, (n2) => (t2._started = true, En(e2, n2), null)) : v(u2);
+  }
+  function Yn(e2, t2, n2, r2) {
+    let i2 = Object.create(WritableStreamDefaultController.prototype), a2, o2, s2, c2;
+    a2 = t2.start === void 0 ? () => void 0 : () => t2.start(i2), o2 = t2.write === void 0 ? () => d(void 0) : (e3) => t2.write(e3, i2), s2 = t2.close === void 0 ? () => d(void 0) : () => t2.close(), c2 = t2.abort === void 0 ? () => d(void 0) : (e3) => t2.abort(e3), Jn(e2, i2, a2, o2, s2, c2, n2, r2);
+  }
+  function Xn(e2) {
+    e2._writeAlgorithm = void 0, e2._closeAlgorithm = void 0, e2._abortAlgorithm = void 0, e2._strategySizeAlgorithm = void 0, e2._writeFulfillCallback = void 0, e2._writeRejectCallback = void 0;
+  }
+  function Zn(e2) {
+    ut(e2, Kn, 0), tr(e2);
+  }
+  function Qn(e2, t2) {
+    if (e2._strategySizeAlgorithm === void 0) return 1;
+    try {
+      return e2._strategySizeAlgorithm(t2);
+    } catch (t3) {
+      return nr(e2, t3), 1;
+    }
+  }
+  function $n(e2) {
+    return e2._strategyHWM - e2._queueTotalSize;
+  }
+  function er(e2, t2, n2) {
+    try {
+      ut(e2, t2, n2);
+    } catch (t3) {
+      nr(e2, t3);
+      return;
+    }
+    let r2 = e2._controlledWritableStream;
+    !H(r2) && r2._state === `writable` && Ln(r2, ar(e2)), tr(e2);
+  }
+  function tr(e2) {
+    let t2 = e2._controlledWritableStream;
+    if (!e2._started || t2._inFlightWriteRequest !== void 0) return;
+    if (t2._state === `erroring`) {
+      On(t2);
+      return;
+    }
+    if (e2._queue.length === 0) return;
+    let n2 = dt(e2);
+    n2 === Kn ? rr(e2) : ir(e2, n2);
+  }
+  function nr(e2, t2) {
+    e2._controlledWritableStream._state === `writable` && or(e2, t2);
+  }
+  function rr(e2) {
+    let t2 = e2._controlledWritableStream;
+    Pn(t2), lt(e2);
+    let n2 = e2._closeAlgorithm();
+    Xn(e2), m(n2, () => (jn(t2), null), (e3) => (Mn(t2, e3), null));
+  }
+  function ir(e2, t2) {
+    let n2 = e2._controlledWritableStream;
+    Fn(n2);
+    let r2 = e2._writeFulfillCallback, i2 = e2._writeRejectCallback;
+    r2 === void 0 && (r2 = () => {
+      kn(n2);
+      let t3 = n2._state;
+      if (lt(e2), !H(n2) && t3 === `writable`) {
+        let t4 = ar(e2);
+        Ln(n2, t4);
+      }
+      return tr(e2), null;
+    }, i2 = (t3) => (n2._state === `writable` && Xn(e2), An(n2, t3), null), e2._writeFulfillCallback = r2, e2._writeRejectCallback = i2), m(e2._writeAlgorithm(t2), r2, i2);
+  }
+  function ar(e2) {
+    return $n(e2) <= 0;
+  }
+  function or(e2, t2) {
+    let n2 = e2._controlledWritableStream;
+    Xn(e2), Dn(n2, t2);
+  }
+  function sr(e2) {
+    return TypeError(`WritableStream.prototype.${e2} can only be used on a WritableStream`);
+  }
+  function cr(e2) {
+    return TypeError(`WritableStreamDefaultController.prototype.${e2} can only be used on a WritableStreamDefaultController`);
+  }
+  function W(e2) {
+    return TypeError(`WritableStreamDefaultWriter.prototype.${e2} can only be used on a WritableStreamDefaultWriter`);
+  }
+  function lr(e2) {
+    return TypeError(`Cannot ${e2} a stream using a released writer`);
+  }
+  function ur() {
+    return TypeError(`Writer was released`);
+  }
+  function dr(e2, t2) {
+    e2._stateChangeListener = t2;
+  }
+  function fr(e2) {
+    let t2 = e2._stateChangeListener;
+    t2 !== void 0 && (e2._stateChangeListener = void 0, t2());
+  }
+  function pr(e2) {
+    return e2._releasedError === void 0 && (e2._releasedError = ur()), e2._releasedError;
+  }
+  function mr(e2) {
+    if (e2._closedPromise === void 0) {
+      let t2 = e2._ownerWritableStream;
+      if (t2 === void 0) e2._closedPromise = f(pr(e2)), _(e2._closedPromise);
+      else switch (t2._state) {
+        case `writable`:
+        case `erroring`:
+        case `errored`:
+          e2._closedPromise = u((t3, n2) => {
+            e2._closedPromise_resolve = t3, e2._closedPromise_reject = n2;
+          });
+          break;
+        case `closed`:
+          e2._closedPromise = l(void 0);
+      }
+    }
+    return e2._closedPromise;
+  }
+  function hr(e2, t2) {
+    e2._closedPromise = f(t2), _(e2._closedPromise), e2._closedPromise_resolve = void 0, e2._closedPromise_reject = void 0;
+  }
+  function gr(e2, t2) {
+    e2._closedPromise === void 0 ? hr(e2, t2) : e2._closedPromise_reject !== void 0 && (_(e2._closedPromise), e2._closedPromise_reject(t2), e2._closedPromise_resolve = void 0, e2._closedPromise_reject = void 0);
+  }
+  function _r(e2) {
+    e2._closedPromise = void 0, e2._closedPromise_resolve = void 0, e2._closedPromise_reject = void 0;
+  }
+  function vr(e2) {
+    e2._closedPromise_resolve !== void 0 && (e2._closedPromise_resolve(void 0), e2._closedPromise_resolve = void 0, e2._closedPromise_reject = void 0);
+  }
+  function yr(e2) {
+    if (e2._readyPromise === void 0) {
+      let t2 = e2._ownerWritableStream;
+      if (t2 === void 0) e2._readyPromise = f(pr(e2)), _(e2._readyPromise);
+      else switch (t2._state) {
+        case `writable`:
+          e2._readyPromise = !H(t2) && t2._backpressure ? u((t3, n2) => {
+            e2._readyPromise_resolve = t3, e2._readyPromise_reject = n2;
+          }) : l(void 0);
+          break;
+        case `closed`:
+          e2._readyPromise = l(void 0);
+          break;
+        case `erroring`:
+        case `errored`:
+          e2._readyPromise = f(t2._storedError), _(e2._readyPromise);
+      }
+    }
+    return e2._readyPromise;
+  }
+  function br(e2, t2) {
+    e2._readyPromise_reject !== void 0 && (_(e2._readyPromise), e2._readyPromise_reject(t2), e2._readyPromise_resolve = void 0, e2._readyPromise_reject = void 0);
+  }
+  function xr(e2) {
+    e2._readyPromise = void 0, e2._readyPromise_resolve = void 0, e2._readyPromise_reject = void 0;
+  }
+  function Sr(e2) {
+    e2._readyPromise_resolve !== void 0 && (e2._readyPromise_resolve(void 0), e2._readyPromise_resolve = void 0, e2._readyPromise_reject = void 0);
+  }
+  function Cr() {
+    if (typeof globalThis < `u`) return globalThis;
+    if (typeof self < `u`) return self;
+    if (typeof global < `u`) return global;
+  }
+  function Tr(e2) {
+    if (typeof e2 != `function` && typeof e2 != `object` || e2.name !== `DOMException`) return false;
+    try {
+      return new e2(), true;
+    } catch (e3) {
+      return false;
+    }
+  }
+  function Er() {
+    let e2 = wr == null ? void 0 : wr.DOMException;
+    return Tr(e2) ? e2 : void 0;
+  }
+  function Dr() {
+    let e2 = function(e3, t2) {
+      this.message = e3 || ``, this.name = t2 || `Error`, Error.captureStackTrace && Error.captureStackTrace(this, this.constructor);
+    };
+    return i(e2, `DOMException`), e2.prototype = Object.create(Error.prototype), Object.defineProperty(e2.prototype, "constructor", { value: e2, writable: true, configurable: true }), e2;
+  }
+  function kr(e2, t2, n2, r2, i2, a2) {
+    let o2 = E(e2), s2 = bn(t2);
+    return e2._disturbed = true, u((c2, l2) => {
+      new Nr(e2, t2, o2, s2, n2, r2, i2, a2, c2, l2)._start();
+    });
+  }
+  function Fr(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_controlledReadableStream`) ? false : e2 instanceof ReadableStreamDefaultController;
+  }
+  function Lr(e2) {
+    if (!Rr(e2) || e2._pullAlgorithm === Ir) return;
+    if (e2._pulling) {
+      e2._pullAgain = true;
+      return;
+    }
+    e2._pulling = true;
+    let t2 = e2._pullFulfillCallback, n2 = e2._pullRejectCallback;
+    t2 === void 0 && (t2 = () => (e2._pulling = false, e2._pullAgain && (e2._pullAgain = false, Lr(e2)), null), n2 = (t3) => (q(e2, t3), null), e2._pullFulfillCallback = t2, e2._pullRejectCallback = n2), m(e2._pullAlgorithm(), t2, n2);
+  }
+  function Rr(e2) {
+    let t2 = e2._controlledReadableStream;
+    return !J(e2) || !e2._started ? false : !!(X(t2) && je(t2) > 0 || Br(e2) > 0);
+  }
+  function zr(e2) {
+    e2._pullAlgorithm = void 0, e2._cancelAlgorithm = void 0, e2._strategySizeAlgorithm = void 0, e2._pullFulfillCallback = void 0, e2._pullRejectCallback = void 0;
+  }
+  function G(e2) {
+    if (!J(e2)) return;
+    let t2 = e2._controlledReadableStream;
+    e2._closeRequested = true, e2._queue.length === 0 && (zr(e2), ui(t2));
+  }
+  function K(e2, t2) {
+    if (!J(e2)) return;
+    let n2 = e2._controlledReadableStream;
+    if (X(n2) && je(n2) > 0) Ae(n2, t2, false);
+    else {
+      let n3;
+      try {
+        n3 = e2._strategySizeAlgorithm(t2);
+      } catch (t3) {
+        throw q(e2, t3), t3;
+      }
+      try {
+        ut(e2, t2, n3);
+      } catch (t3) {
+        throw q(e2, t3), t3;
+      }
+    }
+    Lr(e2);
+  }
+  function q(e2, t2) {
+    let n2 = e2._controlledReadableStream;
+    n2._state === `readable` && (j(e2), zr(e2), di(n2, t2));
+  }
+  function Br(e2) {
+    let t2 = e2._controlledReadableStream._state;
+    return t2 === `errored` ? null : t2 === `closed` ? 0 : e2._strategyHWM - e2._queueTotalSize;
+  }
+  function Vr(e2) {
+    return !Rr(e2);
+  }
+  function J(e2) {
+    let t2 = e2._controlledReadableStream._state;
+    return !e2._closeRequested && t2 === `readable`;
+  }
+  function Hr(e2, t2, r2, i2, a2, o2, s2) {
+    t2._controlledReadableStream = e2, t2._queue = void 0, t2._queueTotalSize = void 0, j(t2), t2._started = false, t2._closeRequested = false, t2._pullAgain = false, t2._pulling = false, t2._pullFulfillCallback = void 0, t2._pullRejectCallback = void 0, t2._strategySizeAlgorithm = s2, t2._strategyHWM = o2, t2._pullAlgorithm = i2, t2._cancelAlgorithm = a2, e2._readableStreamController = t2;
+    let c2 = r2(), l2 = () => (t2._started = true, Lr(t2), null);
+    c2 === void 0 && i2 === Ir ? t2._started = true : n(c2) ? m(d(c2), l2, (e3) => (q(t2, e3), null)) : v(l2);
+  }
+  function Ur(e2, t2, n2, r2) {
+    let i2 = Object.create(ReadableStreamDefaultController.prototype), a2, o2, s2;
+    a2 = t2.start === void 0 ? () => void 0 : () => t2.start(i2), o2 = t2.pull === void 0 ? Ir : () => t2.pull(i2), s2 = t2.cancel === void 0 ? () => d(void 0) : (e3) => t2.cancel(e3), Hr(e2, i2, a2, o2, s2, n2, r2);
+  }
+  function Wr(e2) {
+    return TypeError(`ReadableStreamDefaultController.prototype.${e2} can only be used on a ReadableStreamDefaultController`);
+  }
+  function Gr(e2, t2) {
+    return M(e2._readableStreamController) ? qr(e2) : Kr(e2, t2);
+  }
+  function Kr(e2, t2) {
+    let n2 = E(e2), r2 = false, i2 = false, a2 = false, o2 = false, s2, c2, l2, f2, p2, m2 = u((e3) => {
+      p2 = e3;
+    }), h2, g2 = () => {
+      i2 = false;
+      let e3 = h2, t3 = h2;
+      h2 = void 0, a2 || K(l2._readableStreamController, e3), o2 || K(f2._readableStreamController, t3), r2 = false, i2 && y2();
+    }, _2 = { _chunkSteps: (e3) => {
+      h2 = e3, v(g2);
+    }, _closeSteps: () => {
+      r2 = false, a2 || G(l2._readableStreamController), o2 || G(f2._readableStreamController), a2 && o2 || p2(void 0);
+    }, _errorSteps: () => {
+      r2 = false;
+    } };
+    function y2() {
+      return r2 ? (i2 = true, d(void 0)) : (r2 = true, O(n2, _2), d(void 0));
+    }
+    function b2(t3) {
+      if (a2 = true, s2 = t3, o2) {
+        let t4 = Z(e2, Ue([s2, c2]));
+        p2(t4);
+      }
+      return m2;
+    }
+    function te2(t3) {
+      if (o2 = true, c2 = t3, a2) {
+        let t4 = Z(e2, Ue([s2, c2]));
+        p2(t4);
+      }
+      return m2;
+    }
+    function x2() {
+    }
+    return l2 = si(x2, y2, b2), f2 = si(x2, y2, te2), ee(me(n2), (e3) => (q(l2._readableStreamController, e3), q(f2._readableStreamController, e3), a2 && o2 || p2(void 0), null)), [l2, f2];
+  }
+  function qr(e2) {
+    let t2 = E(e2), n2 = false, r2 = false, i2 = false, a2 = false, o2 = false, s2, c2, l2, f2, p2, m2 = u((e3) => {
+      p2 = e3;
+    });
+    function h2(e3) {
+      ee(me(e3), (n3) => (e3 === t2 && (I(l2._readableStreamController, n3), I(f2._readableStreamController, n3), a2 && o2 || p2(void 0)), null));
+    }
+    function g2() {
+      R(t2) && (S(t2), t2 = E(e2), h2(t2)), O(t2, { _chunkSteps: (t3) => {
+        v(() => {
+          r2 = false, i2 = false;
+          let s3 = t3, c3 = t3;
+          if (!a2 && !o2) try {
+            c3 = ct(t3);
+          } catch (t4) {
+            I(l2._readableStreamController, t4), I(f2._readableStreamController, t4), p2(Z(e2, t4));
+            return;
+          }
+          a2 || It(l2._readableStreamController, s3), o2 || It(f2._readableStreamController, c3), n2 = false, r2 ? y2() : i2 && b2();
+        });
+      }, _closeSteps: () => {
+        n2 = false, a2 || F(l2._readableStreamController), o2 || F(f2._readableStreamController), l2._readableStreamController._pendingPullIntos.length > 0 && Bt(l2._readableStreamController, 0), f2._readableStreamController._pendingPullIntos.length > 0 && Bt(f2._readableStreamController, 0), a2 && o2 || p2(void 0);
+      }, _errorSteps: () => {
+        n2 = false;
+      } });
+    }
+    function _2(s3, c3) {
+      D(t2) && (S(t2), t2 = Yt(e2), h2(t2));
+      let u2 = c3 ? f2 : l2, d2 = c3 ? l2 : f2;
+      nn(t2, s3, 1, { _chunkSteps: (t3) => {
+        v(() => {
+          r2 = false, i2 = false;
+          let s4 = c3 ? o2 : a2;
+          if (c3 ? a2 : o2) s4 || Vt(u2._readableStreamController, t3);
+          else {
+            let n3;
+            try {
+              n3 = ct(t3);
+            } catch (t4) {
+              I(u2._readableStreamController, t4), I(d2._readableStreamController, t4), p2(Z(e2, t4));
+              return;
+            }
+            s4 || Vt(u2._readableStreamController, t3), It(d2._readableStreamController, n3);
+          }
+          n2 = false, r2 ? y2() : i2 && b2();
+        });
+      }, _closeSteps: (e3) => {
+        n2 = false;
+        let t3 = c3 ? o2 : a2, r3 = c3 ? a2 : o2;
+        t3 || F(u2._readableStreamController), r3 || F(d2._readableStreamController), e3 !== void 0 && (t3 || Vt(u2._readableStreamController, e3), !r3 && d2._readableStreamController._pendingPullIntos.length > 0 && Bt(d2._readableStreamController, 0)), t3 && r3 || p2(void 0);
+      }, _errorSteps: () => {
+        n2 = false;
+      } });
+    }
+    function y2() {
+      if (n2) return r2 = true, d(void 0);
+      n2 = true;
+      let e3 = Rt(l2._readableStreamController);
+      return e3 === null ? g2() : _2(e3._view, false), d(void 0);
+    }
+    function b2() {
+      if (n2) return i2 = true, d(void 0);
+      n2 = true;
+      let e3 = Rt(f2._readableStreamController);
+      return e3 === null ? g2() : _2(e3._view, true), d(void 0);
+    }
+    function te2(t3) {
+      if (a2 = true, s2 = t3, o2) {
+        let t4 = Z(e2, Ue([s2, c2]));
+        p2(t4);
+      }
+      return m2;
+    }
+    function x2(t3) {
+      if (o2 = true, c2 = t3, a2) {
+        let t4 = Z(e2, Ue([s2, c2]));
+        p2(t4);
+      }
+      return m2;
+    }
+    function ne2() {
+    }
+    return l2 = ci(ne2, y2, te2), f2 = ci(ne2, b2, x2), h2(t2), [l2, f2];
+  }
+  function Jr(e2) {
+    return n(e2) && e2.getReader !== void 0;
+  }
+  function Yr(e2) {
+    return Jr(e2) ? Zr(e2.getReader()) : Xr(e2);
+  }
+  function Xr(t2) {
+    let r2, i2 = Qe(t2, `async`), a2 = e, o2 = (e2) => {
+      if (!n(e2)) throw TypeError(`The promise returned by the iterator.next() method must fulfill with an object`);
+      if (e2.done) G(r2._readableStreamController);
+      else {
+        let t3 = e2.value;
+        K(r2._readableStreamController, t3);
+      }
+    };
+    function s2() {
+      let e2;
+      try {
+        e2 = $e(i2);
+      } catch (e3) {
+        return f(e3);
+      }
+      return g(d(e2), o2);
+    }
+    function c2(e2) {
+      let t3 = i2.iterator, r3;
+      try {
+        r3 = Ke(t3, `return`);
+      } catch (e3) {
+        return f(e3);
+      }
+      return r3 === void 0 ? d(void 0) : g(b(r3, t3, [e2]), (e3) => {
+        if (!n(e3)) throw TypeError(`The promise returned by the iterator.return() method must fulfill with an object`);
+      });
+    }
+    return r2 = si(a2, s2, c2, 0), r2;
+  }
+  function Zr(t2) {
+    let r2, i2 = e, a2 = (e2) => {
+      if (!n(e2)) throw TypeError(`The promise returned by the reader.read() method must fulfill with an object`);
+      if (e2.done) G(r2._readableStreamController);
+      else {
+        let t3 = e2.value;
+        K(r2._readableStreamController, t3);
+      }
+    };
+    function o2() {
+      let e2;
+      try {
+        e2 = t2.read();
+      } catch (e3) {
+        return f(e3);
+      }
+      return g(e2, a2);
+    }
+    function s2(e2) {
+      try {
+        return d(t2.cancel(e2));
+      } catch (e3) {
+        return f(e3);
+      }
+    }
+    return r2 = si(i2, o2, s2, 0), r2;
+  }
+  function Qr(e2, t2) {
+    C(e2, t2);
+    let n2 = e2, r2 = n2 == null ? void 0 : n2.autoAllocateChunkSize, i2 = n2 == null ? void 0 : n2.cancel, a2 = n2 == null ? void 0 : n2.pull, o2 = n2 == null ? void 0 : n2.start, s2 = n2 == null ? void 0 : n2.type;
+    return { autoAllocateChunkSize: r2 === void 0 ? void 0 : De(r2, `${t2} has member 'autoAllocateChunkSize' that`), cancel: i2 === void 0 ? void 0 : $r(i2, n2, `${t2} has member 'cancel' that`), pull: a2 === void 0 ? void 0 : ei(a2, n2, `${t2} has member 'pull' that`), start: o2 === void 0 ? void 0 : ti(o2, n2, `${t2} has member 'start' that`), type: s2 === void 0 ? void 0 : ni(s2, `${t2} has member 'type' that`) };
+  }
+  function $r(e2, t2, n2) {
+    return w(e2, n2), (n3) => b(e2, t2, [n3]);
+  }
+  function ei(e2, t2, n2) {
+    return w(e2, n2), (n3) => b(e2, t2, [n3]);
+  }
+  function ti(e2, t2, n2) {
+    return w(e2, n2), (n3) => y(e2, t2, [n3]);
+  }
+  function ni(e2, t2) {
+    if (e2 = `${e2}`, e2 !== `bytes`) throw TypeError(`${t2} '${e2}' is not a valid enumeration value for ReadableStreamType`);
+    return e2;
+  }
+  function ri(e2, t2) {
+    return C(e2, t2), { preventCancel: !!(e2 != null && e2.preventCancel) };
+  }
+  function ii(e2, t2) {
+    C(e2, t2);
+    let n2 = e2 == null ? void 0 : e2.preventAbort, r2 = e2 == null ? void 0 : e2.preventCancel, i2 = e2 == null ? void 0 : e2.preventClose, a2 = e2 == null ? void 0 : e2.signal;
+    return a2 !== void 0 && ai(a2, `${t2} has member 'signal' that`), { preventAbort: !!n2, preventCancel: !!r2, preventClose: !!i2, signal: a2 };
+  }
+  function ai(e2, t2) {
+    if (!vn(e2)) throw TypeError(`${t2} is not an AbortSignal.`);
+  }
+  function oi(e2, t2) {
+    C(e2, t2);
+    let n2 = e2 == null ? void 0 : e2.readable;
+    Ce(n2, `readable`, `ReadableWritablePair`), Oe(n2, `${t2} has member 'readable' that`);
+    let r2 = e2 == null ? void 0 : e2.writable;
+    return Ce(r2, `writable`, `ReadableWritablePair`), _n(r2, `${t2} has member 'writable' that`), { readable: n2, writable: r2 };
+  }
+  function si(e2, t2, n2, r2 = 1, i2 = cn) {
+    let a2 = Object.create(ReadableStream2.prototype);
+    return li(a2), Hr(a2, Object.create(ReadableStreamDefaultController.prototype), e2, t2, n2, r2, i2), a2;
+  }
+  function ci(e2, t2, n2) {
+    let r2 = Object.create(ReadableStream2.prototype);
+    return li(r2), Ht(r2, Object.create(ReadableByteStreamController.prototype), e2, t2, n2, 0, void 0), r2;
+  }
+  function li(e2) {
+    e2._state = `readable`, e2._reader = void 0, e2._storedError = void 0, e2._disturbed = false;
+  }
+  function Y(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_readableStreamController`) ? false : e2 instanceof ReadableStream2;
+  }
+  function X(e2) {
+    return e2._reader !== void 0;
+  }
+  function Z(t2, n2) {
+    if (t2._disturbed = true, t2._state === `closed`) return d(void 0);
+    if (t2._state === `errored`) return f(t2._storedError);
+    ui(t2);
+    let r2 = t2._reader;
+    if (r2 !== void 0 && R(r2)) {
+      let e2 = r2._readIntoRequests;
+      r2._readIntoRequests = new x(), e2.forEach((e3) => {
+        e3._closeSteps(void 0);
+      });
+    }
+    return g(t2._readableStreamController[ie](n2), e);
+  }
+  function ui(e2) {
+    e2._state = `closed`;
+    let t2 = e2._reader;
+    if (t2 !== void 0 && (_e(t2), de(t2), D(t2))) {
+      let e3 = t2._readRequests;
+      t2._readRequests = new x(), e3.forEach((e4) => {
+        e4._closeSteps();
+      });
+    }
+  }
+  function di(e2, t2) {
+    e2._state = `errored`, e2._storedError = t2;
+    let n2 = e2._reader;
+    n2 !== void 0 && (he(n2, t2), de(n2), D(n2) ? Le(n2, t2) : on(n2, t2));
+  }
+  function Q(e2) {
+    return TypeError(`ReadableStream.prototype.${e2} can only be used on a ReadableStream`);
+  }
+  function fi(e2, t2) {
+    C(e2, t2);
+    let n2 = e2 == null ? void 0 : e2.highWaterMark;
+    return Ce(n2, `highWaterMark`, `QueuingStrategyInit`), { highWaterMark: we(n2) };
+  }
+  function mi(e2) {
+    return TypeError(`ByteLengthQueuingStrategy.prototype.${e2} can only be used on a ByteLengthQueuingStrategy`);
+  }
+  function hi(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_byteLengthQueuingStrategyHighWaterMark`) ? false : e2 instanceof ByteLengthQueuingStrategy;
+  }
+  function _i(e2) {
+    return TypeError(`CountQueuingStrategy.prototype.${e2} can only be used on a CountQueuingStrategy`);
+  }
+  function vi(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_countQueuingStrategyHighWaterMark`) ? false : e2 instanceof CountQueuingStrategy;
+  }
+  function yi(e2, t2) {
+    C(e2, t2);
+    let n2 = e2 == null ? void 0 : e2.cancel, r2 = e2 == null ? void 0 : e2.flush, i2 = e2 == null ? void 0 : e2.readableType, a2 = e2 == null ? void 0 : e2.start, o2 = e2 == null ? void 0 : e2.transform, s2 = e2 == null ? void 0 : e2.writableType;
+    return { cancel: n2 === void 0 ? void 0 : Ci(n2, e2, `${t2} has member 'cancel' that`), flush: r2 === void 0 ? void 0 : bi(r2, e2, `${t2} has member 'flush' that`), readableType: i2, start: a2 === void 0 ? void 0 : xi(a2, e2, `${t2} has member 'start' that`), transform: o2 === void 0 ? void 0 : Si(o2, e2, `${t2} has member 'transform' that`), writableType: s2 };
+  }
+  function bi(e2, t2, n2) {
+    return w(e2, n2), (n3) => b(e2, t2, [n3]);
+  }
+  function xi(e2, t2, n2) {
+    return w(e2, n2), (n3) => y(e2, t2, [n3]);
+  }
+  function Si(e2, t2, n2) {
+    return w(e2, n2), (n3, r2) => b(e2, t2, [n3, r2]);
+  }
+  function Ci(e2, t2, n2) {
+    return w(e2, n2), (n3) => b(e2, t2, [n3]);
+  }
+  function wi(e2, t2, n2, r2, i2, a2) {
+    function o2() {
+      return t2;
+    }
+    function s2(t3) {
+      return Ri(e2, t3);
+    }
+    function c2(t3) {
+      return zi(e2, t3);
+    }
+    function l2() {
+      return Bi(e2);
+    }
+    e2._writable = xn(o2, s2, l2, c2, n2, r2);
+    function u2() {
+      return Vi(e2);
+    }
+    function d2(t3) {
+      return Hi(e2, t3);
+    }
+    e2._readable = si(o2, u2, d2, i2, a2), e2._backpressure = void 0, e2._backpressureChangePromise = void 0, e2._backpressureChangePromise_resolve = void 0, ki(e2, true), e2._transformStreamController = void 0;
+  }
+  function Ti(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_transformStreamController`) ? false : e2 instanceof TransformStream;
+  }
+  function Ei(e2, t2) {
+    q(e2._readable._readableStreamController, t2), Di(e2, t2);
+  }
+  function Di(e2, t2) {
+    Ni(e2._transformStreamController), nr(e2._writable._writableStreamController, t2), Oi(e2);
+  }
+  function Oi(e2) {
+    e2._backpressure && ki(e2, false);
+  }
+  function ki(e2, t2) {
+    e2._backpressureChangePromise !== void 0 && e2._backpressureChangePromise_resolve(), e2._backpressureChangePromise = u((t3) => {
+      e2._backpressureChangePromise_resolve = t3;
+    }), e2._backpressure = t2;
+  }
+  function Ai(e2) {
+    return !n(e2) || !Object.prototype.hasOwnProperty.call(e2, `_controlledTransformStream`) ? false : e2 instanceof TransformStreamDefaultController;
+  }
+  function ji(e2, t2, n2, r2, i2) {
+    t2._controlledTransformStream = e2, e2._transformStreamController = t2, t2._transformAlgorithm = n2, t2._flushAlgorithm = r2, t2._cancelAlgorithm = i2, t2._transformRejectCallback = void 0, t2._finishPromise = void 0, t2._finishPromise_resolve = void 0, t2._finishPromise_reject = void 0;
+  }
+  function Mi(e2, t2) {
+    let n2 = Object.create(TransformStreamDefaultController.prototype), r2, i2, a2;
+    r2 = t2.transform === void 0 ? (e3) => {
+      try {
+        return Pi(n2, e3), d(void 0);
+      } catch (e4) {
+        return f(e4);
+      }
+    } : (e3) => t2.transform(e3, n2), i2 = t2.flush === void 0 ? () => d(void 0) : () => t2.flush(n2), a2 = t2.cancel === void 0 ? () => d(void 0) : (e3) => t2.cancel(e3), ji(e2, n2, r2, i2, a2);
+  }
+  function Ni(e2) {
+    e2._transformAlgorithm = void 0, e2._flushAlgorithm = void 0, e2._cancelAlgorithm = void 0, e2._transformRejectCallback = void 0;
+  }
+  function Pi(e2, t2) {
+    let n2 = e2._controlledTransformStream, r2 = n2._readable._readableStreamController;
+    if (!J(r2)) throw TypeError(`Readable side is not in a state that permits enqueue`);
+    try {
+      K(r2, t2);
+    } catch (e3) {
+      throw Di(n2, e3), n2._readable._storedError;
+    }
+    Vr(r2) !== n2._backpressure && ki(n2, true);
+  }
+  function Fi(e2, t2) {
+    Ei(e2._controlledTransformStream, t2);
+  }
+  function Ii(e2, t2) {
+    let n2 = e2._transformRejectCallback;
+    return n2 === void 0 && (n2 = (t3) => {
+      throw Ei(e2._controlledTransformStream, t3), t3;
+    }, e2._transformRejectCallback = n2), g(e2._transformAlgorithm(t2), void 0, n2);
+  }
+  function Li(e2) {
+    let t2 = e2._controlledTransformStream, n2 = t2._readable._readableStreamController;
+    G(n2), Di(t2, TypeError(`TransformStream terminated`));
+  }
+  function Ri(e2, t2) {
+    let n2 = e2._transformStreamController;
+    if (e2._backpressure) {
+      let r2 = e2._backpressureChangePromise;
+      return g(r2, () => {
+        let r3 = e2._writable;
+        if (r3._state === `erroring`) throw r3._storedError;
+        return Ii(n2, t2);
+      });
+    }
+    return Ii(n2, t2);
+  }
+  function zi(e2, t2) {
+    let n2 = e2._transformStreamController;
+    if (n2._finishPromise !== void 0) return n2._finishPromise;
+    let r2 = e2._readable;
+    n2._finishPromise = u((e3, t3) => {
+      n2._finishPromise_resolve = e3, n2._finishPromise_reject = t3;
+    });
+    let i2 = n2._cancelAlgorithm(t2);
+    return Ni(n2), m(i2, () => (r2._state === `errored` ? $(n2, r2._storedError) : (q(r2._readableStreamController, t2), Wi(n2)), null), (e3) => (q(r2._readableStreamController, e3), $(n2, e3), null)), n2._finishPromise;
+  }
+  function Bi(e2) {
+    let t2 = e2._transformStreamController;
+    if (t2._finishPromise !== void 0) return t2._finishPromise;
+    let n2 = e2._readable;
+    t2._finishPromise = u((e3, n3) => {
+      t2._finishPromise_resolve = e3, t2._finishPromise_reject = n3;
+    });
+    let r2 = t2._flushAlgorithm();
+    return Ni(t2), m(r2, () => (n2._state === `errored` ? $(t2, n2._storedError) : (G(n2._readableStreamController), Wi(t2)), null), (e3) => (q(n2._readableStreamController, e3), $(t2, e3), null)), t2._finishPromise;
+  }
+  function Vi(e2) {
+    return ki(e2, false), e2._backpressureChangePromise;
+  }
+  function Hi(e2, t2) {
+    let n2 = e2._transformStreamController;
+    if (n2._finishPromise !== void 0) return n2._finishPromise;
+    let r2 = e2._writable;
+    n2._finishPromise = u((e3, t3) => {
+      n2._finishPromise_resolve = e3, n2._finishPromise_reject = t3;
+    });
+    let i2 = n2._cancelAlgorithm(t2);
+    return Ni(n2), m(i2, () => (r2._state === `errored` ? $(n2, r2._storedError) : (nr(r2._writableStreamController, t2), Oi(e2), Wi(n2)), null), (t3) => (nr(r2._writableStreamController, t3), Oi(e2), $(n2, t3), null)), n2._finishPromise;
+  }
+  function Ui(e2) {
+    return TypeError(`TransformStreamDefaultController.prototype.${e2} can only be used on a TransformStreamDefaultController`);
+  }
+  function Wi(e2) {
+    e2._finishPromise_resolve !== void 0 && (e2._finishPromise_resolve(), e2._finishPromise_resolve = void 0, e2._finishPromise_reject = void 0);
+  }
+  function $(e2, t2) {
+    e2._finishPromise_reject !== void 0 && (_(e2._finishPromise), e2._finishPromise_reject(t2), e2._finishPromise_resolve = void 0, e2._finishPromise_reject = void 0);
+  }
+  function Gi(e2) {
+    return TypeError(`TransformStream.prototype.${e2} can only be used on a TransformStream`);
+  }
+  var t, r, a, o, s, c, l, v, te, x, ne, re, ie, ae, oe, se, ve, ye, ReadableStreamDefaultReader, Ne, Pe, ze, Be, Ve, He, k, A, Je, Ye, Ze, et, tt, nt, ot, ReadableStreamBYOBRequest, ReadableByteStreamController, ReadableStreamBYOBReader, en, tn, cn, WritableStream, WritableStreamDefaultWriter, Kn, WritableStreamDefaultController, wr, Or, Ar, jr, Mr, Nr, Pr, ReadableStreamDefaultController, Ir, ReadableStream2, pi, ByteLengthQueuingStrategy, gi, CountQueuingStrategy, TransformStream, TransformStreamDefaultController;
+  var init_ponyfill = __esm({
+    "node_modules/web-streams-polyfill/dist/ponyfill.mjs"() {
+      t = e;
+      r = () => null;
+      a = Promise;
+      o = Promise.resolve.bind(a);
+      s = Promise.prototype.then;
+      c = Promise.reject.bind(a);
+      l = o;
+      v = (e2) => {
+        if (typeof queueMicrotask == `function`) v = queueMicrotask;
+        else {
+          let e3 = d(void 0);
+          v = (t2) => p(e3, t2);
+        }
+        return v(e2);
+      };
+      te = { _elements: [], _next: void 0 };
+      x = class {
+        constructor() {
+          this._cursor = 0, this._size = 0, this._front = te, this._back = te, this._cursor = 0, this._size = 0;
+        }
+        get length() {
+          return this._size;
+        }
+        push(e2) {
+          if (this._back === te) {
+            let t3 = { _elements: [e2], _next: void 0 };
+            this._front = t3, this._back = t3, this._cursor = 0, this._size = 1;
+            return;
+          }
+          let t2 = this._back, n2 = t2;
+          t2._elements.length === 16383 && (n2 = { _elements: [], _next: void 0 }), t2._elements.push(e2), n2 !== t2 && (this._back = n2, t2._next = n2), ++this._size;
+        }
+        shift() {
+          let e2 = this._front, t2 = e2, n2 = this._cursor, r2 = n2 + 1, i2 = e2._elements, a2 = i2[n2];
+          return r2 === 16384 && (t2 = e2._next, r2 = 0), --this._size, this._cursor = r2, e2 !== t2 && (this._front = t2), i2[n2] = void 0, a2;
+        }
+        forEach(e2) {
+          let t2 = this._cursor, n2 = this._front, r2 = n2._elements;
+          for (; (t2 !== r2.length || n2._next !== void 0) && !(t2 === r2.length && (n2 = n2._next, r2 = n2._elements, t2 = 0, r2.length === 0)); ) e2(r2[t2]), ++t2;
+        }
+        peek() {
+          let e2 = this._front, t2 = this._cursor;
+          return e2._elements[t2];
+        }
+      };
+      ne = /* @__PURE__ */ Symbol(`[[AbortSteps]]`);
+      re = /* @__PURE__ */ Symbol(`[[ErrorSteps]]`);
+      ie = /* @__PURE__ */ Symbol(`[[CancelSteps]]`);
+      ae = /* @__PURE__ */ Symbol(`[[PullSteps]]`);
+      oe = /* @__PURE__ */ Symbol(`[[CanPullSyncSteps]]`);
+      se = /* @__PURE__ */ Symbol(`[[ReleaseSteps]]`);
+      ve = Number.isFinite || function(e2) {
+        return typeof e2 == `number` && isFinite(e2);
+      };
+      ye = Math.trunc || function(e2) {
+        return e2 < 0 ? Math.ceil(e2) : Math.floor(e2);
+      };
+      ReadableStreamDefaultReader = class {
+        constructor(e2) {
+          if (T(e2, 1, `ReadableStreamDefaultReader`), Oe(e2, `First parameter`), X(e2)) throw TypeError(`This stream has already been locked for exclusive reading by another reader`);
+          ce(this, e2), this._readRequests = new x();
+        }
+        get closed() {
+          return D(this) ? me(this) : f(Re(`closed`));
+        }
+        cancel(e2 = void 0) {
+          return D(this) ? this._ownerReadableStream === void 0 ? f(fe(`cancel`)) : le(this, e2) : f(Re(`cancel`));
+        }
+        read() {
+          if (!D(this)) return f(Re(`read`));
+          if (this._ownerReadableStream === void 0) return f(fe(`read from`));
+          let e2 = Fe(this) ? new Pe() : new Ne();
+          return O(this, e2), e2._promise;
+        }
+        releaseLock() {
+          if (!D(this)) throw Re(`releaseLock`);
+          this._ownerReadableStream !== void 0 && Ie(this);
+        }
+      };
+      Object.defineProperties(ReadableStreamDefaultReader.prototype, { cancel: { enumerable: true }, read: { enumerable: true }, releaseLock: { enumerable: true }, closed: { enumerable: true } }), i(ReadableStreamDefaultReader.prototype.cancel, `cancel`), i(ReadableStreamDefaultReader.prototype.read, `read`), i(ReadableStreamDefaultReader.prototype.releaseLock, `releaseLock`), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(ReadableStreamDefaultReader.prototype, Symbol.toStringTag, { value: `ReadableStreamDefaultReader`, configurable: true });
+      Ne = class {
+        constructor() {
+          this._promise = u((e2, t2) => {
+            this._resolvePromise = e2, this._rejectPromise = t2;
+          });
+        }
+        _chunkSteps(e2) {
+          this._resolvePromise({ value: e2, done: false });
+        }
+        _closeSteps() {
+          this._resolvePromise({ value: void 0, done: true });
+        }
+        _errorSteps(e2) {
+          this._rejectPromise(e2);
+        }
+      };
+      Pe = class {
+        constructor() {
+          this._promise = void 0;
+        }
+        _chunkSteps(e2) {
+          this._promise = l({ value: e2, done: false });
+        }
+        _closeSteps() {
+          this._promise = l({ value: void 0, done: true });
+        }
+        _errorSteps(e2) {
+          this._promise = f(e2);
+        }
+      };
+      k = (e2) => (k = typeof e2.transfer == `function` ? (e3) => e3.transfer() : typeof structuredClone == `function` ? (e3) => structuredClone(e3, { transfer: [e3] }) : (e3) => e3, k(e2));
+      A = (e2) => (A = typeof e2.detached == `boolean` ? (e3) => e3.detached : (e3) => e3.byteLength === 0, A(e2));
+      Je = (e2) => ({ done: true, value: e2 });
+      Ye = (e2) => ({ done: false, value: e2 });
+      Ze = (ze = (Be = Symbol.asyncIterator) == null ? (Ve = (He = Symbol).for) == null ? void 0 : Ve.call(He, `Symbol.asyncIterator`) : Be) == null ? `@@asyncIterator` : ze;
+      et = class {
+        constructor(e2, t2) {
+          this._ongoingPromise = void 0, this._isFinished = false, this._resolveRead = void 0, this._rejectRead = void 0, this._deliveryPending = false, this._deliveryChunk = void 0, this._deliveryResolve = void 0, this._reader = e2, this._preventCancel = t2, this._nextStepsCallback = () => this._nextSteps(), this._readExecutor = (e3, t3) => {
+            this._resolveRead = e3, this._rejectRead = t3;
+          }, this._deliverChunk = () => {
+            let e3 = this._deliveryResolve, t3 = this._deliveryChunk;
+            this._deliveryPending = false, this._deliveryChunk = void 0, this._deliveryResolve = void 0, e3({ value: t3, done: false });
+          };
+        }
+        next() {
+          return this._ongoingPromise = this._ongoingPromise === void 0 ? this._nextSteps() : g(this._ongoingPromise, this._nextStepsCallback, this._nextStepsCallback), this._ongoingPromise;
+        }
+        return(e2) {
+          if (this._ongoingPromise === void 0) this._ongoingPromise = this._returnSteps(e2);
+          else {
+            let t2 = () => this._returnSteps(e2);
+            this._ongoingPromise = g(this._ongoingPromise, t2, t2);
+          }
+          return this._ongoingPromise;
+        }
+        _nextSteps() {
+          if (this._isFinished) return l({ value: void 0, done: true });
+          let e2 = this._reader;
+          if (this._resolveRead !== void 0 || this._deliveryPending) {
+            let t3 = new tt(this);
+            return O(e2, t3), t3._promise;
+          }
+          let t2 = u(this._readExecutor);
+          return O(e2, this), t2;
+        }
+        _returnSteps(e2) {
+          if (this._isFinished) return l({ value: e2, done: true });
+          this._isFinished = true;
+          let t2 = this._reader;
+          if (!this._preventCancel) {
+            let n2 = le(t2, e2);
+            return S(t2), g(n2, () => ({ value: e2, done: true }));
+          }
+          return S(t2), d({ value: e2, done: true });
+        }
+        _chunk() {
+          this._ongoingPromise = void 0;
+        }
+        _finish() {
+          this._ongoingPromise = void 0, this._isFinished = true, S(this._reader);
+        }
+        _chunkSteps(e2) {
+          let t2 = this._takeResolveRead();
+          this._chunk(), this._deliveryPending = true, this._deliveryChunk = e2, this._deliveryResolve = t2, v(this._deliverChunk);
+        }
+        _closeSteps() {
+          let e2 = this._takeResolveRead();
+          this._finish(), e2({ value: void 0, done: true });
+        }
+        _errorSteps(e2) {
+          let t2 = this._rejectRead;
+          this._resolveRead = void 0, this._rejectRead = void 0, this._finish(), t2(e2);
+        }
+        _takeResolveRead() {
+          let e2 = this._resolveRead;
+          return this._resolveRead = void 0, this._rejectRead = void 0, e2;
+        }
+      };
+      tt = class {
+        constructor(e2) {
+          this._iterator = e2, this._promise = u((e3, t2) => {
+            this._resolvePromise = e3, this._rejectPromise = t2;
+          });
+        }
+        _chunkSteps(e2) {
+          this._iterator._chunk(), v(() => this._resolvePromise({ value: e2, done: false }));
+        }
+        _closeSteps() {
+          this._iterator._finish(), this._resolvePromise({ value: void 0, done: true });
+        }
+        _errorSteps(e2) {
+          this._iterator._finish(), this._rejectPromise(e2);
+        }
+      };
+      nt = { next() {
+        return it(this) ? this._asyncIteratorImpl.next() : f(at(`next`));
+      }, return(e2) {
+        return it(this) ? this._asyncIteratorImpl.return(e2) : f(at(`return`));
+      }, [Ze]() {
+        return this;
+      } };
+      Object.defineProperty(nt, Ze, { enumerable: false });
+      ot = Number.isNaN || function(e2) {
+        return e2 !== e2;
+      };
+      ReadableStreamBYOBRequest = class {
+        constructor() {
+          throw TypeError(`Illegal constructor`);
+        }
+        get view() {
+          if (!ht(this)) throw Gt(`view`);
+          return this._view;
+        }
+        respond(e2) {
+          if (!ht(this)) throw Gt(`respond`);
+          if (T(e2, 1, `respond`), e2 = De(e2, `First parameter`), this._associatedReadableByteStreamController === void 0) throw TypeError(`This BYOB request has been invalidated`);
+          if (A(this._view.buffer)) throw TypeError(`The BYOB request's buffer has been detached and so cannot be used as a response`);
+          Bt(this._associatedReadableByteStreamController, e2);
+        }
+        respondWithNewView(e2) {
+          if (!ht(this)) throw Gt(`respondWithNewView`);
+          if (T(e2, 1, `respondWithNewView`), !ArrayBuffer.isView(e2)) throw TypeError(`You can only respond with array buffer views`);
+          if (this._associatedReadableByteStreamController === void 0) throw TypeError(`This BYOB request has been invalidated`);
+          if (A(e2.buffer)) throw TypeError(`The given view's buffer has been detached and so cannot be used as a response`);
+          Vt(this._associatedReadableByteStreamController, e2);
+        }
+      };
+      Object.defineProperties(ReadableStreamBYOBRequest.prototype, { respond: { enumerable: true }, respondWithNewView: { enumerable: true }, view: { enumerable: true } }), i(ReadableStreamBYOBRequest.prototype.respond, `respond`), i(ReadableStreamBYOBRequest.prototype.respondWithNewView, `respondWithNewView`), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(ReadableStreamBYOBRequest.prototype, Symbol.toStringTag, { value: `ReadableStreamBYOBRequest`, configurable: true });
+      ReadableByteStreamController = class {
+        constructor() {
+          throw TypeError(`Illegal constructor`);
+        }
+        get byobRequest() {
+          if (!M(this)) throw L(`byobRequest`);
+          return Rt(this);
+        }
+        get desiredSize() {
+          if (!M(this)) throw L(`desiredSize`);
+          return zt(this);
+        }
+        close() {
+          if (!M(this)) throw L(`close`);
+          if (this._closeRequested) throw TypeError(`The stream has already been closed; do not close it again!`);
+          let e2 = this._controlledReadableByteStream._state;
+          if (e2 !== `readable`) throw TypeError(`The stream (in ${e2} state) is not in the readable state and cannot be closed`);
+          F(this);
+        }
+        enqueue(e2) {
+          if (!M(this)) throw L(`enqueue`);
+          if (T(e2, 1, `enqueue`), !ArrayBuffer.isView(e2)) throw TypeError(`chunk must be an array buffer view`);
+          if (e2.byteLength === 0) throw TypeError(`chunk must have non-zero byteLength`);
+          if (e2.buffer.byteLength === 0) throw TypeError(`chunk's buffer must have non-zero byteLength`);
+          if (this._closeRequested) throw TypeError(`stream is closed or draining`);
+          let t2 = this._controlledReadableByteStream._state;
+          if (t2 !== `readable`) throw TypeError(`The stream (in ${t2} state) is not in the readable state and cannot be enqueued to`);
+          It(this, e2);
+        }
+        error(e2 = void 0) {
+          if (!M(this)) throw L(`error`);
+          I(this, e2);
+        }
+        [ie](e2) {
+          gt(this), j(this);
+          let t2 = this._cancelAlgorithm(e2);
+          return Ft(this), t2;
+        }
+        [ae](e2) {
+          let t2 = this._controlledReadableByteStream;
+          if (this._queueTotalSize > 0) {
+            Lt(this, e2);
+            return;
+          }
+          let n2 = this._autoAllocateChunkSize;
+          if (n2 !== void 0) {
+            let t3;
+            try {
+              t3 = new ArrayBuffer(n2);
+            } catch (t4) {
+              e2._errorSteps(t4);
+              return;
+            }
+            let r2 = { buffer: t3, bufferByteLength: n2, byteOffset: 0, byteLength: n2, bytesFilled: 0, minimumFill: 1, elementSize: 1, viewConstructor: Uint8Array, readerType: `default` };
+            this._pendingPullIntos.push(r2);
+          }
+          ke(t2, e2), N(this);
+        }
+        [oe]() {
+          return this._queueTotalSize > 0;
+        }
+        [se]() {
+          if (this._pendingPullIntos.length > 0) {
+            let e2 = this._pendingPullIntos.peek();
+            e2.readerType = `none`, this._pendingPullIntos = new x(), this._pendingPullIntos.push(e2);
+          }
+        }
+      };
+      Object.defineProperties(ReadableByteStreamController.prototype, { close: { enumerable: true }, enqueue: { enumerable: true }, error: { enumerable: true }, byobRequest: { enumerable: true }, desiredSize: { enumerable: true } }), i(ReadableByteStreamController.prototype.close, `close`), i(ReadableByteStreamController.prototype.enqueue, `enqueue`), i(ReadableByteStreamController.prototype.error, `error`), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(ReadableByteStreamController.prototype, Symbol.toStringTag, { value: `ReadableByteStreamController`, configurable: true });
+      ReadableStreamBYOBReader = class {
+        constructor(e2) {
+          if (T(e2, 1, `ReadableStreamBYOBReader`), Oe(e2, `First parameter`), X(e2)) throw TypeError(`This stream has already been locked for exclusive reading by another reader`);
+          if (!M(e2._readableStreamController)) throw TypeError(`Cannot construct a ReadableStreamBYOBReader for a stream not constructed with a byte source`);
+          ce(this, e2), this._readIntoRequests = new x();
+        }
+        get closed() {
+          return R(this) ? me(this) : f(sn(`closed`));
+        }
+        cancel(e2 = void 0) {
+          return R(this) ? this._ownerReadableStream === void 0 ? f(fe(`cancel`)) : le(this, e2) : f(sn(`cancel`));
+        }
+        read(e2, t2 = {}) {
+          if (!R(this)) return f(sn(`read`));
+          if (!ArrayBuffer.isView(e2)) return f(TypeError(`view must be an array buffer view`));
+          if (e2.byteLength === 0) return f(TypeError(`view must have non-zero byteLength`));
+          if (e2.buffer.byteLength === 0) return f(TypeError(`view's buffer must have non-zero byteLength`));
+          if (A(e2.buffer)) return f(TypeError(`view's buffer has been detached`));
+          let n2;
+          try {
+            n2 = Jt(t2, `options`);
+          } catch (e3) {
+            return f(e3);
+          }
+          let r2 = n2.min;
+          if (r2 === 0) return f(TypeError(`options.min must be greater than 0`));
+          if (!pt(e2)) {
+            if (r2 > e2.length) return f(RangeError(`options.min must be less than or equal to view's length`));
+          } else if (r2 > e2.byteLength) return f(RangeError(`options.min must be less than or equal to view's byteLength`));
+          if (this._ownerReadableStream === void 0) return f(fe(`read from`));
+          let i2 = rn(this, e2, r2) ? new tn() : new en();
+          return nn(this, e2, r2, i2), i2._promise;
+        }
+        releaseLock() {
+          if (!R(this)) throw sn(`releaseLock`);
+          this._ownerReadableStream !== void 0 && an(this);
+        }
+      };
+      Object.defineProperties(ReadableStreamBYOBReader.prototype, { cancel: { enumerable: true }, read: { enumerable: true }, releaseLock: { enumerable: true }, closed: { enumerable: true } }), i(ReadableStreamBYOBReader.prototype.cancel, `cancel`), i(ReadableStreamBYOBReader.prototype.read, `read`), i(ReadableStreamBYOBReader.prototype.releaseLock, `releaseLock`), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(ReadableStreamBYOBReader.prototype, Symbol.toStringTag, { value: `ReadableStreamBYOBReader`, configurable: true });
+      en = class {
+        constructor() {
+          this._promise = u((e2, t2) => {
+            this._resolvePromise = e2, this._rejectPromise = t2;
+          });
+        }
+        _chunkSteps(e2) {
+          this._resolvePromise({ value: e2, done: false });
+        }
+        _closeSteps(e2) {
+          this._resolvePromise({ value: e2, done: true });
+        }
+        _errorSteps(e2) {
+          this._rejectPromise(e2);
+        }
+      };
+      tn = class {
+        constructor() {
+          this._promise = void 0;
+        }
+        _chunkSteps(e2) {
+          this._promise = l({ value: e2, done: false });
+        }
+        _closeSteps(e2) {
+          this._promise = l({ value: e2, done: true });
+        }
+        _errorSteps(e2) {
+          this._promise = f(e2);
+        }
+      };
+      cn = () => 1;
+      WritableStream = class {
+        constructor(e2 = {}, t2 = {}) {
+          e2 === void 0 ? e2 = null : Se(e2, `First parameter`);
+          let n2 = un(t2, `Second parameter`), r2 = fn(e2, `First parameter`);
+          if (Sn(this), r2.type !== void 0) throw RangeError(`Invalid type is specified`);
+          let i2 = ln(n2), a2 = z(n2, 1);
+          Yn(this, r2, a2, i2);
+        }
+        get locked() {
+          if (!B(this)) throw sr(`locked`);
+          return V(this);
+        }
+        abort(e2 = void 0) {
+          return B(this) ? V(this) ? f(TypeError(`Cannot abort a stream that already has a writer`)) : Cn(this, e2) : f(sr(`abort`));
+        }
+        close() {
+          return B(this) ? V(this) ? f(TypeError(`Cannot close a stream that already has a writer`)) : H(this) ? f(TypeError(`Cannot close an already-closing stream`)) : wn(this) : f(sr(`close`));
+        }
+        getWriter() {
+          if (!B(this)) throw sr(`getWriter`);
+          return bn(this);
+        }
+      };
+      Object.defineProperties(WritableStream.prototype, { abort: { enumerable: true }, close: { enumerable: true }, getWriter: { enumerable: true }, locked: { enumerable: true } }), i(WritableStream.prototype.abort, `abort`), i(WritableStream.prototype.close, `close`), i(WritableStream.prototype.getWriter, `getWriter`), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(WritableStream.prototype, Symbol.toStringTag, { value: `WritableStream`, configurable: true });
+      WritableStreamDefaultWriter = class {
+        constructor(e2) {
+          if (T(e2, 1, `WritableStreamDefaultWriter`), _n(e2, `First parameter`), V(e2)) throw TypeError(`This stream has already been locked for exclusive writing by another writer`);
+          this._ownerWritableStream = e2, e2._writer = this, xr(this), _r(this), e2._state === `erroring` ? Vn(this, e2._storedError) : e2._state === `errored` && hr(this, e2._storedError), this._releasedError = void 0, this._stateChangeListener = void 0;
+        }
+        get closed() {
+          return U(this) ? mr(this) : f(W(`closed`));
+        }
+        get desiredSize() {
+          if (!U(this)) throw W(`desiredSize`);
+          if (this._ownerWritableStream === void 0) throw lr(`desiredSize`);
+          return Hn(this);
+        }
+        get ready() {
+          return U(this) ? yr(this) : f(W(`ready`));
+        }
+        abort(e2 = void 0) {
+          return U(this) ? this._ownerWritableStream === void 0 ? f(lr(`abort`)) : Rn(this, e2) : f(W(`abort`));
+        }
+        close() {
+          if (!U(this)) return f(W(`close`));
+          let e2 = this._ownerWritableStream;
+          return e2 === void 0 ? f(lr(`close`)) : H(e2) ? f(TypeError(`Cannot close an already-closing stream`)) : zn(this);
+        }
+        releaseLock() {
+          if (!U(this)) throw W(`releaseLock`);
+          this._ownerWritableStream !== void 0 && Un(this);
+        }
+        write(e2 = void 0) {
+          return U(this) ? this._ownerWritableStream === void 0 ? f(lr(`write to`)) : Wn(this, e2) : f(W(`write`));
+        }
+      };
+      Object.defineProperties(WritableStreamDefaultWriter.prototype, { abort: { enumerable: true }, close: { enumerable: true }, releaseLock: { enumerable: true }, write: { enumerable: true }, closed: { enumerable: true }, desiredSize: { enumerable: true }, ready: { enumerable: true } }), i(WritableStreamDefaultWriter.prototype.abort, `abort`), i(WritableStreamDefaultWriter.prototype.close, `close`), i(WritableStreamDefaultWriter.prototype.releaseLock, `releaseLock`), i(WritableStreamDefaultWriter.prototype.write, `write`), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(WritableStreamDefaultWriter.prototype, Symbol.toStringTag, { value: `WritableStreamDefaultWriter`, configurable: true });
+      Kn = {};
+      WritableStreamDefaultController = class {
+        constructor() {
+          throw TypeError(`Illegal constructor`);
+        }
+        get abortReason() {
+          if (!qn(this)) throw cr(`abortReason`);
+          return this._abortReason;
+        }
+        get signal() {
+          if (!qn(this)) throw cr(`signal`);
+          if (this._abortController === void 0) throw TypeError(`WritableStreamDefaultController.prototype.signal is not supported`);
+          return this._abortController.signal;
+        }
+        error(e2 = void 0) {
+          if (!qn(this)) throw cr(`error`);
+          this._controlledWritableStream._state === `writable` && or(this, e2);
+        }
+        [ne](e2) {
+          let t2 = this._abortAlgorithm(e2);
+          return Xn(this), t2;
+        }
+        [re]() {
+          j(this);
+        }
+      };
+      Object.defineProperties(WritableStreamDefaultController.prototype, { abortReason: { enumerable: true }, signal: { enumerable: true }, error: { enumerable: true } }), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(WritableStreamDefaultController.prototype, Symbol.toStringTag, { value: `WritableStreamDefaultController`, configurable: true });
+      wr = Cr();
+      Or = Er() || Dr();
+      Ar = d(void 0);
+      jr = d(true);
+      Mr = () => false;
+      Nr = class {
+        constructor(e2, t2, n2, r2, i2, a2, o2, s2, c2, l2) {
+          this._abortAlgorithm = void 0, this._shuttingDown = false, this._shutdownAction = void 0, this._shutdownIsError = false, this._shutdownError = void 0, this._resolveStep = void 0, this._rejectStep = void 0, this._stateChange = 0, this._stateChangeError = void 0, this._resolveStateChange = void 0, this._currentWrite = void 0, this._lastWrite = 0, this._lastWriteSettled = true, this._pendingSettleTicks = 0, this._resolveCurrentWrite = void 0, this._source = e2, this._dest = t2, this._reader = n2, this._writer = r2, this._preventClose = i2, this._preventAbort = a2, this._preventCancel = o2, this._signal = s2, this._resolve = c2, this._reject = l2, this._next = (e3) => {
+            e3 ? this._resolveLoop() : p(this._pipeStep(), this._next, this._rejectLoop);
+          }, this._stepExecutor = (e3, t3) => {
+            this._resolveStep = e3, this._rejectStep = t3;
+          }, this._settleTick = () => (this._pendingSettleTicks--, this._pendingSettleTicks === 0 && this._lastWriteSettled && this._runResolveCurrentWrite(), null);
+        }
+        _start() {
+          let e2 = this._source, t2 = this._dest, n2 = this._signal;
+          if (n2 !== void 0) {
+            let e3 = this._abortAlgorithm = () => this._abort();
+            if (n2.aborted) {
+              e3();
+              return;
+            }
+            n2.addEventListener(`abort`, e3);
+          }
+          if (e2._state === `errored` && this._sourceErrored(e2._storedError), t2._state === `errored` && this._destErrored(t2._storedError), e2._state === `closed` && this._sourceClosed(), H(t2) || t2._state === `closed`) {
+            let e3 = TypeError(`the destination writable stream closed before all data could be piped to it`);
+            this._preventCancel ? this._shutdown(true, e3) : this._shutdownWithAction(this._cancelSource, true, e3);
+          }
+          this._shuttingDown || (this._watchForStateChanges(), _(this._pipeLoop()));
+        }
+        _abort() {
+          let e2 = this._signal, t2 = e2.reason === void 0 ? new Or(`Aborted`, `AbortError`) : e2.reason;
+          this._shutdownWithAction(this._abortDestAndCancelSource, true, t2);
+        }
+        _pipeLoop() {
+          return u((e2, t2) => {
+            this._resolveLoop = e2, this._rejectLoop = t2, this._next(false);
+          });
+        }
+        _pipeStep() {
+          let e2 = this._source, t2 = this._dest, n2 = this._reader;
+          for (; !this._shuttingDown && !t2._backpressure && t2._state === `writable` && !H(t2) && e2._state === `readable` && Fe(n2); ) O(n2, this);
+          if (this._shuttingDown) return jr;
+          if (t2._backpressure) return p(yr(this._writer), Mr);
+          let r2 = u(this._stepExecutor);
+          return O(n2, this), r2;
+        }
+        _chunkSteps(e2) {
+          this._write(e2);
+          let t2 = this._resolveStep;
+          t2 !== void 0 && (this._resolveStep = void 0, this._rejectStep = void 0, t2(false));
+        }
+        _closeSteps() {
+          let e2 = this._resolveStep;
+          this._resolveStep = void 0, this._rejectStep = void 0, e2(true);
+        }
+        _errorSteps(e2) {
+          let t2 = this._rejectStep;
+          this._resolveStep = void 0, this._rejectStep = void 0, t2(e2);
+        }
+        _watchForStateChanges() {
+          let e2 = this._source, t2 = this._dest;
+          h(u((e3) => {
+            this._resolveStateChange = e3;
+          }), () => (this._runStateChangeSteps(), null)), e2._state === `readable` && ue(this._reader, () => {
+            e2._state === `errored` ? this._onStateChange(1, e2._storedError) : this._onStateChange(2, void 0);
+          }), (t2._state === `writable` || t2._state === `erroring`) && dr(this._writer, () => {
+            this._onStateChange(3, t2._storedError);
+          });
+        }
+        _onStateChange(e2, t2) {
+          this._stateChange === 0 && (this._stateChange = e2, this._stateChangeError = t2, this._resolveStateChange());
+        }
+        _runStateChangeSteps() {
+          switch (this._stateChange) {
+            case 1:
+              this._sourceErrored(this._stateChangeError);
+              break;
+            case 2:
+              this._sourceClosed();
+              break;
+            case 3:
+              this._destErrored(this._stateChangeError);
+              break;
+            default:
+              t();
+          }
+        }
+        _sourceErrored(e2) {
+          this._preventAbort ? this._shutdown(true, e2) : this._shutdownWithAction(this._abortDest, true, e2);
+        }
+        _destErrored(e2) {
+          this._preventCancel ? this._shutdown(true, e2) : this._shutdownWithAction(this._cancelSource, true, e2);
+        }
+        _sourceClosed() {
+          this._preventClose ? this._shutdown(false, void 0) : this._shutdownWithAction(this._closeDest, false, void 0);
+        }
+        _abortDest() {
+          return Cn(this._dest, this._shutdownError);
+        }
+        _cancelSource() {
+          return Z(this._source, this._shutdownError);
+        }
+        _closeDest() {
+          return Bn(this._writer);
+        }
+        _abortDestAndCancelSource() {
+          let e2 = this._source, t2 = this._dest, n2 = this._shutdownError, r2 = [];
+          return this._preventAbort || r2.push(t2._state === `writable` ? Cn(t2, n2) : d(void 0)), this._preventCancel || r2.push(e2._state === `readable` ? Z(e2, n2) : d(void 0)), Promise.all(r2);
+        }
+        _shutdownWithAction(e2, t2, n2) {
+          if (this._shuttingDown) return;
+          this._shuttingDown = true, this._shutdownAction = e2, this._shutdownIsError = t2, this._shutdownError = n2;
+          let r2 = this._dest;
+          r2._state === `writable` && !H(r2) ? h(this._waitForWritesToFinish(), () => this._performShutdownAction()) : this._performShutdownAction();
+        }
+        _performShutdownAction() {
+          return m(this._shutdownAction.call(this), () => this._finalize(this._shutdownIsError, this._shutdownError), (e2) => this._finalize(true, e2)), null;
+        }
+        _shutdown(e2, t2) {
+          if (this._shuttingDown) return;
+          this._shuttingDown = true;
+          let n2 = this._dest;
+          n2._state === `writable` && !H(n2) ? h(this._waitForWritesToFinish(), () => this._finalize(e2, t2)) : this._finalize(e2, t2);
+        }
+        _finalize(e2, t2) {
+          return Un(this._writer), S(this._reader), this._signal !== void 0 && this._signal.removeEventListener(`abort`, this._abortAlgorithm), e2 ? this._reject(t2) : this._resolve(void 0), null;
+        }
+        _write(t2) {
+          if (this._currentWrite !== void 0) {
+            this._currentWrite = p(Wn(this._writer, t2), void 0, e);
+            return;
+          }
+          let n2 = ++this._lastWrite;
+          this._lastWriteSettled = false, Gn(this._writer, t2, new Pr(this, n2));
+        }
+        _writeSettled(e2) {
+          e2 === this._lastWrite && (this._lastWriteSettled = true, this._currentWrite === void 0 ? (this._pendingSettleTicks++, p(Ar, this._settleTick)) : this._runResolveCurrentWrite());
+        }
+        _runResolveCurrentWrite() {
+          let e2 = this._resolveCurrentWrite;
+          e2 !== void 0 && (this._resolveCurrentWrite = void 0, e2());
+        }
+        _waitForWritesToFinish() {
+          this._currentWrite === void 0 && (this._currentWrite = this._lastWriteSettled ? this._pendingSettleTicks > 0 ? u((e2) => {
+            this._resolveCurrentWrite = e2;
+          }) : Ar : p(u((e2) => {
+            this._resolveCurrentWrite = e2;
+          }), void 0, e));
+          let t2 = this._currentWrite;
+          return p(t2, () => t2 === this._currentWrite ? void 0 : this._waitForWritesToFinish());
+        }
+      };
+      Pr = class {
+        constructor(e2, t2) {
+          this._engine = e2, this._writeNumber = t2;
+        }
+        _resolve() {
+          this._engine._writeSettled(this._writeNumber);
+        }
+        _reject(e2) {
+          this._engine._writeSettled(this._writeNumber);
+        }
+      };
+      ReadableStreamDefaultController = class {
+        constructor() {
+          throw TypeError(`Illegal constructor`);
+        }
+        get desiredSize() {
+          if (!Fr(this)) throw Wr(`desiredSize`);
+          return Br(this);
+        }
+        close() {
+          if (!Fr(this)) throw Wr(`close`);
+          if (!J(this)) throw TypeError(`The stream is not in a state that permits close`);
+          G(this);
+        }
+        enqueue(e2 = void 0) {
+          if (!Fr(this)) throw Wr(`enqueue`);
+          if (!J(this)) throw TypeError(`The stream is not in a state that permits enqueue`);
+          return K(this, e2);
+        }
+        error(e2 = void 0) {
+          if (!Fr(this)) throw Wr(`error`);
+          q(this, e2);
+        }
+        [ie](e2) {
+          j(this);
+          let t2 = this._cancelAlgorithm(e2);
+          return zr(this), t2;
+        }
+        [ae](e2) {
+          let t2 = this._controlledReadableStream;
+          if (this._queue.length > 0) {
+            let n2 = lt(this);
+            this._closeRequested && this._queue.length === 0 ? (zr(this), ui(t2)) : Lr(this), e2._chunkSteps(n2);
+          } else ke(t2, e2), Lr(this);
+        }
+        [oe]() {
+          return this._queue.length > 0;
+        }
+        [se]() {
+        }
+      };
+      Object.defineProperties(ReadableStreamDefaultController.prototype, { close: { enumerable: true }, enqueue: { enumerable: true }, error: { enumerable: true }, desiredSize: { enumerable: true } }), i(ReadableStreamDefaultController.prototype.close, `close`), i(ReadableStreamDefaultController.prototype.enqueue, `enqueue`), i(ReadableStreamDefaultController.prototype.error, `error`), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(ReadableStreamDefaultController.prototype, Symbol.toStringTag, { value: `ReadableStreamDefaultController`, configurable: true });
+      Ir = () => d(void 0);
+      ReadableStream2 = class {
+        constructor(e2 = {}, t2 = {}) {
+          e2 === void 0 ? e2 = null : Se(e2, `First parameter`);
+          let n2 = un(t2, `Second parameter`), r2 = Qr(e2, `First parameter`);
+          if (li(this), r2.type === `bytes`) {
+            if (n2.size !== void 0) throw RangeError(`The strategy for a byte stream cannot have a size function`);
+            let e3 = z(n2, 0);
+            Ut(this, r2, e3);
+          } else {
+            let e3 = ln(n2), t3 = z(n2, 1);
+            Ur(this, r2, t3, e3);
+          }
+        }
+        get locked() {
+          if (!Y(this)) throw Q(`locked`);
+          return X(this);
+        }
+        cancel(e2 = void 0) {
+          return Y(this) ? X(this) ? f(TypeError(`Cannot cancel a stream that already has a reader`)) : Z(this, e2) : f(Q(`cancel`));
+        }
+        getReader(e2 = void 0) {
+          if (!Y(this)) throw Q(`getReader`);
+          return Kt(e2, `First parameter`).mode === void 0 ? E(this) : Yt(this);
+        }
+        pipeThrough(e2, t2 = {}) {
+          if (!Y(this)) throw Q(`pipeThrough`);
+          T(e2, 1, `pipeThrough`);
+          let n2 = oi(e2, `First parameter`), r2 = ii(t2, `Second parameter`);
+          if (X(this)) throw TypeError(`ReadableStream.prototype.pipeThrough cannot be used on a locked ReadableStream`);
+          if (V(n2.writable)) throw TypeError(`ReadableStream.prototype.pipeThrough cannot be used on a locked WritableStream`);
+          return _(kr(this, n2.writable, r2.preventClose, r2.preventAbort, r2.preventCancel, r2.signal)), n2.readable;
+        }
+        pipeTo(e2, t2 = {}) {
+          if (!Y(this)) return f(Q(`pipeTo`));
+          if (e2 === void 0) return f(`Parameter 1 is required in 'pipeTo'.`);
+          if (!B(e2)) return f(TypeError(`ReadableStream.prototype.pipeTo's first argument must be a WritableStream`));
+          let n2;
+          try {
+            n2 = ii(t2, `Second parameter`);
+          } catch (e3) {
+            return f(e3);
+          }
+          return X(this) ? f(TypeError(`ReadableStream.prototype.pipeTo cannot be used on a locked ReadableStream`)) : V(e2) ? f(TypeError(`ReadableStream.prototype.pipeTo cannot be used on a locked WritableStream`)) : kr(this, e2, n2.preventClose, n2.preventAbort, n2.preventCancel, n2.signal);
+        }
+        tee() {
+          if (!Y(this)) throw Q(`tee`);
+          return Ue(Gr(this, false));
+        }
+        values(e2 = void 0) {
+          if (!Y(this)) throw Q(`values`);
+          let t2 = ri(e2, `First parameter`);
+          return rt(this, t2.preventCancel);
+        }
+        [Ze](e2) {
+          return this.values(e2);
+        }
+        static from(e2) {
+          return Se(e2, `First parameter`), Yr(e2);
+        }
+      };
+      Object.defineProperties(ReadableStream2, { from: { enumerable: true } }), Object.defineProperties(ReadableStream2.prototype, { cancel: { enumerable: true }, getReader: { enumerable: true }, pipeThrough: { enumerable: true }, pipeTo: { enumerable: true }, tee: { enumerable: true }, values: { enumerable: true }, locked: { enumerable: true } }), i(ReadableStream2.from, `from`), i(ReadableStream2.prototype.cancel, `cancel`), i(ReadableStream2.prototype.getReader, `getReader`), i(ReadableStream2.prototype.pipeThrough, `pipeThrough`), i(ReadableStream2.prototype.pipeTo, `pipeTo`), i(ReadableStream2.prototype.tee, `tee`), i(ReadableStream2.prototype.values, `values`), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(ReadableStream2.prototype, Symbol.toStringTag, { value: `ReadableStream`, configurable: true }), Object.defineProperty(ReadableStream2.prototype, Ze, { value: ReadableStream2.prototype.values, writable: true, configurable: true });
+      pi = (e2) => e2.byteLength;
+      i(pi, `size`);
+      ByteLengthQueuingStrategy = class {
+        constructor(e2) {
+          T(e2, 1, `ByteLengthQueuingStrategy`), e2 = fi(e2, `First parameter`), this._byteLengthQueuingStrategyHighWaterMark = e2.highWaterMark;
+        }
+        get highWaterMark() {
+          if (!hi(this)) throw mi(`highWaterMark`);
+          return this._byteLengthQueuingStrategyHighWaterMark;
+        }
+        get size() {
+          if (!hi(this)) throw mi(`size`);
+          return pi;
+        }
+      };
+      Object.defineProperties(ByteLengthQueuingStrategy.prototype, { highWaterMark: { enumerable: true }, size: { enumerable: true } }), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(ByteLengthQueuingStrategy.prototype, Symbol.toStringTag, { value: `ByteLengthQueuingStrategy`, configurable: true });
+      gi = () => 1;
+      i(gi, `size`);
+      CountQueuingStrategy = class {
+        constructor(e2) {
+          T(e2, 1, `CountQueuingStrategy`), e2 = fi(e2, `First parameter`), this._countQueuingStrategyHighWaterMark = e2.highWaterMark;
+        }
+        get highWaterMark() {
+          if (!vi(this)) throw _i(`highWaterMark`);
+          return this._countQueuingStrategyHighWaterMark;
+        }
+        get size() {
+          if (!vi(this)) throw _i(`size`);
+          return gi;
+        }
+      };
+      Object.defineProperties(CountQueuingStrategy.prototype, { highWaterMark: { enumerable: true }, size: { enumerable: true } }), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(CountQueuingStrategy.prototype, Symbol.toStringTag, { value: `CountQueuingStrategy`, configurable: true });
+      TransformStream = class {
+        constructor(e2 = {}, t2 = {}, n2 = {}) {
+          e2 === void 0 && (e2 = null);
+          let r2 = un(t2, `Second parameter`), i2 = un(n2, `Third parameter`), a2 = yi(e2, `First parameter`);
+          if (a2.readableType !== void 0) throw RangeError(`Invalid readableType specified`);
+          if (a2.writableType !== void 0) throw RangeError(`Invalid writableType specified`);
+          let o2 = z(i2, 0), s2 = ln(i2), c2 = z(r2, 1), l2 = ln(r2), d2, f2 = u((e3) => {
+            d2 = e3;
+          });
+          wi(this, f2, c2, l2, o2, s2), Mi(this, a2), a2.start === void 0 ? d2(void 0) : d2(a2.start(this._transformStreamController));
+        }
+        get readable() {
+          if (!Ti(this)) throw Gi(`readable`);
+          return this._readable;
+        }
+        get writable() {
+          if (!Ti(this)) throw Gi(`writable`);
+          return this._writable;
+        }
+      };
+      Object.defineProperties(TransformStream.prototype, { readable: { enumerable: true }, writable: { enumerable: true } }), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(TransformStream.prototype, Symbol.toStringTag, { value: `TransformStream`, configurable: true });
+      TransformStreamDefaultController = class {
+        constructor() {
+          throw TypeError(`Illegal constructor`);
+        }
+        get desiredSize() {
+          if (!Ai(this)) throw Ui(`desiredSize`);
+          let e2 = this._controlledTransformStream._readable._readableStreamController;
+          return Br(e2);
+        }
+        enqueue(e2 = void 0) {
+          if (!Ai(this)) throw Ui(`enqueue`);
+          Pi(this, e2);
+        }
+        error(e2 = void 0) {
+          if (!Ai(this)) throw Ui(`error`);
+          Fi(this, e2);
+        }
+        terminate() {
+          if (!Ai(this)) throw Ui(`terminate`);
+          Li(this);
+        }
+      };
+      Object.defineProperties(TransformStreamDefaultController.prototype, { enqueue: { enumerable: true }, error: { enumerable: true }, terminate: { enumerable: true }, desiredSize: { enumerable: true } }), i(TransformStreamDefaultController.prototype.enqueue, `enqueue`), i(TransformStreamDefaultController.prototype.error, `error`), i(TransformStreamDefaultController.prototype.terminate, `terminate`), typeof Symbol.toStringTag == `symbol` && Object.defineProperty(TransformStreamDefaultController.prototype, Symbol.toStringTag, { value: `TransformStreamDefaultController`, configurable: true });
+    }
+  });
+
   // src/search/pdftext.js
+  function useOwnReadableStreamIfNeeded() {
+    try {
+      new ReadableStream({});
+    } catch {
+      globalThis.ReadableStream = ReadableStream2;
+    }
+  }
   function startWorker() {
     return new Promise((resolve, reject) => {
       const url = workerUrl();
@@ -35497,8 +37786,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       const onError = () => done2(new Error("pdf.js worker failed to start"));
       try {
         worker = new Worker(url, { type: "module" });
-      } catch (e) {
-        return done2(e);
+      } catch (e2) {
+        return done2(e2);
       }
       worker.addEventListener("message", onMessage);
       worker.addEventListener("error", onError);
@@ -35514,10 +37803,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
   }
   async function extract(data) {
+    useOwnReadableStreamIfNeeded();
     await setupWorker();
     const task = getDocument({ data, verbosity: VerbosityLevel.ERRORS, isEvalSupported: false });
     let timer;
-    const timeout = new Promise((_, reject) => {
+    const timeout = new Promise((_2, reject) => {
       timer = setTimeout(() => {
         task.destroy().catch(() => {
         });
@@ -35527,10 +37817,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const read = async () => {
       const pdf = await task.promise;
       const pages = [];
-      for (let n = 1; n <= pdf.numPages; n++) {
-        const page = await pdf.getPage(n);
+      for (let n2 = 1; n2 <= pdf.numPages; n2++) {
+        const page = await pdf.getPage(n2);
         const { items } = await page.getTextContent();
-        pages.push(items.map((it) => (it.str ?? "") + (it.hasEOL ? "\n" : "")).join(""));
+        pages.push(items.map((it2) => (it2.str ?? "") + (it2.hasEOL ? "\n" : "")).join(""));
         page.cleanup();
       }
       return pages;
@@ -35556,9 +37846,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     "src/search/pdftext.js"() {
       init_pdf();
       init_pdf_worker();
+      init_ponyfill();
       WORKER_TIMEOUT = 1e4;
       extractTimeout = 6e4;
-      foldText = (s) => s.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
+      foldText = (s2) => s2.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase();
       workerSource = pdf_worker_default.replace(/\n\/\/# sourceMappingURL=\S*\s*$/, "\n");
       workerUrl = () => URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
       setupWorker = () => setup ??= startWorker().then(
@@ -35611,16 +37902,16 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       index = null;
     };
     if (channel) channel.onmessage = invalidate;
-    async function write(stores, fn) {
+    async function write(stores, fn2) {
       const tx = db.transaction(stores, "readwrite");
       const finished = done(tx);
       try {
-        fn(tx);
-      } catch (e) {
+        fn2(tx);
+      } catch (e2) {
         finished.catch(() => {
         });
         tx.abort();
-        throw e;
+        throw e2;
       }
       await finished;
       invalidate();
@@ -35649,7 +37940,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         return write(["files", "pages"], (tx) => {
           deletePages(tx, file.cmid);
           const store = tx.objectStore("pages");
-          pages.forEach((text, i) => store.put({ id: `${file.cmid}:${i + 1}`, cmid: file.cmid, page: i + 1, text }));
+          pages.forEach((text, i2) => store.put({ id: `${file.cmid}:${i2 + 1}`, cmid: file.cmid, page: i2 + 1, text }));
           tx.objectStore("files").put({ ...file, pages: pages.length });
         });
       },
@@ -35672,9 +37963,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         if (!results.length) return [];
         const tx = db.transaction(["files", "pages"]);
         const files = /* @__PURE__ */ new Map();
-        const hits = await Promise.all(results.map(async (r) => {
-          if (!files.has(r.cmid)) files.set(r.cmid, request(tx.objectStore("files").get(r.cmid)));
-          const [file, page] = await Promise.all([files.get(r.cmid), request(tx.objectStore("pages").get(r.id))]);
+        const hits = await Promise.all(results.map(async (r2) => {
+          if (!files.has(r2.cmid)) files.set(r2.cmid, request(tx.objectStore("files").get(r2.cmid)));
+          const [file, page] = await Promise.all([files.get(r2.cmid), request(tx.objectStore("pages").get(r2.id))]);
           if (!file || !page) return null;
           return {
             cmid: file.cmid,
@@ -35682,7 +37973,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             courseName: file.courseName,
             url: file.url,
             page: page.page,
-            snippet: snippet(page.text, new Set(r.terms))
+            snippet: snippet(page.text, new Set(r2.terms))
           };
         }));
         return hits.filter(Boolean);
@@ -35690,9 +37981,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     };
   }
   function openStore() {
-    opening ??= openDb().then(createStore, (e) => {
+    opening ??= openDb().then(createStore, (e2) => {
       opening = null;
-      throw e;
+      throw e2;
     });
     return opening;
   }
@@ -35710,10 +38001,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       });
       done = (tx) => new Promise((resolve, reject) => {
         tx.oncomplete = () => resolve();
-        tx.onerror = (e) => reject(e.target.error ?? tx.error);
+        tx.onerror = (e2) => reject(e2.target.error ?? tx.error);
         tx.onabort = () => reject(tx.error ?? new DOMException("Transaction aborted", "AbortError"));
       });
-      squash = (s) => s.replace(/\s+/g, " ");
+      squash = (s2) => s2.replace(/\s+/g, " ");
       opening = null;
     }
   });
@@ -35734,13 +38025,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const report = { indexed: 0, unchanged: 0, skipped: 0, empty: 0, errors: 0, removed: 0, sessionExpired: false };
     const store = await openStore();
     let stopped = false;
-    const stopOn = (e) => {
-      if (e instanceof MoodleSessionError) {
+    const stopOn = (e2) => {
+      if (e2 instanceof MoodleSessionError) {
         report.sessionExpired = true;
         stopped = true;
         return true;
       }
-      if (isQuota(e)) {
+      if (isQuota(e2)) {
         report.quotaExceeded = true;
         stopped = true;
         return true;
@@ -35758,16 +38049,16 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         let list;
         try {
           list = await fetchCourseItems(course.id);
-        } catch (e) {
-          if (stopOn(e)) break;
+        } catch (e2) {
+          if (stopOn(e2)) break;
           continue;
         }
-        const resources = list.items.filter((i) => i.modname === "resource");
-        if (list.complete) complete.set(course.id, new Set(resources.map((i) => i.cmid)));
+        const resources = list.items.filter((i2) => i2.modname === "resource");
+        if (list.complete) complete.set(course.id, new Set(resources.map((i2) => i2.cmid)));
         for (const item of resources) tasks.push({ course, item });
       }
-    } catch (e) {
-      if (!stopOn(e)) throw e;
+    } catch (e2) {
+      if (!stopOn(e2)) throw e2;
     }
     let done2 = 0;
     const total = tasks.length;
@@ -35805,13 +38096,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           throw new MoodleSessionError("pluginfile: HTML en vez del archivo (sesión caducada?)");
         }
         pages = await extractPdfPages(await response.arrayBuffer());
-      } catch (e) {
-        if (e instanceof MoodleSessionError) throw e;
+      } catch (e2) {
+        if (e2 instanceof MoodleSessionError) throw e2;
         if (!existing) await store.putFile({ ...file, status: "error" }, []);
         report.errors++;
         return;
       }
-      if (pages.every((p) => !p.trim())) {
+      if (pages.every((p2) => !p2.trim())) {
         await store.putFile({ ...file, status: "empty" }, []);
         report.empty++;
         return;
@@ -35825,8 +38116,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         const task = tasks[next++];
         try {
           await process2(task);
-        } catch (e) {
-          if (!stopOn(e)) report.errors++;
+        } catch (e2) {
+          if (!stopOn(e2)) report.errors++;
         }
         onProgress?.({ done: ++done2, total, current: task.item.name });
       }
@@ -35866,7 +38157,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       REFRESH_AFTER = 24 * 60 * 60 * 1e3;
       FAILURE_BACKOFF = 6 * 60 * 60 * 1e3;
       isPdf = ({ fileName, mime }) => /\.pdf$/i.test(fileName) || mime === "application/pdf";
-      isQuota = (e) => e?.name === "QuotaExceededError";
+      isQuota = (e2) => e2?.name === "QuotaExceededError";
     }
   });
 
@@ -35886,7 +38177,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     if (typeof value !== "string") return "";
     const url = value.trim();
     if (!/^(https?:|moz-extension:|chrome-extension:|data:image\/)/i.test(url)) return "";
-    return url.replace(/["'()\\\s]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"));
+    return url.replace(/["'()\\\s]/g, (c2) => "%" + c2.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"));
   }
 
   // src/skins.js
@@ -36299,12 +38590,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       const text = element.textContent.trim();
       const href = element.getAttribute("href") || "";
       let shouldHide = false;
-      for (let i = 0; i < textsToHide.length && !shouldHide; i++) {
-        if (text.includes(textsToHide[i])) shouldHide = true;
+      for (let i2 = 0; i2 < textsToHide.length && !shouldHide; i2++) {
+        if (text.includes(textsToHide[i2])) shouldHide = true;
       }
       if (!shouldHide) {
-        for (let i = 0; i < urlsToHide.length && !shouldHide; i++) {
-          if (href.includes(urlsToHide[i])) shouldHide = true;
+        for (let i2 = 0; i2 < urlsToHide.length && !shouldHide; i2++) {
+          if (href.includes(urlsToHide[i2])) shouldHide = true;
         }
       }
       if (shouldHide) {
@@ -36397,13 +38688,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   // src/core/contrast.js
   function parseColor(css2) {
     if (typeof css2 !== "string") return null;
-    const s = css2.trim();
-    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    const s2 = css2.trim();
+    const hex = s2.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
     if (hex) {
-      const h = hex[1].length === 3 ? hex[1].replace(/./g, (c) => c + c) : hex[1];
-      return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+      const h2 = hex[1].length === 3 ? hex[1].replace(/./g, (c2) => c2 + c2) : hex[1];
+      return { r: parseInt(h2.slice(0, 2), 16), g: parseInt(h2.slice(2, 4), 16), b: parseInt(h2.slice(4, 6), 16) };
     }
-    const rgb = s.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
+    const rgb = s2.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i);
     if (rgb) {
       const out = { r: +rgb[1], g: +rgb[2], b: +rgb[3] };
       if (rgb[4] !== void 0) out.a = rgb[4].endsWith("%") ? parseFloat(rgb[4]) / 100 : +rgb[4];
@@ -36411,23 +38702,23 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
     return null;
   }
-  function luminance({ r, g, b }) {
-    const lin = (v) => {
-      const c = v / 255;
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  function luminance({ r: r2, g: g2, b: b2 }) {
+    const lin = (v2) => {
+      const c2 = v2 / 255;
+      return c2 <= 0.03928 ? c2 / 12.92 : ((c2 + 0.055) / 1.055) ** 2.4;
     };
-    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    return 0.2126 * lin(r2) + 0.7152 * lin(g2) + 0.0722 * lin(b2);
   }
-  function contrastRatio(a, b) {
-    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-    return (hi + 0.05) / (lo + 0.05);
+  function contrastRatio(a2, b2) {
+    const [hi2, lo] = [luminance(a2), luminance(b2)].sort((x2, y2) => y2 - x2);
+    return (hi2 + 0.05) / (lo + 0.05);
   }
   function composite(top, bottom) {
-    const a = top.a ?? 1;
+    const a2 = top.a ?? 1;
     return {
-      r: top.r * a + bottom.r * (1 - a),
-      g: top.g * a + bottom.g * (1 - a),
-      b: top.b * a + bottom.b * (1 - a)
+      r: top.r * a2 + bottom.r * (1 - a2),
+      g: top.g * a2 + bottom.g * (1 - a2),
+      b: top.b * a2 + bottom.b * (1 - a2)
     };
   }
   function pickTextColor(bg) {
@@ -36438,9 +38729,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   function renderedBackground(el3) {
     const layers = [];
     for (let node = el3; node; node = node.parentElement) {
-      const c = parseColor(getComputedStyle(node).backgroundColor);
-      if (c && (c.a ?? 1) > 0) layers.push(c);
-      if (c && (c.a ?? 1) === 1) break;
+      const c2 = parseColor(getComputedStyle(node).backgroundColor);
+      if (c2 && (c2.a ?? 1) > 0) layers.push(c2);
+      if (c2 && (c2.a ?? 1) === 1) break;
     }
     let base = layers.length && (layers[layers.length - 1].a ?? 1) === 1 ? layers.pop() : { r: 255, g: 255, b: 255 };
     while (layers.length) base = composite(layers.pop(), base);
@@ -36465,7 +38756,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var CONCURRENCY = 4;
   var key = (courseId) => `mup:changes:${courseId}`;
   var emptyChanges = () => ({ added: [], removed: [], renamed: [], updated: [] });
-  var toItem = (cmid, it) => ({ cmid: Number(cmid), ...it });
+  var toItem = (cmid, it2) => ({ cmid: Number(cmid), ...it2 });
   function diffSnapshots(base, current) {
     const changes = emptyChanges();
     for (const [cmid, cur] of Object.entries(current.items)) {
@@ -36484,14 +38775,14 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
     return changes;
   }
-  var countChanges = (c) => c.added.length + c.removed.length + c.renamed.length + c.updated.length;
-  async function mapLimit(list, limit, fn) {
+  var countChanges = (c2) => c2.added.length + c2.removed.length + c2.renamed.length + c2.updated.length;
+  async function mapLimit(list, limit, fn2) {
     let next = 0;
     let failed = false;
     const worker = async () => {
       while (!failed && next < list.length) {
         try {
-          await fn(list[next++]);
+          await fn2(list[next++]);
         } catch (err) {
           failed = true;
           throw err;
@@ -36503,12 +38794,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   async function takeSnapshot(courseId, prior, now) {
     const { items, complete } = await fetchCourseItems(courseId);
     const snap = { takenAt: now, items: {} };
-    for (const it of items) {
-      const { cmid, ...rest } = it;
+    for (const it2 of items) {
+      const { cmid, ...rest } = it2;
       const prev = prior?.items[cmid]?.revision;
       snap.items[cmid] = prev != null ? { ...rest, revision: prev } : rest;
     }
-    const resources = items.filter((i) => i.modname === "resource");
+    const resources = items.filter((i2) => i2.modname === "resource");
     await mapLimit(resources, CONCURRENCY, async ({ cmid }) => {
       try {
         const res = await resolveResourceRevision(cmid);
@@ -36564,9 +38855,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var shouldRunChanges = (loc) => !isQuizPage(loc) && getSession().courseId != null && getSession().courseId !== 1;
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(props)) {
-      if (k === "class") node.className = v;
-      else node.setAttribute(k, v);
+    for (const [k2, v2] of Object.entries(props)) {
+      if (k2 === "class") node.className = v2;
+      else node.setAttribute(k2, v2);
     }
     node.append(...children);
     return node;
@@ -36589,14 +38880,14 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const link = document.querySelector(`${TAB} > a`);
     if (!link) return;
     const state2 = states.get(courseId);
-    const n = state2?.changes ? countChanges(state2.changes) : 0;
+    const n2 = state2?.changes ? countChanges(state2.changes) : 0;
     let badge = link.querySelector(".badge");
-    if (n > 0) {
+    if (n2 > 0) {
       if (!badge) {
         badge = el("span", { class: "badge bg-secondary ms-1" });
         link.append(badge);
       }
-      if (badge.textContent !== String(n)) badge.textContent = String(n);
+      if (badge.textContent !== String(n2)) badge.textContent = String(n2);
     } else if (badge) {
       badge.remove();
     }
@@ -36622,10 +38913,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         for (const entry of entries) {
           const item = kind === "renamed" || kind === "updated" ? entry.item : entry;
           const label = kind === "renamed" ? `${item.name} (antes: ${entry.oldName})` : item.name;
-          const li = el("li", {});
-          if (kind !== "removed" && item.url) li.append(el("a", { href: item.url }, label));
-          else li.append(label);
-          list.append(li);
+          const li2 = el("li", {});
+          if (kind !== "removed" && item.url) li2.append(el("a", { href: item.url }, label));
+          else li2.append(label);
+          list.append(li2);
         }
         dialog.append(el("h3", { class: "h5 mt-3" }, title), list);
       }
@@ -36660,8 +38951,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const nav = document.querySelector(NAV);
     if (!nav) return;
     const link = el("a", { class: "nav-link", role: "menuitem", href: "#", tabindex: "0" }, "Novedades");
-    link.addEventListener("click", (e) => {
-      e.preventDefault();
+    link.addEventListener("click", (e2) => {
+      e2.preventDefault();
       openPanel(courseId);
     });
     const tab = el("li", { class: "nav-item", role: "none", "data-mup": "changes-tab" }, link);
@@ -36699,9 +38990,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var shouldRunSearch = (loc) => !isQuizPage(loc);
   function el2(tag, props = {}, ...children) {
     const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(props)) {
-      if (k === "class") node.className = v;
-      else node.setAttribute(k, v);
+    for (const [k2, v2] of Object.entries(props)) {
+      if (k2 === "class") node.className = v2;
+      else node.setAttribute(k2, v2);
     }
     node.append(...children);
     return node;
@@ -36745,8 +39036,8 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
     if (!footer) return;
     footer.replaceChildren();
     if (state.running) {
-      const p = state.progress;
-      footer.append(`Indexando ${p ? p.done : 0}/${p ? p.total : 0}…`);
+      const p2 = state.progress;
+      footer.append(`Indexando ${p2 ? p2.done : 0}/${p2 ? p2.total : 0}…`);
       return;
     }
     if (state.message) footer.append(el2("span", { class: "mup-error" }, state.message));
@@ -36761,7 +39052,7 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
   };
   async function loadCount() {
     const files = await (await getStore()).listFiles();
-    state.count = files.filter((f) => f.status === "ok").length;
+    state.count = files.filter((f2) => f2.status === "ok").length;
   }
   async function startIndex() {
     if (state.running) return;
@@ -36771,16 +39062,16 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
     rerender();
     try {
       const { runIndex: runIndex2 } = await getIndexer();
-      const report = await runIndex2({ onProgress: (p) => {
-        state.progress = p;
+      const report = await runIndex2({ onProgress: (p2) => {
+        state.progress = p2;
         rerender();
       } });
       if (report.sessionExpired) state.message = "Sesión caducada, recarga Moodle";
       else if (report.quotaExceeded) state.message = "Sin espacio para el índice";
       else if (report.errors > 0 && report.indexed + report.unchanged + report.empty === 0) state.message = "No se pudo leer ningún PDF en este navegador";
       else if (report.errors > 0) state.message = `${report.errors} PDFs no se pudieron leer`;
-    } catch (e) {
-      state.message = e instanceof MoodleSessionError ? "Sesión caducada, recarga Moodle" : "No se pudo indexar";
+    } catch (e2) {
+      state.message = e2 instanceof MoodleSessionError ? "Sesión caducada, recarga Moodle" : "No se pudo indexar";
     }
     state.running = false;
     try {
@@ -36826,9 +39117,9 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
       input.removeAttribute("aria-activedescendant");
       return;
     }
-    const current = links.findIndex((l) => l.getAttribute("aria-selected") === "true");
+    const current = links.findIndex((l2) => l2.getAttribute("aria-selected") === "true");
     const next = current < 0 ? delta > 0 ? 0 : links.length - 1 : (current + delta + links.length) % links.length;
-    links.forEach((l, i) => l.setAttribute("aria-selected", String(i === next)));
+    links.forEach((l2, i2) => l2.setAttribute("aria-selected", String(i2 === next)));
     input.setAttribute("aria-activedescendant", links[next].id);
     links[next].scrollIntoView({ block: "nearest" });
   }
@@ -36864,8 +39155,8 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
           state.autoTried = true;
           if (await (await getIndexer()).needsRefresh()) startIndex();
         }
-      } catch (e) {
-        console.error("MOOdle Personalizado: buscador:", e);
+      } catch (e2) {
+        console.error("MOOdle Personalizado: buscador:", e2);
         state.message = START_ERROR;
         renderFooter(box);
       }
@@ -36875,31 +39166,31 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
       clearTimeout(timer);
       timer = setTimeout(() => runSearch(input), DEBOUNCE_MS);
     });
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
+    input.addEventListener("keydown", (e2) => {
+      if (e2.key === "Escape") {
+        e2.preventDefault();
         setOpen(false);
-        e.stopPropagation();
+        e2.stopPropagation();
         return;
       }
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
+      if (e2.key === "ArrowDown" || e2.key === "ArrowUp") {
+        e2.preventDefault();
         setOpen(true);
-        setActive(box, e.key === "ArrowDown" ? 1 : -1);
-      } else if (e.key === "Enter") {
+        setActive(box, e2.key === "ArrowDown" ? 1 : -1);
+      } else if (e2.key === "Enter") {
         const link = box.querySelector("[data-mup-results] a[aria-selected=true]") ?? box.querySelector("[data-mup-results] a");
         if (link) {
-          e.preventDefault();
+          e2.preventDefault();
           link.click();
         }
       }
-      e.stopPropagation();
+      e2.stopPropagation();
     });
     if (!outsideListener) {
       outsideListener = true;
-      document.addEventListener("mousedown", (e) => {
+      document.addEventListener("mousedown", (e2) => {
         const current = document.querySelector(BOX);
-        if (current && !current.contains(e.target)) {
+        if (current && !current.contains(e2.target)) {
           current.querySelector("[data-mup-panel]").hidden = true;
           current.querySelector("input").setAttribute("aria-expanded", "false");
         }
@@ -37047,3 +39338,14 @@ li[data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50
   }
   init();
 })();
+/*! Bundled license information:
+
+web-streams-polyfill/dist/ponyfill.mjs:
+  (**
+   * @license
+   * web-streams-polyfill v4.5.1
+   * Copyright 2026 Mattias Buelens, Diwank Singh Tomer and other contributors.
+   * This code is released under the MIT license.
+   * SPDX-License-Identifier: MIT
+   *)
+*/

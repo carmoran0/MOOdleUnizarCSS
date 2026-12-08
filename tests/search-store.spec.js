@@ -36,7 +36,7 @@ const FILE = {
 };
 
 // `headers` permite servir my.html con una CSP (p. ej. worker-src 'none') para forzar el fallback.
-async function open(page, { headers } = {}) {
+async function open(page, { headers, firefoxContentScript } = {}) {
   const files = { [PDF_PATH]: { headers: { 'content-type': 'application/pdf' }, body: PDF } };
   if (headers) {
     files['my/'] = { headers: { 'content-type': 'text/html; charset=utf-8', ...headers }, body: readFileSync('tests/fixtures/moodle/my.html') };
@@ -47,6 +47,18 @@ async function open(page, { headers } = {}) {
   page.on('console', (m) => { if (!m.text().startsWith('Failed to load resource')) page.consoleMessages.push(`${m.type()}: ${m.text()}`); });
   page.on('pageerror', (e) => page.consoleMessages.push(`pageerror: ${e}`));
   await page.goto(MY);
+  if (firefoxContentScript) {
+    // Como en un content script de Firefox: ReadableStream es el de la página (Xray) y no puede leer
+    // el underlying source que le pasa el script (comprobado en Firefox real con pdf.js).
+    await page.evaluate(() => {
+      const Native = window.ReadableStream;
+      window.ReadableStream = function ReadableStream(source) {
+        if (source !== undefined) throw new Error('Permission denied to access property "autoAllocateChunkSize"');
+        return new Native();
+      };
+      window.ReadableStream.prototype = Native.prototype;
+    });
+  }
   await page.addScriptTag({ content: bundle });
 }
 
@@ -105,6 +117,14 @@ test.describe('extractPdfPages', () => {
     }, PDF_PATH);
     expect(result.timedOut).toMatch(/timed out/);
     expect(result.next).toBe(2);
+  });
+
+  test('en un content script de Firefox (ReadableStream de la página inutilizable) también extrae', async ({ page }) => {
+    await open(page, { firefoxContentScript: true });
+    const pages = await extract(page);
+    expect(pages).toHaveLength(2);
+    expect(pages[0]).toContain('transformación de Laplace');
+    expect(pages[1]).toContain('Series de Fourier');
   });
 
   test("con la CSP bloqueando Workers cae al hilo principal", async ({ page }) => {
