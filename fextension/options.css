@@ -573,7 +573,14 @@ header p {
         transform: translateY(0);
     }
 }
-/* Aviso junto a las funciones que abren archivos en Moodle (Novedades, Buscador) */
+/* Nota junto a las funciones que solo consultan la API (Novedades, buscador de asignaturas y actividades) */
+.feature-note {
+    margin: 0;
+    font-size: var(--font-size-small);
+    color: var(--color-text-secondary);
+}
+
+/* Aviso junto a las funciones que abren archivos en Moodle (Detectar PDF resubidos, Buscador en apuntes) */
 .feature-warning {
     display: flex;
     align-items: flex-start;

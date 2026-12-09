@@ -252,18 +252,41 @@
 
                 <div class="config-item compact">
                     <label>
-                        <input type="checkbox" id="enableChangeDetector" aria-describedby="enableChangeDetectorWarning"> 
+                        <input type="checkbox" id="enableChangeDetector" aria-describedby="enableChangeDetectorNote">
                         Novedades por asignatura
                     </label>
-                    <p class="feature-warning" id="enableChangeDetectorWarning"><img src="assets/information-16.svg" alt="" width="16" height="16"><span>Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.</span></p>
+                    <p class="feature-note" id="enableChangeDetectorNote">No deja rastro en Moodle.</p>
                 </div>
 
                 <div class="config-item compact">
                     <label>
-                        <input type="checkbox" id="enableSearch" aria-describedby="enableSearchWarning"> 
+                        <input type="checkbox" id="enableChangeRevisions" aria-describedby="enableChangeRevisionsWarning">
+                        Detectar PDF resubidos
+                    </label>
+                    <p class="feature-warning" id="enableChangeRevisionsWarning"><img src="assets/information-16.svg" alt="" width="16" height="16"><span>Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.</span></p>
+                </div>
+
+                <div class="config-item compact">
+                    <label>
+                        <input type="checkbox" id="enableNavSearch" aria-describedby="enableNavSearchNote">
+                        Buscador de asignaturas y actividades
+                    </label>
+                    <p class="feature-note" id="enableNavSearchNote">No deja rastro en Moodle.</p>
+                </div>
+
+                <div class="config-item compact">
+                    <label>
+                        <input type="checkbox" id="enableSearch" aria-describedby="enableSearchWarning">
                         Buscador en apuntes
                     </label>
                     <p class="feature-warning" id="enableSearchWarning"><img src="assets/information-16.svg" alt="" width="16" height="16"><span>Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.</span></p>
+                </div>
+
+                <div class="config-item compact">
+                    <label>
+                        <input type="checkbox" id="enableSearchPast">
+                        Incluir asignaturas pasadas en el buscador de apuntes
+                    </label>
                 </div>
             </div>
         </div>

@@ -64,12 +64,18 @@ function setupConfigMenu() {
         location.reload();
     });
 
-    // Desactivadas por defecto: al activarlas se avisa de que abren cada archivo en Moodle
-    for (const [key, label] of [['enableChangeDetector', 'Novedades por asignatura'], ['enableSearch', 'Buscador en apuntes']]) {
+    // `warn`: abren archivos en Moodle; al activarlas se avisa. Las demás solo consultan la API.
+    for (const [key, label, warn] of [
+        ['enableChangeDetector', 'Novedades por asignatura', false],
+        ['enableChangeRevisions', 'Detectar PDF resubidos', true],
+        ['enableNavSearch', 'Buscador de asignaturas y actividades', false],
+        ['enableSearch', 'Buscador en apuntes', true],
+        ['enableSearchPast', 'Asignaturas pasadas en el buscador', false],
+    ]) {
         GM_registerMenuCommand(`Activar/Desactivar ${label}`, async () => {
             const saved = savedUserConfig || currentConfig;
             const enable = saved.features?.[key] !== true;
-            if (enable && !confirm(OPT_IN_WARNING)) return;
+            if (warn && enable && !confirm(OPT_IN_WARNING)) return;
             saved.features = { ...saved.features, [key]: enable };
             await saveConfig(saved);
             location.reload();

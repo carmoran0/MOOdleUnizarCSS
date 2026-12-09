@@ -60,6 +60,7 @@ function itemsFromState(state) {
     modname: cm.module,
     url: cm.url || null,
     section: sections.get(String(cm.sectionid)) ?? String(cm.sectionnumber),
+    uservisible: cm.uservisible !== false, // false: restringido (se ve en la lista, pero aún no se puede abrir)
   }));
 }
 
@@ -75,17 +76,22 @@ function itemsFromHtml(html) {
       modname: type ? type.slice('modtype_'.length) : '',
       url: li.querySelector('a.aalink[href], .activityname a[href]')?.href || null,
       section: li.closest('[data-sectionname]')?.dataset.sectionname || '',
+      uservisible: true,
     };
   });
 }
 
-/** complete=false: viene del HTML servido, que en Moodle 4.5 trae solo parte de las actividades. */
-export async function fetchCourseItems(courseId) {
+/**
+ * complete=false: viene del HTML servido, que en Moodle 4.5 trae solo parte de las actividades.
+ * htmlFallback=false: si get_state falla se relanza el error. El fallback pide course/view.php, que Moodle
+ * registra como una visita a la asignatura: solo vale cuando el usuario ya está en ella.
+ */
+export async function fetchCourseItems(courseId, { htmlFallback = true } = {}) {
   try {
     const data = await ajax('core_courseformat_get_state', { courseid: courseId });
     return { items: itemsFromState(typeof data === 'string' ? JSON.parse(data) : data), complete: true };
   } catch (err) {
-    if (err instanceof MoodleSessionError) throw err;
+    if (err instanceof MoodleSessionError || !htmlFallback) throw err;
   }
   const { wwwroot } = moodleRoot('course/view.php');
   const response = await fetch(`${wwwroot}/course/view.php?id=${courseId}`);
@@ -98,39 +104,81 @@ export function isLoginUrl(url) {
   return isSameOrigin(url) && new URL(url).pathname.includes('/login/');
 }
 
-export async function resolveResourceRevision(cmid) {
-  const { wwwroot } = moodleRoot('mod/resource/view.php');
+/**
+ * Huella del contenido de un archivo servido por pluginfile.php: el Etag (Moodle envía el hash del contenido) o,
+ * sin él, Last-Modified + tamaño. null si las cabeceras no bastan para saber si el archivo ha cambiado.
+ */
+export function fileFingerprint(headers) {
+  const etag = headers.get('etag');
+  if (etag) return `etag:${etag.replace(/^W\//, '').replaceAll('"', '')}`;
+  const lastModified = headers.get('last-modified');
+  const length = headers.get('content-length');
+  return lastModified && length ? `lm:${lastModified}|${length}` : null;
+}
+
+// HEAD a un archivo o página de este Moodle. Sesión caducada en Unizar: Moodle -> login/index.php -> SSO en
+// otro host, y CORS corta esa redirección con un TypeError (sin red también acaba aquí: se trata igual, sin
+// borrar nada); si la redirección se queda en el login de Moodle, también es sesión caducada.
+async function head(url, what) {
   let response;
   try {
-    response = await fetch(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, { method: 'HEAD' });
+    response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
   } catch (err) {
-    // Sesión caducada en Unizar: view.php -> login/index.php -> SSO en otro host, y CORS corta esa
-    // redirección con un TypeError. (Sin red también acaba aquí: se trata igual, sin borrar nada.)
-    if (err instanceof TypeError) throw new MoodleSessionError(`mod/resource/view.php: ${err.message} (sesión caducada?)`);
+    if (err instanceof TypeError) throw new MoodleSessionError(`${what}: ${err.message} (sesión caducada?)`);
     throw err;
   }
-  if (isLoginUrl(response.url)) throw new MoodleSessionError('mod/resource/view.php: redirige al login (sesión caducada)');
+  if (isLoginUrl(response.url)) throw new MoodleSessionError(`${what}: redirige al login (sesión caducada)`);
+  return response;
+}
+
+const sizeOf = (response) => {
+  const length = response.headers.get('content-length');
+  return length ? Number(length) : null;
+};
+const mimeOf = (response) => response.headers.get('content-type')?.split(';')[0] || null;
+
+/**
+ * Abre el recurso (Moodle lo registra como visita y puede marcarlo como completado) para saber a qué archivo
+ * de pluginfile.php redirige. null si no redirige a un archivo.
+ */
+export async function resolveResourceRevision(cmid) {
+  const { wwwroot } = moodleRoot('mod/resource/view.php');
+  const response = await head(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, 'mod/resource/view.php');
   if (!response.ok) return null;
   const match = response.url.match(/mod_resource\/content\/(\d+)\/(.+)$/);
   if (!match) return null;
-  const length = response.headers.get('content-length');
   return {
     url: response.url,
     fileName: decodeURIComponent(match[2].split('?')[0]),
     revision: Number(match[1]),
-    size: length ? Number(length) : null,
-    mime: response.headers.get('content-type')?.split(';')[0] || null,
+    size: sizeOf(response),
+    mime: mimeOf(response),
+    fingerprint: fileFingerprint(response.headers),
   };
 }
 
-export async function fetchInProgressCourses() {
+/**
+ * HEAD a un archivo de pluginfile.php de este Moodle: no cuenta como visita ni marca nada como completado
+ * (solo actualiza el último acceso a la asignatura). { ok: false, status } si ya no existe.
+ */
+export async function probeFile(url) {
+  if (!isSameOrigin(url)) throw new Error(`probeFile: URL de otro origen (${url})`);
+  const response = await head(url, 'pluginfile.php');
+  if (!response.ok) return { ok: false, status: response.status };
+  return { ok: true, size: sizeOf(response), mime: mimeOf(response), fingerprint: fileFingerprint(response.headers) };
+}
+
+/** Asignaturas del usuario según la clasificación de Moodle: 'inprogress' (en curso) o 'past' (pasadas). */
+export async function fetchCourses(classification) {
   const data = await ajax('core_course_get_enrolled_courses_by_timeline_classification', {
-    classification: 'inprogress',
+    classification,
     limit: 0,
     offset: 0,
     sort: 'fullname',
   });
   return data.courses.map(({ id, fullname, shortname }) => ({ id, fullname, shortname }));
 }
+
+export const fetchInProgressCourses = () => fetchCourses('inprogress');
 
 export const isQuizPage = (loc = location) => loc.pathname.includes('/mod/quiz/');

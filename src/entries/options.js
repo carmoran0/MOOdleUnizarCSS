@@ -1,6 +1,6 @@
 // Página de opciones de la extensión
 import { PREDEFINED_THEMES } from '../themes.js';
-import { DEFAULT_CONFIG as FULL_DEFAULT_CONFIG, onekoSpeed } from '../defaults.js';
+import { DEFAULT_CONFIG as FULL_DEFAULT_CONFIG, CONFIG_VERSION, migrateConfig, onekoSpeed } from '../defaults.js';
 import { loadConfig, saveConfig as storeConfig } from '#platform';
 
 globalThis.browser ??= chrome;
@@ -135,12 +135,11 @@ function fillForm(config) {
         const checkbox = document.getElementById(key);
         if (checkbox) checkbox.checked = config.features[key];
     });
-    // Abren archivos en Moodle (registra visitas): solo activadas si la clave es true; sin clave (configuraciones
-    // anteriores a 2.0, temas) cuentan como desactivadas
-    const changeDetector = document.getElementById('enableChangeDetector');
-    if (changeDetector) changeDetector.checked = config.features.enableChangeDetector === true;
-    const search = document.getElementById('enableSearch');
-    if (search) search.checked = config.features.enableSearch === true;
+    // Abren archivos en Moodle (registra visitas): solo marcadas si la clave es true
+    for (const id of ['enableChangeRevisions', 'enableSearch']) {
+        const checkbox = document.getElementById(id);
+        if (checkbox) checkbox.checked = config.features[id] === true;
+    }
 
     // Velocidad de oneko (sin clave -> la de siempre)
     document.getElementById('onekoSpeed').value = onekoSpeed(config);
@@ -214,7 +213,9 @@ function getFormConfig() {
     });
 
     config.onekoSpeed = onekoSpeed({ onekoSpeed: document.getElementById('onekoSpeed').value });
-    
+    // Ya en el formato actual: sin la versión, la próxima carga la volvería a migrar
+    config.configVersion = CONFIG_VERSION;
+
     return config;
 }
 
@@ -313,12 +314,12 @@ function importConfig(file) {
                 throw new Error('Archivo de configuración inválido');
             }
             
-            // Fusionar con configuración por defecto para campos faltantes
+            // Migrar antes de fusionar: DEFAULT_CONFIG ya trae configVersion y taparía la de un archivo antiguo
+            const migrated = migrateConfig(config);
             const mergedConfig = {
                 ...DEFAULT_CONFIG,
-                ...config,
-                images: { ...DEFAULT_CONFIG.images, ...config.images },
-                features: { ...DEFAULT_CONFIG.features, ...config.features }
+                ...migrated,
+                images: { ...DEFAULT_CONFIG.images, ...migrated.images }
             };
             
             fillForm(mergedConfig);

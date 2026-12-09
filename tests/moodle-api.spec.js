@@ -59,9 +59,33 @@ test.describe('cliente de Moodle', () => {
       modname: 'forum',
       url: 'https://moodle.unizar.es/add/mod/forum/view.php?id=11451890',
       section: 'General',
+      uservisible: true,
     });
     const guide = items.find((i) => i.cmid === 11469150);
     expect(guide.name).toBe('GUIA DOCENTE');
+  });
+
+  test('fetchCourseItems: uservisible false en get_state llega al ítem; el resto, true', async ({ page }) => {
+    const hidden = { ...state, cm: state.cm.map((c) => (c.id === '11469150' ? { ...c, uservisible: false } : c)) };
+    await open(page, { ajax: { core_courseformat_get_state: [{ error: false, data: JSON.stringify(hidden) }] } });
+    const { items } = await page.evaluate(() => MoodleClient.fetchCourseItems(900006));
+    expect(items.find((i) => i.cmid === 11469150).uservisible).toBe(false);
+    expect(items.filter((i) => i.uservisible === true)).toHaveLength(state.cm.length - 1);
+  });
+
+  test('fetchCourseItems con htmlFallback false: si get_state falla, rechaza sin pedir course/view.php', async ({ page }) => {
+    await open(page, { ajax: { core_courseformat_get_state: [{ error: true, exception: { errorcode: 'generalexceptionmessage', message: 'boom' } }] } });
+    const views = [];
+    page.on('request', (r) => { if (r.url().includes('/course/view.php')) views.push(r.url()); });
+    const result = await page.evaluate(() => MoodleClient.fetchCourseItems(900006, { htmlFallback: false }).then(() => 'ok', (e) => `${e.name}:${e.message}`));
+    expect(result).toBe('Error:core_courseformat_get_state: generalexceptionmessage');
+    expect(views).toEqual([]);
+  });
+
+  test('fetchCourseItems con htmlFallback false: la sesión caducada sigue siendo MoodleSessionError', async ({ page }) => {
+    await open(page, { ajax: { core_courseformat_get_state: [{ error: true, exception: { errorcode: 'invalidsesskey' } }] } });
+    const result = await page.evaluate(() => MoodleClient.fetchCourseItems(900006, { htmlFallback: false }).then(() => 'ok', (e) => e instanceof MoodleClient.MoodleSessionError));
+    expect(result).toBe(true);
   });
 
   test('con get_state en error cae al HTML (incompleto, subconjunto)', async ({ page }) => {
@@ -71,6 +95,7 @@ test.describe('cliente de Moodle', () => {
     expect(complete).toBe(false);
     expect(items.length).toBeGreaterThan(0);
     for (const it of items) expect(apiIds).toContain(it.cmid);
+    for (const it of items) expect(it.uservisible).toBe(true);
     const guide = items.find((i) => i.cmid === 11469150);
     expect(guide.name).toBe('GUIA DOCENTE'); // sin el .accesshide ("Archivo")
     expect(guide.modname).toBe('resource');
@@ -110,15 +135,17 @@ test.describe('cliente de Moodle', () => {
   // asi que la redireccion se simula en la pagina: HEAD a view.php devuelve una Response con la url final.
   test('resolveResourceRevision lee revision y archivo de la url final (pluginfile)', async ({ page }) => {
     await open(page);
-    const r = await page.evaluate(() => {
+    const { r, cache } = await page.evaluate(async () => {
       const realFetch = window.fetch;
+      let cache;
       window.fetch = async (input, init) => {
         if (init?.method !== 'HEAD' || !String(input).includes('/mod/resource/view.php?id=5&redirect=1')) return realFetch(input, init);
+        cache = init.cache;
         const res = new Response(null, { status: 200, headers: { 'content-type': 'application/pdf', 'content-length': '1234' } });
         Object.defineProperty(res, 'url', { value: 'https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/7/Tema%201.pdf' });
         return res;
       };
-      return MoodleClient.resolveResourceRevision(5);
+      return { r: await MoodleClient.resolveResourceRevision(5), cache };
     });
     expect(r).toEqual({
       url: 'https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/7/Tema%201.pdf',
@@ -126,7 +153,94 @@ test.describe('cliente de Moodle', () => {
       revision: 7,
       size: 1234,
       mime: 'application/pdf',
+      fingerprint: null, // ni Etag ni Last-Modified
     });
+    expect(cache).toBe('no-store');
+  });
+
+  test('resolveResourceRevision devuelve el fingerprint de las cabeceras de la respuesta final', async ({ page }) => {
+    await open(page);
+    const r = await page.evaluate(() => {
+      window.fetch = async () => {
+        const res = new Response(null, { status: 200, headers: { 'content-type': 'application/pdf', 'content-length': '10', etag: '"c0ffee"' } });
+        Object.defineProperty(res, 'url', { value: 'https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/7/T.pdf' });
+        return res;
+      };
+      return MoodleClient.resolveResourceRevision(5);
+    });
+    expect(r.fingerprint).toBe('etag:c0ffee');
+  });
+
+  test('fileFingerprint: Etag (sin comillas ni W/), si no Last-Modified + tamaño, si no null', async ({ page }) => {
+    await open(page);
+    const out = await page.evaluate(() => {
+      const fp = (h) => MoodleClient.fileFingerprint(new Headers(h));
+      const lm = 'Wed, 09 Dec 2026 10:00:00 GMT';
+      return [
+        fp({ etag: 'W/"abc"' }),
+        fp({ etag: '"h1"', 'content-length': '10', 'last-modified': lm }),
+        fp({ 'last-modified': lm, 'content-length': '10' }),
+        fp({ 'last-modified': lm }),
+        fp({ 'content-length': '10' }),
+        fp({}),
+      ];
+    });
+    expect(out).toEqual(['etag:abc', 'etag:h1', 'lm:Wed, 09 Dec 2026 10:00:00 GMT|10', null, null, null]);
+  });
+
+  test('probeFile: HEAD sin caché al pluginfile, con tamaño, tipo y fingerprint', async ({ page }) => {
+    await open(page, {
+      files: {
+        'pluginfile.php/9/mod_resource/content/7/T.pdf': {
+          status: 200,
+          headers: { etag: '"h1"', 'content-length': '5', 'content-type': 'application/pdf' },
+          body: '%PDF-',
+        },
+      },
+    });
+    const requests = [];
+    page.on('request', (r) => { if (r.url().includes('/pluginfile.php/')) requests.push(r.method()); });
+    const { r, init } = await page.evaluate(async () => {
+      const realFetch = window.fetch;
+      let init;
+      window.fetch = (input, opts) => { init = { method: opts?.method, cache: opts?.cache }; return realFetch(input, opts); };
+      return { r: await MoodleClient.probeFile('https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/7/T.pdf'), init };
+    });
+    expect(r).toEqual({ ok: true, size: 5, mime: 'application/pdf', fingerprint: 'etag:h1' });
+    expect(init).toEqual({ method: 'HEAD', cache: 'no-store' });
+    expect(requests).toEqual(['HEAD']);
+  });
+
+  test('probeFile: 404 -> { ok: false, status: 404 }', async ({ page }) => {
+    await open(page);
+    expect(await page.evaluate(() => MoodleClient.probeFile('https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/7/no.pdf')))
+      .toEqual({ ok: false, status: 404 });
+  });
+
+  test('probeFile: otro origen rechaza sin hacer la petición', async ({ page }) => {
+    await open(page);
+    const result = await page.evaluate(() => MoodleClient.probeFile('https://evil.example/x.pdf').then(() => 'ok', (e) => `${e.name}:${e instanceof MoodleClient.MoodleSessionError}`));
+    expect(result).toBe('Error:false');
+    expect(page.externalRequests).toEqual([]);
+  });
+
+  test('probeFile: acabar en el login o un fetch rechazado es sesión caducada', async ({ page }) => {
+    await open(page);
+    const results = await page.evaluate(async () => {
+      const out = [];
+      for (const mode of ['login', 'cors']) {
+        window.fetch = async () => {
+          if (mode === 'cors') throw new TypeError('Failed to fetch');
+          const res = new Response('<html>login</html>', { status: 200, headers: { 'content-type': 'text/html' } });
+          Object.defineProperty(res, 'url', { value: 'https://moodle.unizar.es/add/login/index.php' });
+          return res;
+        };
+        out.push(await MoodleClient.probeFile('https://moodle.unizar.es/add/pluginfile.php/9/mod_folder/content/0/T.pdf')
+          .then(() => 'ok', (e) => e instanceof MoodleClient.MoodleSessionError));
+      }
+      return out;
+    });
+    expect(results).toEqual([true, true]);
   });
 
   test('resolveResourceRevision devuelve null si no es pluginfile', async ({ page }) => {
@@ -183,6 +297,16 @@ test.describe('cliente de Moodle', () => {
     const courses = await page.evaluate(() => MoodleClient.fetchInProgressCourses());
     expect(courses).toHaveLength(10);
     expect(courses[0]).toEqual({ id: 900001, fullname: 'Asignatura 1', shortname: 'ASIG_1' });
+  });
+
+  test('fetchCourses envía la clasificación pedida (inprogress, past)', async ({ page }) => {
+    const enrolled = JSON.parse(readFileSync('tests/fixtures/moodle/ajax/enrolled_courses.json', 'utf8'));
+    const seen = [];
+    await open(page, { ajax: { core_course_get_enrolled_courses_by_timeline_classification: (args) => { seen.push(args.classification); return enrolled; } } });
+    const past = await page.evaluate(() => MoodleClient.fetchCourses('past'));
+    await page.evaluate(() => MoodleClient.fetchInProgressCourses());
+    expect(seen).toEqual(['past', 'inprogress']);
+    expect(past[0]).toEqual({ id: 900001, fullname: 'Asignatura 1', shortname: 'ASIG_1' });
   });
 
   test('isQuizPage', async ({ page }) => {

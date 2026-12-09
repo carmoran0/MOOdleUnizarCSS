@@ -1,5 +1,5 @@
 // Plataforma: userscript (Tampermonkey). Único módulo que toca GM_*.
-import { DEFAULT_CONFIG } from '../defaults.js';
+import { DEFAULT_CONFIG, migrateConfig } from '../defaults.js';
 import { randomTheme } from '../themes.js';
 
 // Ciclo de módulos: defaults.js y themes.js llaman a assetUrl mientras se evalúan,
@@ -24,11 +24,11 @@ export const storage = {
     }
 };
 
-// Configuración del usuario: GM `moodleConfig` (JSON). Sin guardar -> DEFAULT_CONFIG
+// Configuración del usuario: GM `moodleConfig` (JSON), migrada al formato actual. Sin guardar -> DEFAULT_CONFIG
 export async function loadConfig() {
     try {
         const saved = await storage.get('moodleConfig');
-        return saved || DEFAULT_CONFIG;
+        return saved ? migrateConfig(saved) : DEFAULT_CONFIG;
     } catch (error) {
         console.error('Error loading config:', error);
         return DEFAULT_CONFIG;

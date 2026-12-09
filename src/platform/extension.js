@@ -1,5 +1,5 @@
 // Plataforma: extensión (Firefox/Chrome MV3). Único módulo que toca chrome.storage y getURL.
-import { DEFAULT_CONFIG } from '../defaults.js';
+import { DEFAULT_CONFIG, migrateConfig } from '../defaults.js';
 
 // Ciclo de módulos: defaults.js y themes.js llaman a assetUrl mientras se evalúan,
 // a veces antes que este módulo. Por eso aquí solo hay declaraciones de función
@@ -28,11 +28,11 @@ export const storage = {
     }
 };
 
-// Configuración del usuario: storage.sync, clave `moodleConfig`. Sin guardar -> DEFAULT_CONFIG
+// Configuración del usuario: storage.sync, clave `moodleConfig`, migrada al formato actual. Sin guardar -> DEFAULT_CONFIG
 export async function loadConfig() {
     try {
         const result = await ext().storage.sync.get('moodleConfig');
-        return result.moodleConfig || DEFAULT_CONFIG;
+        return result.moodleConfig ? migrateConfig(result.moodleConfig) : DEFAULT_CONFIG;
     } catch (error) {
         console.error('Error loading config:', error);
         return DEFAULT_CONFIG;
