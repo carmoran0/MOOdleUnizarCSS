@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <!-- Fondo Frutiger Aero nocturno dibujado para MOOdle Unizar: cielo de medianoche, auroras de luz, agua oscura y burbujas que brillan -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#01040c"/>
+      <stop offset="0.4" stop-color="#04142e"/>
+      <stop offset="0.72" stop-color="#0a3358"/>
+      <stop offset="0.78" stop-color="#0c3e62"/>
+      <stop offset="1" stop-color="#020a16"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="1380" cy="560" r="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1fd5c8" stop-opacity="0.32"/>
+      <stop offset="0.35" stop-color="#1477c9" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#1477c9" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="halo2" cx="260" cy="300" r="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5b3fd6" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#5b3fd6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22e4b0" stop-opacity="0"/>
+      <stop offset="0.25" stop-color="#22e4b0" stop-opacity="0.6"/>
+      <stop offset="0.55" stop-color="#2bc6ff" stop-opacity="0.55"/>
+      <stop offset="0.8" stop-color="#7d6bff" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#7d6bff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#bffcff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#e6ffff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#bffcff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b4a70"/>
+      <stop offset="0.15" stop-color="#062a47"/>
+      <stop offset="1" stop-color="#01060e"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="reflMask"><rect y="820" width="1920" height="260" fill="url(#fade)"/></mask>
+    <radialGradient id="bub" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#0c2c4c" stop-opacity="0"/>
+      <stop offset="0.6" stop-color="#2bc6ff" stop-opacity="0.06"/>
+      <stop offset="0.86" stop-color="#4fe8ff" stop-opacity="0.3"/>
+      <stop offset="0.97" stop-color="#c8fbff" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#c8fbff" stop-opacity="0.15"/>
+    </radialGradient>
+    <radialGradient id="bubTint" cx="0.7" cy="0.8" r="0.6">
+      <stop offset="0" stop-color="#3cffb4" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#3cffb4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>
+    <filter id="haze" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="40"/></filter>
+    <filter id="glow" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="bglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+    <symbol id="bubble" viewBox="-60 -60 120 120">
+      <circle r="50" fill="#4fe8ff" opacity="0.25" filter="url(#bglow)"/>
+      <circle r="48" fill="url(#bub)"/>
+      <circle r="48" fill="url(#bubTint)"/>
+      <circle r="47.5" fill="none" stroke="#bffcff" stroke-opacity="0.6" stroke-width="1"/>
+      <ellipse cx="-17" cy="-24" rx="20" ry="11" transform="rotate(-32 -17 -24)" fill="url(#hl)"/>
+      <path d="M 22 30 A 38 38 0 0 0 36 12" fill="none" stroke="#bffcff" stroke-opacity="0.75" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <g id="aurora">
+      <g filter="url(#haze)">
+        <path d="M -200 480 C 300 200, 800 600, 1300 330 S 2000 180, 2200 260" fill="none" stroke="url(#ribbon)" stroke-width="190"/>
+      </g>
+      <g filter="url(#soft)">
+        <path d="M -200 520 C 300 300, 800 640, 1300 380 S 2000 260, 2200 330" fill="none" stroke="url(#ribbon)" stroke-width="90"/>
+        <path d="M -200 650 C 400 470, 900 720, 1400 520 S 2000 470, 2200 520" fill="none" stroke="url(#ribbon)" stroke-width="50" opacity="0.8"/>
+      </g>
+      <g fill="none" stroke="url(#line)" stroke-linecap="round" filter="url(#glow)">
+        <path d="M -100 470 C 350 280, 820 600, 1320 350 S 1950 240, 2100 300" stroke-width="3"/>
+        <path d="M -100 560 C 380 360, 860 690, 1360 450 S 1980 340, 2100 390" stroke-width="1.5" opacity="0.8"/>
+        <path d="M -100 640 C 420 470, 900 730, 1420 540 S 1980 480, 2100 520" stroke-width="2" opacity="0.7"/>
+      </g>
+    </g>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <rect width="1920" height="1080" fill="url(#halo)"/>
+  <rect width="1920" height="1080" fill="url(#halo2)"/>
+
+  <!-- Estrellas -->
+  <g fill="#e6f6ff">
+    <circle cx="120" cy="80" r="1.6" opacity="0.9"/><circle cx="310" cy="150" r="1.1" opacity="0.7"/>
+    <circle cx="470" cy="60" r="1.4" opacity="0.8"/><circle cx="640" cy="190" r="1" opacity="0.6"/>
+    <circle cx="780" cy="90" r="1.8" opacity="0.9"/><circle cx="960" cy="40" r="1.2" opacity="0.7"/>
+    <circle cx="1100" cy="170" r="1.1" opacity="0.6"/><circle cx="1240" cy="70" r="1.6" opacity="0.8"/>
+    <circle cx="1420" cy="130" r="1" opacity="0.6"/><circle cx="1560" cy="50" r="1.4" opacity="0.8"/>
+    <circle cx="1700" cy="160" r="1.2" opacity="0.7"/><circle cx="1860" cy="90" r="1.7" opacity="0.9"/>
+    <circle cx="220" cy="260" r="1" opacity="0.5"/><circle cx="560" cy="280" r="1.2" opacity="0.5"/>
+    <circle cx="1010" cy="250" r="1" opacity="0.5"/><circle cx="1650" cy="270" r="1.1" opacity="0.5"/>
+    <circle cx="40" cy="340" r="1.3" opacity="0.6"/><circle cx="1800" cy="350" r="1" opacity="0.5"/>
+  </g>
+  <g fill="#ffffff" filter="url(#glow)">
+    <circle cx="780" cy="90" r="4" opacity="0.6"/><circle cx="1860" cy="90" r="4" opacity="0.5"/>
+    <circle cx="120" cy="80" r="3.5" opacity="0.5"/>
+  </g>
+
+  <!-- Auroras -->
+  <use href="#aurora" xlink:href="#aurora"/>
+
+  <!-- Horizonte: línea de luz -->
+  <rect x="0" y="812" width="1920" height="16" fill="#3fe0ff" opacity="0.35" filter="url(#soft)"/>
+  <path d="M 0 820 H 1920" stroke="#bffcff" stroke-opacity="0.55" stroke-width="2" filter="url(#glow)"/>
+
+  <!-- Agua oscura con el reflejo de la aurora -->
+  <rect x="0" y="820" width="1920" height="260" fill="url(#water)"/>
+  <g mask="url(#reflMask)" opacity="0.7">
+    <use href="#aurora" xlink:href="#aurora" transform="translate(0 1640) scale(1 -1)"/>
+  </g>
+  <g stroke="#9ff3ff" stroke-linecap="round" fill="none">
+    <path d="M 180 870 H 520" stroke-opacity="0.35" stroke-width="2"/>
+    <path d="M 900 905 H 1340" stroke-opacity="0.3" stroke-width="2"/>
+    <path d="M 1450 860 H 1760" stroke-opacity="0.35" stroke-width="2"/>
+    <path d="M 360 960 H 820" stroke-opacity="0.2" stroke-width="3"/>
+    <path d="M 1180 1010 H 1700" stroke-opacity="0.15" stroke-width="3"/>
+  </g>
+
+  <!-- Burbujas -->
+  <use xlink:href="#bubble" href="#bubble" x="80" y="510" width="210" height="210"/>
+  <use xlink:href="#bubble" href="#bubble" x="250" y="400" width="88" height="88"/>
+  <use xlink:href="#bubble" href="#bubble" x="330" y="610" width="50" height="50"/>
+  <use xlink:href="#bubble" href="#bubble" x="560" y="290" width="130" height="130"/>
+  <use xlink:href="#bubble" href="#bubble" x="700" y="460" width="42" height="42"/>
+  <use xlink:href="#bubble" href="#bubble" x="1040" y="630" width="165" height="165"/>
+  <use xlink:href="#bubble" href="#bubble" x="1210" y="580" width="60" height="60"/>
+  <use xlink:href="#bubble" href="#bubble" x="1610" y="420" width="250" height="250"/>
+  <use xlink:href="#bubble" href="#bubble" x="1560" y="650" width="76" height="76"/>
+  <use xlink:href="#bubble" href="#bubble" x="1820" y="290" width="66" height="66"/>
+  <use xlink:href="#bubble" href="#bubble" x="1350" y="110" width="38" height="38"/>
+  <use xlink:href="#bubble" href="#bubble" x="420" y="110" width="70" height="70"/>
+  <use xlink:href="#bubble" href="#bubble" x="860" y="190" width="30" height="30"/>
+  <use xlink:href="#bubble" href="#bubble" x="40" y="170" width="110" height="110"/>
+</svg>

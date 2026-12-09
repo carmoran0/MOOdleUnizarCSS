@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 72">
+  <!-- Logo «MOOdle 2 · Premium edition» (el de mooodle.png) en versión «evil aero»: gel de fuego con borde negro y halo de brasa -->
+  <defs>
+    <linearGradient id="gel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff2a8"/>
+      <stop offset="0.48" stop-color="#ffb01f"/>
+      <stop offset="0.52" stop-color="#ff4a00"/>
+      <stop offset="1" stop-color="#c00000"/>
+    </linearGradient>
+    <linearGradient id="gel2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe08a"/>
+      <stop offset="0.5" stop-color="#ff8a12"/>
+      <stop offset="0.52" stop-color="#ff3a00"/>
+      <stop offset="1" stop-color="#b00000"/>
+    </linearGradient>
+    <filter id="shadow" x="-8%" y="-30%" width="116%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#ff5a00" flood-opacity="0.9"/>
+      <feDropShadow dx="0" dy="1.5" stdDeviation="1" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+  <g font-family="Comic Sans MS, Comic Neue, Chalkboard SE, Segoe UI, sans-serif" font-style="italic" font-weight="700" stroke="#1a0000" stroke-linejoin="round" paint-order="stroke" filter="url(#shadow)">
+    <text x="6" y="38" font-size="40" fill="url(#gel)" stroke-width="4">MOOdle 2</text>
+    <text x="6" y="66" font-size="27" font-weight="400" fill="url(#gel2)" stroke-width="3.5">Premium edition</text>
+  </g>
+</svg>

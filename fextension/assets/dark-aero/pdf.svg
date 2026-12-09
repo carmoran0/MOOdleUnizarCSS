@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Icono PDF Frutiger Aero nocturno: hoja de cristal ahumado con borde cian y banda roja de gel -->
+  <defs>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a4766"/>
+      <stop offset="1" stop-color="#0a1a2e"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7fdcff"/>
+      <stop offset="1" stop-color="#1c5f8f"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8f7a"/>
+      <stop offset="0.49" stop-color="#f0412a"/>
+      <stop offset="0.5" stop-color="#c81e10"/>
+      <stop offset="1" stop-color="#f2573c"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="1.6" flood-color="#3fd8ff" flood-opacity="0.8"/>
+    </filter>
+  </defs>
+  <path d="M14 4 H40 L52 16 V58 a3 3 0 0 1 -3 3 H14 a3 3 0 0 1 -3 -3 V7 a3 3 0 0 1 3 -3 Z" fill="url(#page)" stroke="#5fd0ff" stroke-width="1.5" filter="url(#glow)"/>
+  <path d="M40 4 V13 a3 3 0 0 0 3 3 H52 Z" fill="url(#fold)" stroke="#5fd0ff" stroke-width="1.5" stroke-linejoin="round"/>
+  <g stroke="#4f8fbf" stroke-width="2" stroke-linecap="round">
+    <line x1="17" y1="14" x2="34" y2="14"/>
+    <line x1="17" y1="20" x2="45" y2="20"/>
+    <line x1="17" y1="50" x2="45" y2="50"/>
+    <line x1="17" y1="55" x2="38" y2="55"/>
+  </g>
+  <rect x="5" y="26" width="46" height="19" rx="9.5" fill="url(#band)" stroke="#8e1408" stroke-width="1"/>
+  <rect x="8" y="27.5" width="40" height="7" rx="3.5" fill="url(#shine)"/>
+  <text x="28" y="40.5" text-anchor="middle" font-family="Segoe UI, Tahoma, Arial, sans-serif" font-weight="700" font-size="13" fill="#ffffff" stroke="#8e1408" stroke-width="0.6" paint-order="stroke">PDF</text>
+</svg>

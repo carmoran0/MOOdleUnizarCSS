@@ -350,6 +350,52 @@ export const PREDEFINED_THEMES = {
             enableOneko: true
         }
     },
+    'dark-aero': {
+        name: 'dark aero',
+        images: {
+            background: asset('dark-aero/fondo.svg'),
+            navbarBg: '',
+            calendarBg: '',
+            tarjeta: asset('dark-aero/tarjeta.jpg'),
+            iconoPDF: asset('dark-aero/pdf.svg'),
+            logo: asset('dark-aero/logo.svg'),
+            userProfile: asset('dark-aero/pfp.svg'),
+            screamer1: ''
+        },
+        fontFamily: 'Segoe UI',
+        navbarColor: '#0B1626',
+        features: {
+            enableBackgroundImages: true,
+            enableImageReplacements: true,
+            enableHideElements: true,
+            enableCustomParagraph: true,
+            enableCustomFont: true,
+            enableOneko: true
+        }
+    },
+    'evil-aero': {
+        name: 'evil aero',
+        images: {
+            background: asset('evil-aero/fondo.svg'),
+            navbarBg: '',
+            calendarBg: '',
+            tarjeta: asset('evil-aero/tarjeta.svg'),
+            iconoPDF: asset('evil-aero/pdf.svg'),
+            logo: asset('evil-aero/logo.svg'),
+            userProfile: asset('evil-aero/pfp.svg'),
+            screamer1: ''
+        },
+        fontFamily: 'Segoe UI',
+        navbarColor: '#3A0505',
+        features: {
+            enableBackgroundImages: true,
+            enableImageReplacements: true,
+            enableHideElements: true,
+            enableCustomParagraph: true,
+            enableCustomFont: true,
+            enableOneko: true
+        }
+    },
 };
 
 // Tema aleatorio para el auto-tema (sin 'moodle', que es el aspecto original)

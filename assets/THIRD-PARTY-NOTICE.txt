@@ -8,3 +8,20 @@ Tema «frutiger aero» (fextension/assets/aero/)
 - tarjeta.jpg: recorte de «Water drops on a leaf» de Boris Maric, CC0 1.0 (dominio público).
   https://commons.wikimedia.org/wiki/File:Water_drops_on_a_leaf.jpg
 - fondo.svg, logo.svg, pdf.svg y pfp.svg: dibujados para este proyecto.
+
+Tema «dark aero» (fextension/assets/dark-aero/)
+- tarjeta.jpg: recorte de «Aurora borealis over Eielson Air Force Base, Alaska», foto de la Fuerza Aérea de
+  EE. UU. (Senior Airman Joshua Strang), dominio público (obra del Gobierno federal de EE. UU.).
+  https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg
+- fondo.svg, logo.svg, pdf.svg y pfp.svg: dibujados para este proyecto.
+
+Tema «evil aero» (fextension/assets/evil-aero/)
+- fondo.svg, tarjeta.svg, logo.svg, pdf.svg y pfp.svg: dibujados para este proyecto, inspirados en la estética
+  «Evil Frutiger Aero» (lava, fuego, rayos, burbujas rojas y un monitor CRT con calavera).
+- La calavera de fondo.svg, tarjeta.svg y pfp.svg es una copia reducida y teñida de rojo de «Crane2.png»,
+  de Didier Descouens (Muséum de Toulouse), CC BY-SA 4.0. Esos tres archivos se distribuyen con la
+  misma licencia CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+  https://commons.wikimedia.org/wiki/File:Crane2.png
+- El pez payaso de fondo.svg y tarjeta.svg está recortado y retocado de color a partir de «Clownfish»,
+  de Jim Griffin (National Shell Museum, Sanibel Island, Florida), CC0 1.0 (dominio público).
+  https://www.flickr.com/photos/30484128@N03/51806600608

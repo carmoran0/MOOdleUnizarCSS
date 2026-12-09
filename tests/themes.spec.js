@@ -100,15 +100,21 @@ for (const on of [true, false]) {
   });
 }
 
-// La piel CSS de Frutiger Aero va con su tema y solo con él
-for (const key of ['frutiger-aero', 'default']) {
-  test(`piel de tema: ${key} ${key === 'frutiger-aero' ? 'lleva' : 'no lleva'} el CSS de Frutiger Aero`, async ({ page }) => {
+// Cada piel CSS va con su tema y solo con él
+const SHINES = ['mup-aero-shine', 'mup-dark-aero-shine', 'mup-evil-aero-shine'];
+for (const [key, own] of [
+  ['frutiger-aero', 'mup-aero-shine'],
+  ['dark-aero', 'mup-dark-aero-shine'],
+  ['evil-aero', 'mup-evil-aero-shine'],
+  ['default', null],
+]) {
+  test(`piel de tema: ${key} lleva solo su CSS`, async ({ page }) => {
     await routeMoodle(page);
     const { selectors, ...base } = DEFAULT_CONFIG;
     await stubExtension(page, { config: withTheme(base, key, PREDEFINED_THEMES[key]) });
     await page.goto(MY);
     await loadContentScript(page, 'dist/extension/content.js');
     const css = await page.locator('style#moodle-custom-styles').textContent();
-    expect(css.includes('mup-aero-shine')).toBe(key === 'frutiger-aero');
+    for (const shine of SHINES) expect(css.includes(shine)).toBe(shine === own);
   });
 }
