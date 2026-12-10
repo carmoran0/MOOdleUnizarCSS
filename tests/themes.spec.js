@@ -8,7 +8,9 @@ import { routeMoodle, stubExtension, stubUserscript, loadContentScript } from '.
 // tema: Novedades y Buscador se conservan, activados o no.
 const MY = 'https://moodle.unizar.es/add/my/';
 const USERSCRIPT = 'MOOdle-Unizar-Personalizado.user.js';
-const BOX = '[data-mup="search"]';
+// La caja sale también con el buscador de asignaturas (activado por defecto): la del buscador de PDF se
+// reconoce por su etiqueta.
+const PDF_SEARCH = '[data-mup="search"] input[aria-label="Buscar en apuntes…"]';
 
 const { text: themeBundle } = (await esbuild.build({
   stdin: {
@@ -49,7 +51,7 @@ for (const on of [true, false]) {
     await loadContentScript(page, 'dist/extension/content.js');
     await expect(page.locator('style#moodle-custom-styles')).toHaveCount(1);
     await page.waitForTimeout(800);
-    await expect(page.locator(BOX)).toHaveCount(expected);
+    await expect(page.locator(PDF_SEARCH)).toHaveCount(expected);
   });
 
   test(`opciones: elegir otro tema y guardar mantiene enableSearch:${on}`, async ({ page }) => {
@@ -86,7 +88,7 @@ for (const on of [true, false]) {
     await loadContentScript(page, USERSCRIPT);
     await expect(page.locator('style#moodle-custom-styles')).toHaveCount(1);
     await page.waitForTimeout(800);
-    await expect(page.locator(BOX)).toHaveCount(expected);
+    await expect(page.locator(PDF_SEARCH)).toHaveCount(expected);
   });
 
   test(`userscript, tema aleatorio: enableSearch:${on} se mantiene`, async ({ page }) => {
@@ -96,7 +98,7 @@ for (const on of [true, false]) {
     await loadContentScript(page, USERSCRIPT);
     await expect(page.locator('style#moodle-custom-styles')).toHaveCount(1);
     await page.waitForTimeout(800);
-    await expect(page.locator(BOX)).toHaveCount(expected);
+    await expect(page.locator(PDF_SEARCH)).toHaveCount(expected);
   });
 }
 
