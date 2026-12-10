@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MOOdle Unizar Personalizado
 // @namespace    http://tampermonkey.net/
-// @version      2027.2.1.0
+// @version      2027.2.1.1
 // @description  Temas, modo oscuro, novedades por asignatura y buscador dentro de los PDF del Moodle de la Universidad de Zaragoza (ADD Unizar).
 // @author       Calo
 // @match        https://moodle.unizar.es/*
@@ -634,33 +634,9 @@
       // false: restringido (se ve en la lista, pero aún no se puede abrir)
     }));
   }
-  function itemsFromHtml(html) {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    return [...doc.querySelectorAll("li.activity[data-id]")].map((li2) => {
-      const nameEl = li2.querySelector(".instancename")?.cloneNode(true);
-      nameEl?.querySelectorAll(".accesshide").forEach((e2) => e2.remove());
-      const type = [...li2.classList].find((c2) => c2.startsWith("modtype_"));
-      return {
-        cmid: Number(li2.dataset.id),
-        name: (nameEl?.textContent || "").trim(),
-        modname: type ? type.slice("modtype_".length) : "",
-        url: li2.querySelector("a.aalink[href], .activityname a[href]")?.href || null,
-        section: li2.closest("[data-sectionname]")?.dataset.sectionname || "",
-        uservisible: true
-      };
-    });
-  }
-  async function fetchCourseItems(courseId, { htmlFallback = false } = {}) {
-    try {
-      const data = await ajax("core_courseformat_get_state", { courseid: courseId });
-      return { items: itemsFromState(typeof data === "string" ? JSON.parse(data) : data), complete: true };
-    } catch (err) {
-      if (err instanceof MoodleSessionError || !htmlFallback) throw err;
-    }
-    const { wwwroot } = moodleRoot("course/view.php");
-    const response = await fetch(`${wwwroot}/course/view.php?id=${courseId}`);
-    if (!response.ok) throw new Error(`course/view.php: HTTP ${response.status}`);
-    return { items: itemsFromHtml(await response.text()), complete: false };
+  async function fetchCourseItems(courseId) {
+    const data = await ajax("core_courseformat_get_state", { courseid: courseId });
+    return { items: itemsFromState(typeof data === "string" ? JSON.parse(data) : data) };
   }
   function isLoginUrl(url) {
     return isSameOrigin(url) && new URL(url).pathname.includes("/login/");
@@ -4854,18 +4830,18 @@
         var toAbsoluteIndex = to_absolute_index_namespaceFn();
         var lengthOfArrayLike = length_of_array_like_namespaceFn();
         var createMethod = function(IS_INCLUDES) {
-          return function($this, el4, fromIndex) {
+          return function($this, el2, fromIndex) {
             var O2 = toIndexedObject($this);
             var length = lengthOfArrayLike(O2);
             if (length === 0) return !IS_INCLUDES && -1;
             var index = toAbsoluteIndex(fromIndex, length);
             var value;
-            if (IS_INCLUDES && el4 !== el4) while (length > index) {
+            if (IS_INCLUDES && el2 !== el2) while (length > index) {
               value = O2[index++];
               if (value !== value) return true;
             }
             else for (; length > index; index++) {
-              if ((IS_INCLUDES || index in O2) && O2[index] === el4) return IS_INCLUDES || index || 0;
+              if ((IS_INCLUDES || index in O2) && O2[index] === el2) return IS_INCLUDES || index || 0;
             }
             return !IS_INCLUDES && -1;
           };
@@ -6925,8 +6901,8 @@
           return [, 1].includes(void 0, 1);
         });
         $2({ target: "Array", proto: true, forced: BROKEN_ON_SPARSE || BROKEN_ON_SPARSE_WITH_FROM_INDEX }, {
-          includes: function includes(el4) {
-            return $includes(this, el4, arguments.length > 1 ? arguments[1] : void 0);
+          includes: function includes(el2) {
+            return $includes(this, el2, arguments.length > 1 ? arguments[1] : void 0);
           }
         });
         addToUnscopables("includes");
@@ -9486,8 +9462,8 @@
               childHtml.append(node);
             }
           }
-          for (const el4 of rootDiv.querySelectorAll(".xfaNonInteractive input, .xfaNonInteractive textarea")) {
-            el4.setAttribute("readOnly", true);
+          for (const el2 of rootDiv.querySelectorAll(".xfaNonInteractive input, .xfaNonInteractive textarea")) {
+            el2.setAttribute("readOnly", true);
           }
           return {
             textDivs
@@ -10398,12 +10374,12 @@
           const proto = _AnnotationEditorUIManager.prototype;
           const arrowChecker = (self2) => self2.#container.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON" && self2.hasSomethingToControl();
           const textInputChecker = (_self, {
-            target: el4
+            target: el2
           }) => {
-            if (el4 instanceof HTMLInputElement) {
+            if (el2 instanceof HTMLInputElement) {
               const {
                 type
-              } = el4;
+              } = el2;
               return type !== "text" && type !== "number";
             }
             return true;
@@ -10420,12 +10396,12 @@
             checker: textInputChecker
           }], [["Enter"], proto.addNewEditorFromKeyboard, {
             checker: (self2, {
-              target: el4
-            }) => !(el4 instanceof HTMLButtonElement) && self2.#container.contains(el4) && !self2.isEnterHandled
+              target: el2
+            }) => !(el2 instanceof HTMLButtonElement) && self2.#container.contains(el2) && !self2.isEnterHandled
           }], [["Space"], proto.addNewEditorFromKeyboard, {
             checker: (self2, {
-              target: el4
-            }) => !(el4 instanceof HTMLButtonElement) && self2.#container.contains(document.activeElement)
+              target: el2
+            }) => !(el2 instanceof HTMLButtonElement) && self2.#container.contains(document.activeElement)
           }], [["Escape"], proto.unselectAll], [["ArrowLeft"], proto.translateSelectedEditors, {
             args: [-small, 0],
             checker: arrowChecker
@@ -28594,7 +28570,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return element;
         }
         removeAnnotation(id) {
-          const index = this.#elements.findIndex((el4) => el4.data.id === id);
+          const index = this.#elements.findIndex((el2) => el2.data.id === id);
           if (index < 0) {
             return;
           }
@@ -35407,9 +35383,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const container = document.createElement("div");
           container.className = "textLayerImages";
           for (let i2 = 0; i2 < this.#coordinates.length; i2 += 6) {
-            const el4 = this.#createImagePlaceholder(this.#coordinates.subarray(i2, i2 + 6));
-            if (el4) {
-              container.append(el4);
+            const el2 = this.#createImagePlaceholder(this.#coordinates.subarray(i2, i2 + 6));
+            if (el2) {
+              container.append(el2);
             }
           }
           container.addEventListener("contextmenu", (event) => {
@@ -38237,7 +38213,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           continue;
         }
         const current = /* @__PURE__ */ new Set();
-        let listed = list.complete;
+        let listed = true;
         for (const item of list.items) {
           if (item.modname === "resource") {
             current.add(item.cmid);
@@ -38293,7 +38269,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       if (existing?.url && existing.fingerprint) {
         const probe = await probeFile(existing.url);
         if (probe.ok && probe.fingerprint) {
-          if (probe.fingerprint === existing.fingerprint) {
+          if (probe.fingerprint === existing.fingerprint && existing.status !== "error") {
             if (!other) report.unchanged++;
             return;
           }
@@ -39406,9 +39382,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   }
 
   // src/core/navbar-contrast.js
-  function renderedBackground(el4) {
+  function renderedBackground(el2) {
     const layers = [];
-    for (let node = el4; node; node = node.parentElement) {
+    for (let node = el2; node; node = node.parentElement) {
       const c2 = parseColor(getComputedStyle(node).backgroundColor);
       if (c2 && (c2.a ?? 1) > 0) layers.push(c2);
       if (c2 && (c2.a ?? 1) === 1) break;
@@ -39432,6 +39408,26 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   // src/changes/snapshot.js
   init_userscript();
   init_api();
+
+  // src/core/pool.js
+  async function mapLimit(list, limit, fn2) {
+    let next = 0;
+    let failed = false;
+    const worker = async () => {
+      while (!failed && next < list.length) {
+        const i2 = next++;
+        try {
+          await fn2(list[i2], i2);
+        } catch (err) {
+          failed = true;
+          throw err;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
+  }
+
+  // src/changes/snapshot.js
   var THROTTLE_MS = 10 * 60 * 1e3;
   var CONCURRENCY = 4;
   var key = (courseId) => `mup:changes:${courseId}`;
@@ -39455,21 +39451,6 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     return changes;
   }
   var countChanges = (c2) => c2.added.length + c2.removed.length + c2.renamed.length + c2.updated.length;
-  async function mapLimit(list, limit, fn2) {
-    let next = 0;
-    let failed = false;
-    const worker = async () => {
-      while (!failed && next < list.length) {
-        try {
-          await fn2(list[next++]);
-        } catch (err) {
-          failed = true;
-          throw err;
-        }
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
-  }
   var FILE_KEYS = ["revision", "fileUrl", "fingerprint"];
   async function checkFile(cmid, item) {
     if (item.fileUrl === false) return;
@@ -39497,8 +39478,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       for (const k2 of FILE_KEYS) b2[k2] = c2[k2];
     }
   }
-  async function takeSnapshot(courseId, prior, now, { revisions, htmlFallback }) {
-    const { items, complete } = await fetchCourseItems(courseId, { htmlFallback });
+  async function takeSnapshot(courseId, prior, now, { revisions }) {
+    const { items } = await fetchCourseItems(courseId);
     const snap = { takenAt: now, items: {} };
     for (const { cmid, ...rest } of items) {
       const prev = prior?.items[cmid];
@@ -39515,30 +39496,22 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
       });
     }
-    if (!complete && prior) {
-      for (const [cmid, old] of Object.entries(prior.items)) snap.items[cmid] ??= old;
-    }
-    return { snap, complete };
+    return snap;
   }
-  async function checkCourse(courseId, now = Date.now(), { revisions = false, htmlFallback = false } = {}) {
+  async function checkCourse(courseId, now = Date.now(), { revisions = false } = {}) {
     const stored = await storage.get(key(courseId));
     if (stored && now - stored.lastCheckedAt < THROTTLE_MS && (!revisions || now - stored.lastRevisionCheckAt < THROTTLE_MS)) {
       return { changes: stored.lastResult, firstVisit: !stored.baseline };
     }
     const baseline = stored?.baseline ?? null;
-    const { snap, complete } = await takeSnapshot(courseId, stored?.current ?? baseline, now, { revisions, htmlFallback });
+    const snap = await takeSnapshot(courseId, stored?.current ?? baseline, now, { revisions });
     const checkedAt = { lastCheckedAt: now, lastRevisionCheckAt: revisions ? now : stored?.lastRevisionCheckAt };
     if (!baseline) {
-      if (!complete) {
-        await storage.set(key(courseId), { baseline: null, ...checkedAt, lastResult: emptyChanges() });
-      } else {
-        await storage.set(key(courseId), { baseline: snap, current: snap, ...checkedAt, lastResult: emptyChanges() });
-      }
+      await storage.set(key(courseId), { baseline: snap, current: snap, ...checkedAt, lastResult: emptyChanges() });
       return { changes: emptyChanges(), firstVisit: true };
     }
     if (revisions) fillBaselineFiles(baseline, snap);
     const changes = diffSnapshots(baseline, snap);
-    if (!complete) changes.removed = [];
     await storage.set(key(courseId), { baseline, current: snap, ...checkedAt, lastResult: changes });
     return { changes, firstVisit: false };
   }
@@ -39551,6 +39524,19 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   // src/changes/ui.js
   init_session();
   init_api();
+
+  // src/core/dom.js
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k2, v2] of Object.entries(props)) {
+      if (k2 === "class") node.className = v2;
+      else node.setAttribute(k2, v2);
+    }
+    node.append(...children);
+    return node;
+  }
+
+  // src/changes/ui.js
   var SECTIONS = [
     ["added", "Nuevos"],
     ["updated", "Actualizados"],
@@ -39565,15 +39551,6 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var states = /* @__PURE__ */ new Map();
   var openedFromHash = false;
   var shouldRunChanges = (loc) => !isQuizPage(loc) && getSession().courseId != null && getSession().courseId !== 1;
-  function el(tag, props = {}, ...children) {
-    const node = document.createElement(tag);
-    for (const [k2, v2] of Object.entries(props)) {
-      if (k2 === "class") node.className = v2;
-      else node.setAttribute(k2, v2);
-    }
-    node.append(...children);
-    return node;
-  }
   var RETRY_MS = 60 * 1e3;
   function startCheck(courseId, revisions) {
     let state3 = states.get(courseId);
@@ -39698,37 +39675,22 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var state = null;
   var card = null;
   var shouldRunChangesSummary = (loc) => /\/my\/(index\.php)?$/.test(loc.pathname);
-  function el2(tag, props = {}, ...children) {
-    const node = document.createElement(tag);
-    for (const [k2, v2] of Object.entries(props)) {
-      if (k2 === "class") node.className = v2;
-      else node.setAttribute(k2, v2);
-    }
-    node.append(...children);
-    return node;
-  }
   async function run(current) {
     const courses = await fetchInProgressCourses();
     const found = [];
-    let next = 0;
     let checked = 0;
-    const worker = async () => {
-      while (current.status === "checking" && next < courses.length) {
-        const order = next++;
-        const course = courses[order];
-        try {
-          const { changes } = await checkCourse(course.id, Date.now(), { revisions: false });
-          checked++;
-          const count = countChanges(changes);
-          if (count > 0) found.push({ order, id: course.id, fullname: course.fullname, count });
-        } catch (err) {
-          if (err instanceof MoodleSessionError) current.status = "session";
-        }
+    await mapLimit(courses, CONCURRENCY2, async (course, order) => {
+      try {
+        const { changes } = await checkCourse(course.id, Date.now(), { revisions: false });
+        checked++;
+        const count = countChanges(changes);
+        if (count > 0) found.push({ order, id: course.id, fullname: course.fullname, count });
+      } catch (err) {
+        if (err instanceof MoodleSessionError) throw err;
       }
-    };
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY2, courses.length) }, worker));
+    });
     current.rows = found.sort((a2, b2) => b2.count - a2.count || a2.order - b2.order);
-    if (current.status === "checking") current.status = checked > 0 || !courses.length ? "done" : "failed";
+    current.status = checked > 0 || !courses.length ? "done" : "failed";
   }
   function start() {
     const current = { status: "checking", rows: [] };
@@ -39739,21 +39701,21 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   }
   function render() {
     if (!card) return;
-    card.replaceChildren(el2("h2", { class: "h5" }, "Novedades en tus asignaturas"));
+    card.replaceChildren(el("h2", { class: "h5" }, "Novedades en tus asignaturas"));
     if (state.status === "checking") {
-      card.append(el2("p", {}, "Comprobando…"));
+      card.append(el("p", {}, "Comprobando…"));
     } else if (state.status === "session") {
-      card.append(el2("p", { class: "text-danger" }, "Sesión caducada, recarga Moodle"));
+      card.append(el("p", { class: "text-danger" }, "Sesión caducada, recarga Moodle"));
     } else if (state.status === "failed") {
-      card.append(el2("p", { class: "text-danger" }, "No se pudo comprobar las novedades"));
+      card.append(el("p", { class: "text-danger" }, "No se pudo comprobar las novedades"));
     } else if (!state.rows.length) {
-      card.append(el2("p", {}, "Sin novedades en tus asignaturas."));
+      card.append(el("p", {}, "Sin novedades en tus asignaturas."));
     } else {
       const { wwwroot } = getSession();
-      const list = el2("ul", { class: "list-unstyled mb-0" });
+      const list = el("ul", { class: "list-unstyled mb-0" });
       for (const row of state.rows) {
-        const link = el2("a", { href: `${wwwroot}/course/view.php?id=${row.id}#mup-novedades` }, row.fullname);
-        list.append(el2("li", { class: "d-flex justify-content-between align-items-center py-1" }, link, el2("span", { class: "badge bg-secondary ms-2" }, String(row.count))));
+        const link = el("a", { href: `${wwwroot}/course/view.php?id=${row.id}#mup-novedades` }, row.fullname);
+        list.append(el("li", { class: "d-flex justify-content-between align-items-center py-1" }, link, el("span", { class: "badge bg-secondary ms-2" }, String(row.count))));
       }
       card.append(list);
     }
@@ -39766,7 +39728,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const main = document.getElementById("region-main");
     if (!main) return;
     if (!state) start();
-    if (!card) card = el2("section", { class: "card card-body mb-3", "data-mup": "changes-summary" });
+    if (!card) card = el("section", { class: "card card-body mb-3", "data-mup": "changes-summary" });
     if (main.firstElementChild !== card) {
       main.prepend(card);
       render();
@@ -39789,22 +39751,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const courses = await fetchCourses("inprogress");
     const { wwwroot } = getSession();
     const items = [];
-    let next = 0;
-    let sessionError = null;
     let partial = false;
-    async function worker() {
-      while (!sessionError && next < courses.length) {
-        const i2 = next++;
-        try {
-          items[i2] = (await fetchCourseItems(courses[i2].id)).items;
-        } catch (e2) {
-          if (e2 instanceof MoodleSessionError) sessionError = e2;
-          else partial = true;
-        }
+    await mapLimit(courses, CONCURRENCY3, async (course, i2) => {
+      try {
+        items[i2] = (await fetchCourseItems(course.id)).items;
+      } catch (e2) {
+        if (e2 instanceof MoodleSessionError) throw e2;
+        partial = true;
       }
-    }
-    await Promise.all(Array.from({ length: CONCURRENCY3 }, worker));
-    if (sessionError) throw sessionError;
+    });
     const entries = courses.flatMap((course, i2) => {
       const courseName = course.fullname;
       return [
@@ -39859,15 +39814,6 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var getIndexer = () => Promise.resolve().then(() => (init_indexer(), indexer_exports));
   var shouldRunSearch = (loc) => !isQuizPage(loc);
   var modeKey = () => [mode.nav && "nav", mode.pdf && "pdf"].filter(Boolean).join(" ");
-  function el3(tag, props = {}, ...children) {
-    const node = document.createElement(tag);
-    for (const [k2, v2] of Object.entries(props)) {
-      if (k2 === "class") node.className = v2;
-      else node.setAttribute(k2, v2);
-    }
-    node.append(...children);
-    return node;
-  }
   var css = (navbarImage) => `
 [data-mup="search"] { position: relative; display: flex; align-items: center; flex: 0 1 auto; min-width: 0; }
 /* Como el menú principal del tema, que se oculta por debajo de 768 px */
@@ -39901,7 +39847,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const text = css(!!safeUrl(config?.images?.navbarBg));
     let style = document.getElementById(STYLE_ID);
     if (!style) {
-      style = el3("style", { id: STYLE_ID });
+      style = el("style", { id: STYLE_ID });
       document.head.append(style);
     }
     if (style.textContent !== text) style.textContent = text;
@@ -39932,8 +39878,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       footer.append(`Indexando ${p2 ? p2.done : 0}/${p2 ? p2.total : 0}…`);
       return;
     }
-    if (state2.message) footer.append(el3("span", { class: "mup-error" }, state2.message));
-    const button = el3("button", { type: "button" }, state2.count > 0 ? "Actualizar" : "Indexar mis asignaturas");
+    if (state2.message) footer.append(el("span", { class: "mup-error" }, state2.message));
+    const button = el("button", { type: "button" }, state2.count > 0 ? "Actualizar" : "Indexar mis asignaturas");
     button.addEventListener("click", () => startIndex());
     if (state2.count > 0) footer.append(`${state2.count} PDFs indexados · `);
     footer.append(button);
@@ -40008,14 +39954,14 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     list.replaceChildren();
     box.querySelector("input").removeAttribute("aria-activedescendant");
     let i2 = 0;
-    const option = (props, ...children) => el3("a", { id: `mup-search-opt-${i2++}`, role: "option", "aria-selected": "false", ...props }, ...children);
-    const group = (label) => el3("div", { class: "mup-group", role: "presentation" }, label);
+    const option = (props, ...children) => el("a", { id: `mup-search-opt-${i2++}`, role: "option", "aria-selected": "false", ...props }, ...children);
+    const group = (label) => el("div", { class: "mup-group", role: "presentation" }, label);
     if (places.length) list.append(group("Asignaturas y actividades"));
     for (const place of places) {
       list.append(option(
         { href: place.url },
-        el3("div", { class: "mup-file" }, place.name),
-        el3("div", { class: "mup-meta" }, place.kind === "course" ? "Asignatura" : place.courseName)
+        el("div", { class: "mup-file" }, place.name),
+        el("div", { class: "mup-meta" }, place.kind === "course" ? "Asignatura" : place.courseName)
       ));
     }
     if (hits.length) list.append(group("En los PDF"));
@@ -40023,9 +39969,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       const { before, match, after } = hit.snippet;
       list.append(option(
         { href: pdfHref(hit), target: "_blank", rel: "noopener" },
-        el3("div", { class: "mup-file" }, hit.fileName),
-        el3("div", { class: "mup-meta" }, `${hit.courseName} · pág. ${hit.page}`),
-        el3("div", { class: "mup-snippet" }, before, el3("mark", {}, match), after)
+        el("div", { class: "mup-file" }, hit.fileName),
+        el("div", { class: "mup-meta" }, `${hit.courseName} · pág. ${hit.page}`),
+        el("div", { class: "mup-snippet" }, before, el("mark", {}, match), after)
       ));
     }
     syncPanel(box);
@@ -40059,7 +40005,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     links[next].scrollIntoView({ block: "nearest" });
   }
   function buildBox() {
-    const input = el3("input", {
+    const input = el("input", {
       type: "search",
       class: "form-control",
       placeholder: mode.pdf ? PDF_LABEL : NAV_PLACEHOLDER,
@@ -40071,11 +40017,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       "aria-controls": "mup-search-results",
       "aria-autocomplete": "list"
     });
-    const results = el3("div", { "data-mup-results": "", id: "mup-search-results", role: "listbox" });
-    const panel = el3("div", { "data-mup-panel": "", hidden: "" }, results);
-    if (mode.nav) panel.append(el3("div", { "data-mup-status": "", hidden: "" }));
-    if (mode.pdf) panel.append(el3("div", { "data-mup-footer": "" }));
-    const box = el3("div", { "data-mup": "search", "data-mup-mode": modeKey() }, input, panel);
+    const results = el("div", { "data-mup-results": "", id: "mup-search-results", role: "listbox" });
+    const panel = el("div", { "data-mup-panel": "", hidden: "" }, results);
+    if (mode.nav) panel.append(el("div", { "data-mup-status": "", hidden: "" }));
+    if (mode.pdf) panel.append(el("div", { "data-mup-footer": "" }));
+    const box = el("div", { "data-mup": "search", "data-mup-mode": modeKey() }, input, panel);
     let timer;
     input.addEventListener("focus", async () => {
       setOpen(box, true);
