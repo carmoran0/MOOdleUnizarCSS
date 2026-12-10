@@ -26,7 +26,7 @@ En el Área personal, la tarjeta «Novedades en tus asignaturas» dice qué asig
 - Guarda una instantánea por asignatura en el almacenamiento de la extensión o de Tampermonkey.
 - No se ejecuta en las páginas de cuestionarios.
 
-Con «Detectar PDF resubidos» avisa también de los PDF que se vuelven a subir con el mismo nombre. Esta opción viene desactivada: lee el [aviso](#aviso).
+Con «Detectar PDF resubidos» avisa también de los PDF que se vuelven a subir. Esta opción viene desactivada: lee el [aviso](#aviso).
 
 ### Buscador
 
@@ -82,7 +82,7 @@ En la página de opciones:
 
 En concreto:
 
-- Cada recurso se abre una vez, la primera vez que la extensión lo ve. Después, para saber si ha cambiado, solo pide las cabeceras del archivo, y eso no cuenta como visita ni marca nada como completado. Si el archivo cambia de nombre, el recurso se vuelve a abrir.
+- Cada recurso se abre una vez, la primera vez que la opción lo ve. Cada opción guarda lo suyo: con las dos activadas, se abre una vez por cada una. Después, para saber si ha cambiado, solo pide las cabeceras del archivo, y eso no cuenta como visita ni marca nada como completado. Si el archivo cambia de nombre, el recurso se vuelve a abrir. Si el recurso no lleva a ningún archivo, no se vuelve a abrir.
 - El buscador en apuntes abre la página de cada carpeta en cada actualización (como mucho una vez al día) para ver qué PDF tiene.
 - Pedir un archivo actualiza tu último acceso a esa asignatura.
 

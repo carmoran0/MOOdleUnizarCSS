@@ -39561,7 +39561,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var TAB = 'li[data-mup="changes-tab"]';
   var PANEL = 'dialog[data-mup="changes-panel"]';
   var OPEN_HASH = "#mup-novedades";
-  var REVISIONS_HINT = "Los PDF que se vuelven a subir con el mismo nombre no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones o en el menú de Tampermonkey.";
+  var REVISIONS_HINT = "Los PDF que se vuelven a subir no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones o en el menú de Tampermonkey.";
   var states = /* @__PURE__ */ new Map();
   var openedFromHash = false;
   var shouldRunChanges = (loc) => !isQuizPage(loc) && getSession().courseId != null && getSession().courseId !== 1;

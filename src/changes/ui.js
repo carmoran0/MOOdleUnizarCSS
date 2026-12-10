@@ -14,7 +14,7 @@ const TAB = 'li[data-mup="changes-tab"]';
 const PANEL = 'dialog[data-mup="changes-panel"]';
 // Enlace a la asignatura que abre el panel al cargar (lo usa el resumen de Área personal)
 const OPEN_HASH = '#mup-novedades';
-const REVISIONS_HINT = 'Los PDF que se vuelven a subir con el mismo nombre no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones o en el menú de Tampermonkey.';
+const REVISIONS_HINT = 'Los PDF que se vuelven a subir no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones o en el menú de Tampermonkey.';
 
 // Una consulta por asignatura y página: { promise, changes, sessionError, failedAt, revisions }
 const states = new Map();
