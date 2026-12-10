@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Foto de perfil Frutiger Aero nocturna: orbe de cristal oscuro con silueta y aurora -->
+  <defs>
+    <radialGradient id="orb" cx="0.5" cy="0.38" r="0.62">
+      <stop offset="0" stop-color="#1d6fa8"/>
+      <stop offset="0.55" stop-color="#0a2f57"/>
+      <stop offset="1" stop-color="#020b18"/>
+    </radialGradient>
+    <radialGradient id="aurora" cx="0.5" cy="1" r="0.65">
+      <stop offset="0" stop-color="#22e4b0" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#2bc6ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="person" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6fbff"/>
+      <stop offset="1" stop-color="#7fd6f5"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+    <clipPath id="c"><circle cx="50" cy="50" r="47"/></clipPath>
+  </defs>
+  <circle cx="50" cy="50" r="47" fill="url(#orb)"/>
+  <g clip-path="url(#c)">
+    <rect x="0" y="50" width="100" height="50" fill="url(#aurora)"/>
+    <circle cx="50" cy="40" r="15" fill="url(#person)"/>
+    <path d="M18 98 C 18 70, 34 60, 50 60 C 66 60, 82 70, 82 98 Z" fill="url(#person)"/>
+  </g>
+  <ellipse cx="50" cy="27" rx="34" ry="20" fill="url(#gloss)"/>
+  <circle cx="50" cy="50" r="47" fill="none" stroke="#7fe6ff" stroke-opacity="0.85" stroke-width="2"/>
+  <circle cx="50" cy="50" r="48.5" fill="none" stroke="#000814" stroke-opacity="0.7" stroke-width="1"/>
+</svg>

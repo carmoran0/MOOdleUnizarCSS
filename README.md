@@ -45,7 +45,7 @@ Con «Buscador en apuntes» busca además dentro del texto de los PDF. Cada resu
 
 ### Temas y modo oscuro
 
-Hay 15 temas predeterminados. Entre ellos están «Family guy claro (default)», «Family guy oscuro» (el modo oscuro), «Moodle Base», que deja el aspecto original de Moodle, y «frutiger aero», con cristal esmerilado, botones de gel, burbujas y cielo azul al estilo de Windows Vista/7. Con «Personalizado» eliges tú cada imagen, el color de la barra y la fuente.
+Hay 17 temas predeterminados. Entre ellos están «Family guy claro (default)», «Family guy oscuro» (el modo oscuro), «Moodle Base», que deja el aspecto original de Moodle, y «frutiger aero», con cristal esmerilado, botones de gel, burbujas y cielo azul al estilo de Windows Vista/7, y sus dos versiones oscuras: «dark aero», con cristal ahumado, gel negro y auroras, y «evil aero», con lava, fuego, rayos y burbujas rojas. Con «Personalizado» eliges tú cada imagen, el color de la barra y la fuente.
 
 La opción «Turbo swag eXXXtreme XL» aplica un tema aleatorio cada vez que recargas la página.
 
@@ -184,7 +184,7 @@ Los tests usan Playwright.
 src/
 ├── defaults.js     # configuración por defecto y texto del aviso
 ├── themes.js       # temas predeterminados
-├── skins.js        # CSS extra de algunos temas (p. ej. frutiger-aero)
+├── skins.js        # CSS extra de algunos temas (p. ej. frutiger-aero, dark-aero, evil-aero)
 ├── platform/       # extension.js (chrome.*) y userscript.js (GM_*)
 ├── core/           # estilos, imágenes, ocultar enlaces, contraste de la barra, oneko
 ├── moodle/         # sesión, llamadas a la API de Moodle y páginas de carpeta

@@ -399,6 +399,52 @@
             enableCustomFont: true,
             enableOneko: true
           }
+        },
+        "dark-aero": {
+          name: "dark aero",
+          images: {
+            background: asset("dark-aero/fondo.svg"),
+            navbarBg: "",
+            calendarBg: "",
+            tarjeta: asset("dark-aero/tarjeta.jpg"),
+            iconoPDF: asset("dark-aero/pdf.svg"),
+            logo: asset("dark-aero/logo.svg"),
+            userProfile: asset("dark-aero/pfp.svg"),
+            screamer1: ""
+          },
+          fontFamily: "Segoe UI",
+          navbarColor: "#0B1626",
+          features: {
+            enableBackgroundImages: true,
+            enableImageReplacements: true,
+            enableHideElements: true,
+            enableCustomParagraph: true,
+            enableCustomFont: true,
+            enableOneko: true
+          }
+        },
+        "evil-aero": {
+          name: "evil aero",
+          images: {
+            background: asset("evil-aero/fondo.svg"),
+            navbarBg: "",
+            calendarBg: "",
+            tarjeta: asset("evil-aero/tarjeta.svg"),
+            iconoPDF: asset("evil-aero/pdf.svg"),
+            logo: asset("evil-aero/logo.svg"),
+            userProfile: asset("evil-aero/pfp.svg"),
+            screamer1: ""
+          },
+          fontFamily: "Segoe UI",
+          navbarColor: "#3A0505",
+          features: {
+            enableBackgroundImages: true,
+            enableImageReplacements: true,
+            enableHideElements: true,
+            enableCustomParagraph: true,
+            enableCustomFont: true,
+            enableOneko: true
+          }
         }
       };
     }
@@ -38354,8 +38400,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   }
 
   // src/skins.js
+  var gel = (top, mid, low, bottom) => `linear-gradient(to bottom, ${top} 0%, ${mid} 49%, ${low} 50%, ${bottom} 100%)`;
   function frutigerAero({ navbarBgUrl }) {
-    const gel = (top, mid, low, bottom) => `linear-gradient(to bottom, ${top} 0%, ${mid} 49%, ${low} 50%, ${bottom} 100%)`;
     const glass = `
             background-color: rgba(255, 255, 255, 0.62) !important;
             backdrop-filter: blur(14px) saturate(160%);
@@ -38631,8 +38677,395 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
     `;
   }
+  function nightAero(p2) {
+    const glass = `
+            background-color: rgba(${p2.glass}, 0.62) !important;
+            backdrop-filter: blur(16px) saturate(150%);
+            -webkit-backdrop-filter: blur(16px) saturate(150%);
+            border: 1px solid rgba(${p2.line}, 0.28) !important;
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 22px rgba(${p2.glow}, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;`;
+    const shine = `mup-${p2.key}-shine`;
+    return ({ navbarBgUrl }) => `
+        html {
+            scrollbar-color: ${p2.scrollbar} rgba(${p2.input}, 0.7);
+            color-scheme: dark;
+        }
+        ::selection {
+            background: ${p2.selection};
+            color: #ffffff;
+        }
+        body {
+            background-color: ${p2.bodyBg};
+            background-size: cover !important;
+            background-position: center bottom !important;
+            background-repeat: no-repeat !important;
+            background-attachment: fixed !important;
+            color: ${p2.text};
+        }
+        a {
+            color: ${p2.link};
+        }
+        a:hover {
+            color: ${p2.linkHover};
+        }
+
+        /* Barra superior: cristal negro de la barra de tareas, brillo arriba y filo de luz abajo */
+        nav.navbar.fixed-top.navbar-dark.bg-primary, .bg-primary {
+            ${navbarBgUrl ? "" : `background-image:
+                linear-gradient(to bottom, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.05) 49%, rgba(255,255,255,0) 50%, rgba(${p2.line},0.08) 100%),
+                linear-gradient(to bottom, ${p2.navTop} 0%, ${p2.navBottom} 100%) !important;`}
+            border-bottom: 1px solid rgba(${p2.line}, 0.55) !important;
+            box-shadow: 0 4px 22px rgba(0, 0, 0, 0.6), 0 1px 14px rgba(${p2.glow}, 0.35) !important;
+        }
+        .navbar .nav-link, .navbar #user-menu-toggle {
+            border-radius: 999px !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        .navbar .nav-link:hover, .navbar .nav-link.active, .navbar .nav-link[aria-current="page"] {
+            background-image: linear-gradient(to bottom, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0) 51%, rgba(${p2.line},0.18) 100%) !important;
+            border: 1px solid rgba(${p2.line}, 0.5) !important;
+            box-shadow: 0 0 14px rgba(${p2.glow}, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+        }
+
+        /* «Buscar en apuntes» en la barra: hueco negro con filo de luz */
+        .navbar [data-mup="search"] input[type=search] {
+            background-color: rgba(${p2.input}, 0.6) !important;
+            background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), rgba(${p2.line}, 0.06)) !important;
+            border: 1px solid rgba(${p2.line}, 0.55) !important;
+            border-radius: 999px !important;
+            color: #ffffff !important;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+        }
+        .navbar [data-mup="search"] input[type=search]::placeholder {
+            color: ${p2.placeholder} !important;
+        }
+        .navbar [data-mup="search"] input[type=search]:focus {
+            border-color: ${p2.focus} !important;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6), 0 0 12px rgba(${p2.glow}, 0.85) !important;
+        }
+
+        /* Superficies de cristal ahumado: el texto pasa a claro dentro de ellas */
+        #page.drawers .main-inner, .drawer, .dropdown-menu, .popover, .modal-content {
+            ${glass}
+            border-radius: 16px !important;
+            color: ${p2.text} !important;
+        }
+        #region-main, .modal-header, .modal-footer, .popover-header, .popover-body {
+            background-color: transparent !important;
+            color: ${p2.text} !important;
+        }
+        .drawer {
+            border-radius: 0 16px 16px 0 !important;
+        }
+        .drawer.drawer-right {
+            border-radius: 16px 0 0 16px !important;
+        }
+        .card, .list-group-item, .activity-item, .course-section .section-item {
+            background-color: rgba(${p2.card}, 0.55) !important;
+            background-image: linear-gradient(to bottom, rgba(${p2.line}, 0.1), rgba(0, 0, 0, 0.12)) !important;
+            border: 1px solid rgba(${p2.line}, 0.22) !important;
+            border-radius: 12px !important;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+            color: ${p2.text} !important;
+        }
+        .card .card, .card .list-group-item {
+            box-shadow: none !important;
+        }
+        .card-header, .card-footer, .card-body, .list-group, .table, .table th, .table td, .breadcrumb {
+            background-color: transparent !important;
+            color: ${p2.text} !important;
+            border-color: rgba(${p2.line}, 0.18) !important;
+        }
+        .text-muted, .text-secondary, .dimmed_text, .small.text-muted, .activity-dates, .activity-information, .description, .summary, .resourcelinkdetails {
+            color: ${p2.muted} !important;
+        }
+        .activity-afterlink, li.activity, .course-section {
+            border-color: rgba(${p2.line}, 0.18) !important;
+        }
+        /* Botón que abre el cajón derecho: gris claro de Moodle */
+        .drawer-toggles .drawer-toggler .btn, .drawer .drawerheader .btn {
+            background-color: rgba(${p2.input}, 0.8) !important;
+            border: 1px solid rgba(${p2.line}, 0.4) !important;
+            color: ${p2.text} !important;
+        }
+        /* Los títulos de sección son enlaces con color oscuro propio */
+        h1 a, h2 a, h3 a, h4 a, h5 a, .sectionname a {
+            color: inherit !important;
+        }
+        .text-dark, .text-body, .activity-name, .instancename, .aalink, .coursename, .multiline {
+            color: ${p2.text} !important;
+        }
+        hr {
+            border-color: rgba(${p2.line}, 0.2);
+        }
+        .activity-item, .format-topcoll .ctopics .activity-item:not(.activityinline) {
+            padding: 0.75rem 1rem !important;
+        }
+
+        /* Pestañas del curso: pastillas de gel negro, la activa en gel de luz */
+        .secondary-navigation .navigation {
+            background: transparent !important;
+            border-bottom: 1px solid rgba(${p2.line}, 0.35) !important;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+            margin: 0 !important;
+            padding: 0 0 6px !important;
+        }
+        .secondary-navigation .navigation .nav-tabs, .secondary-navigation .moremenu, .secondary-navigation .nav-tabs .nav-item {
+            background: transparent !important;
+        }
+        .secondary-navigation .navigation .nav-tabs {
+            gap: 4px;
+        }
+        .secondary-navigation .nav-tabs .nav-link {
+            height: 38px !important;
+            margin: 10px 0 !important;
+            background-color: transparent !important;
+            border: 1px solid transparent !important;
+            border-radius: 999px !important;
+            color: ${p2.soft} !important;
+            padding: 0 16px !important;
+        }
+        .secondary-navigation .nav-tabs .nav-link:hover {
+            background-image: ${p2.blackGel} !important;
+            border-color: rgba(${p2.line}, 0.45) !important;
+            color: #ffffff !important;
+        }
+        .secondary-navigation .nav-tabs .nav-link.active, .secondary-navigation .nav-tabs .nav-link[aria-current="true"] {
+            background-image: ${p2.accentGel} !important;
+            border-color: ${p2.accentBorder} !important;
+            color: #ffffff !important;
+            text-shadow: 0 1px 2px ${p2.accentText};
+            box-shadow: 0 0 14px rgba(${p2.glow}, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+        }
+        .secondary-navigation .nav-tabs .nav-link.active::after {
+            display: none !important;
+        }
+
+        /* Índice del curso */
+        .courseindex .courseindex-item a, .courseindex .courseindex-chevron {
+            color: ${p2.soft} !important;
+        }
+        .courseindex .courseindex-item.pageitem,
+        .courseindex .courseindex-item:hover.pageitem, .courseindex .courseindex-item:focus.pageitem {
+            background-color: ${p2.accentFlat} !important;
+            background-image: ${p2.accentGel} !important;
+            border: 1px solid ${p2.accentBorder};
+            border-radius: 10px;
+            color: #ffffff !important;
+            text-shadow: 0 1px 2px ${p2.accentText};
+            box-shadow: 0 0 12px rgba(${p2.glow}, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        }
+        .courseindex .courseindex-item.pageitem a, .courseindex .courseindex-item.pageitem .courseindex-chevron {
+            color: #ffffff !important;
+        }
+        .courseindex .courseindex-item:not(.pageitem):hover {
+            background-image: ${p2.blackGel};
+            border-radius: 10px;
+        }
+        .card-img-top, .dashboard-card-img {
+            border-radius: 12px 12px 0 0 !important;
+        }
+        .dropdown-item {
+            color: ${p2.text} !important;
+        }
+        .dropdown-item:hover, .dropdown-item:focus {
+            background-image: ${p2.accentGel} !important;
+            color: #ffffff !important;
+            border-radius: 6px;
+        }
+        .dropdown-divider {
+            border-color: rgba(${p2.line}, 0.2) !important;
+        }
+
+        .activityiconcontainer img[data-mup-role="pdf"] {
+            filter: none !important;
+        }
+
+        /* Títulos con resplandor */
+        h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5, .page-header-headings h1 {
+            color: #ffffff;
+            text-shadow: 0 0 12px rgba(${p2.glow}, 0.65), 0 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Botones: gel de luz el principal, gel negro el resto */
+        .btn {
+            border-radius: 999px !important;
+            transition: box-shadow 0.18s ease, filter 0.18s ease !important;
+        }
+        .btn-primary {
+            background-image: ${p2.accentGel} !important;
+            border: 1px solid ${p2.accentBorder} !important;
+            color: #ffffff !important;
+            text-shadow: 0 1px 2px ${p2.accentText};
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+        }
+        .btn-secondary, .btn-outline-secondary, .btn-light, .btn-link.btn-icon {
+            background-image: ${p2.blackGel} !important;
+            border: 1px solid rgba(${p2.line}, 0.4) !important;
+            color: ${p2.text} !important;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+        }
+        .btn-success {
+            background-image: ${gel("#c8ff9a", "#5fd23a", "#2a9a12", "#52c93a")} !important;
+            border: 1px solid #7dff5a !important;
+            color: #ffffff !important;
+            text-shadow: 0 1px 2px rgba(10, 50, 0, 0.8);
+        }
+        .btn:hover {
+            filter: brightness(1.15) saturate(1.1);
+            box-shadow: 0 0 16px rgba(${p2.glow}, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+        }
+
+        /* Campos: huecos negros con filo de luz */
+        .form-control, .custom-select, .form-select {
+            border-radius: 10px !important;
+            border: 1px solid rgba(${p2.line}, 0.45) !important;
+            background-color: rgba(${p2.input}, 0.6) !important;
+            color: #ffffff !important;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5) !important;
+        }
+        .form-control::placeholder {
+            color: ${p2.placeholder} !important;
+        }
+        .form-control:focus, .custom-select:focus, .form-select:focus {
+            border-color: ${p2.focus} !important;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 0 0 3px rgba(${p2.glow}, 0.35) !important;
+        }
+
+        /* Barra de progreso de Windows 7 sobre carril negro, con destello */
+        .progress {
+            border-radius: 999px !important;
+            background-image: linear-gradient(to bottom, rgba(${p2.input}, 1), rgba(${p2.card}, 1)) !important;
+            border: 1px solid rgba(${p2.line}, 0.35);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+        }
+        .progress-bar {
+            background-color: ${p2.progressFlat} !important;
+            background-image: ${p2.progressGel} !important;
+            border-radius: 999px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(${p2.progressGlow}, 0.5);
+        }
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+            transform: translateX(-100%);
+            animation: ${shine} 2.4s ease-in-out infinite;
+        }
+        @keyframes ${shine} {
+            to { transform: translateX(100%); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .progress-bar::after { animation: none; display: none; }
+        }
+
+        .badge {
+            border-radius: 999px !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .activitybadge {
+            box-shadow: none;
+        }
+        .badge.bg-primary, .badge-primary, .badge.bg-info {
+            background-image: ${p2.accentGel} !important;
+            color: #ffffff !important;
+        }
+        .badge.bg-light, .badge-light, .badge.bg-secondary {
+            background-image: ${p2.blackGel} !important;
+            color: ${p2.text} !important;
+        }
+
+        /* Calendario y párrafo propio */
+        .maincalendar .calendarmonth {
+            ${glass}
+            border-radius: 14px;
+            color: ${p2.text} !important;
+        }
+        .maincalendar .calendarmonth td, .maincalendar .calendarmonth th {
+            border-color: rgba(${p2.line}, 0.18) !important;
+        }
+        .custom-info-paragraph {
+            color: #ffffff !important;
+            background-color: rgba(${p2.glass}, 0.6) !important;
+            background-image: linear-gradient(to bottom, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.04) 50%, rgba(255,255,255,0) 51%, rgba(${p2.line},0.12) 100%) !important;
+            border: 1px solid rgba(${p2.line}, 0.5) !important;
+            border-radius: 18px !important;
+            box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5), 0 0 18px rgba(${p2.glow}, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+            text-shadow: 0 0 12px rgba(${p2.glow}, 0.9);
+        }
+
+        #page-footer {
+            background-image: linear-gradient(to bottom, rgba(${p2.card}, 0.9), rgba(0, 0, 0, 0.97)) !important;
+            border-top: 1px solid rgba(${p2.line}, 0.4);
+        }
+    `;
+  }
+  var darkAero = nightAero({
+    key: "dark-aero",
+    text: "#dcecff",
+    muted: "#9fb9d4",
+    soft: "#bfe6ff",
+    placeholder: "rgba(210, 240, 255, 0.8)",
+    link: "#6fd3ff",
+    linkHover: "#a8ecff",
+    selection: "#1fa8e0",
+    scrollbar: "#2a9fd8",
+    focus: "#8ff3ff",
+    line: "120, 220, 255",
+    glow: "40, 190, 255",
+    glass: "6, 16, 32",
+    card: "14, 30, 52",
+    input: "0, 8, 20",
+    bodyBg: "#030a16",
+    navTop: "#1d2f47",
+    navBottom: "#050c17",
+    accentGel: gel("#8ff3ff", "#22b5e6", "#0a73b4", "#1fa8e0"),
+    accentFlat: "#0a73b4",
+    accentBorder: "#6fe3ff",
+    accentText: "rgba(0, 30, 60, 0.8)",
+    blackGel: gel("#4a5b70", "#1d2a3b", "#0a121d", "#1b2a3c"),
+    // Verde normal de Windows 7
+    progressGel: gel("#c8f7a6", "#62d23a", "#2fa514", "#5fd23a"),
+    progressFlat: "#3fb51c",
+    progressGlow: "110, 255, 80"
+  });
+  var evilAero = nightAero({
+    key: "evil-aero",
+    text: "#ffe6dc",
+    muted: "#d9a596",
+    soft: "#ffc9b5",
+    placeholder: "rgba(255, 215, 200, 0.8)",
+    link: "#ff9b6b",
+    linkHover: "#ffd0a8",
+    selection: "#e0301a",
+    scrollbar: "#d43a1a",
+    focus: "#ffb08a",
+    line: "255, 120, 80",
+    glow: "255, 70, 20",
+    glass: "30, 4, 4",
+    card: "52, 10, 8",
+    input: "20, 0, 0",
+    bodyBg: "#120000",
+    navTop: "#4a0c08",
+    navBottom: "#120202",
+    accentGel: gel("#ffd08a", "#ff6a1f", "#c81400", "#ff4a12"),
+    accentFlat: "#c81400",
+    accentBorder: "#ff9a5a",
+    accentText: "rgba(70, 0, 0, 0.85)",
+    blackGel: gel("#5a3030", "#2a0e0e", "#120404", "#2a0c0c"),
+    // Rojo de error de Windows 7
+    progressGel: gel("#ffb0a0", "#f04030", "#c00000", "#f04a3a"),
+    progressFlat: "#d01a10",
+    progressGlow: "255, 60, 40"
+  });
   var THEME_SKINS = {
-    "frutiger-aero": frutigerAero
+    "frutiger-aero": frutigerAero,
+    "dark-aero": darkAero,
+    "evil-aero": evilAero
   };
   function themeSkin(config, safe) {
     const skin = Object.hasOwn(THEME_SKINS, config.selectedTheme) ? THEME_SKINS[config.selectedTheme] : null;
