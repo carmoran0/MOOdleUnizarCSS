@@ -391,6 +391,41 @@ test.describe('sin huella y PDF resubidos', () => {
     expect([after.view - before.view, after.file - before.file]).toEqual([resources.length, resources.length]);
   });
 
+  test('baseline sin huella digital: la primera comprobación con resubidos la completa y un Etag nuevo después da 1 updated', async ({ page }) => {
+    await open(page, {});
+    await withEtags(page);
+    await check(page, T0); // línea base sin resubidos: no sabe nada del archivo
+    expect(JSON.parse(await stored(page)).baseline.items[R1].fingerprint).toBeUndefined();
+    const r = await check(page, T0 + 11 * MIN, REV);
+    expect(r.changes.updated).toEqual([]);
+    expect(JSON.parse(await stored(page)).baseline.items[R1]).toMatchObject({
+      fileUrl: `https://moodle.unizar.es/add/pluginfile.php/${R1}/mod_resource/content/1/f${R1}.pdf`,
+      revision: 1,
+      fingerprint: `etag:h${R1}`,
+    });
+    // Resubido con el mismo nombre: solo lo delata el Etag
+    await page.evaluate((id) => { window.__etags[id] = 'otro'; }, R1);
+    const r3 = await check(page, T0 + 22 * MIN, REV);
+    expect(r3.changes.updated.map((x) => x.item.cmid)).toEqual([R1]);
+  });
+
+  test('baseline de la 2.0.0 con otra revisión: no se completa y cuenta como updated', async ({ page }) => {
+    await open(page, {});
+    // Registro guardado por la 2.0.0: cada recurso con la revisión 1, sin fileUrl ni fingerprint
+    const legacy = (c) => ({ name: c.name, modname: c.module, url: c.url, section: 'S', ...(c.module === 'resource' ? { revision: 1 } : {}) });
+    await page.evaluate(([items, t]) => {
+      const snap = { takenAt: t, items };
+      window.__stubStorage['mup:changes:900006'] = JSON.stringify({ baseline: snap, current: snap, lastCheckedAt: t, lastResult: { added: [], removed: [], renamed: [], updated: [] } });
+    }, [Object.fromEntries(state.cm.map((c) => [c.id, legacy(c)])), T0]);
+    await withEtags(page);
+    await page.evaluate((id) => { window.__revs[id] = 2; }, R1); // R1 ya está en la revisión 2
+    const r = await check(page, T0 + 11 * MIN, REV);
+    expect(r.changes.updated.map((x) => [x.item.cmid, x.oldRevision, x.item.revision])).toEqual([[R1, 1, 2]]);
+    const { baseline } = JSON.parse(await stored(page));
+    expect(baseline.items[R1]).toEqual(legacy(state.cm.find((c) => Number(c.id) === R1))); // sin completar
+    expect(baseline.items[R2]).toMatchObject({ revision: 1, fingerprint: `etag:h${R2}` }); // misma revisión: completada
+  });
+
   test('throttles separados', async ({ page }) => {
     await open(page, {});
     await withEtags(page);

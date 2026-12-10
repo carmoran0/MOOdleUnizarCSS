@@ -64,6 +64,18 @@ async function checkFile(cmid, item) {
   item.fingerprint = res.fingerprint;
 }
 
+// Línea base sin huella (guardada por la 2.0.0 o tomada sin resubidos): una comprobación con resubidos la completa
+// con el archivo actual si sigue en la misma revisión. Si no, un archivo resubido que solo delata su Etag (misma URL
+// y revisión) no saldría como actualizado hasta «Marcar como visto».
+function fillBaselineFiles(baseline, snap) {
+  for (const [cmid, b] of Object.entries(baseline.items)) {
+    const c = snap.items[cmid];
+    if (!c || b.fingerprint || c.fingerprint == null) continue;
+    if (b.revision != null && b.revision !== c.revision) continue;
+    for (const k of FILE_KEYS) b[k] = c[k];
+  }
+}
+
 // `prior`: ultima instantanea conocida (current ?? baseline); de ella salen los archivos y los huecos de listas parciales.
 async function takeSnapshot(courseId, prior, now, { revisions, htmlFallback }) {
   const { items, complete } = await fetchCourseItems(courseId, { htmlFallback });
@@ -91,9 +103,10 @@ async function takeSnapshot(courseId, prior, now, { revisions, htmlFallback }) {
 }
 
 /**
- * Sin `revisions`, solo get_state: ni visitas ni último acceso. Con `revisions` («Detectar PDF resubidos»), además
- * un HEAD por recurso (ver checkFile). Cada modo tiene su throttle de 10 min: lastCheckedAt (cualquier comprobación)
- * y lastRevisionCheckAt (las que miran los archivos). `htmlFallback`: ver fetchCourseItems.
+ * Sin `revisions`, solo get_state: ni visitas ni último acceso, y la línea base no se toca. Con `revisions`
+ * («Detectar PDF resubidos»), además un HEAD por recurso (ver checkFile) y se completa la línea base sin huella (ver
+ * fillBaselineFiles). Cada modo tiene su throttle de 10 min: lastCheckedAt (cualquier comprobación) y
+ * lastRevisionCheckAt (las que miran los archivos). `htmlFallback`: ver fetchCourseItems.
  */
 export async function checkCourse(courseId, now = Date.now(), { revisions = false, htmlFallback = true } = {}) {
   const stored = await storage.get(key(courseId));
@@ -113,6 +126,7 @@ export async function checkCourse(courseId, now = Date.now(), { revisions = fals
     return { changes: emptyChanges(), firstVisit: true };
   }
 
+  if (revisions) fillBaselineFiles(baseline, snap);
   const changes = diffSnapshots(baseline, snap);
   if (!complete) changes.removed = [];
   await storage.set(key(courseId), { baseline, current: snap, ...checkedAt, lastResult: changes });

@@ -13,7 +13,7 @@ const STALE = resources[1]; // otra revisión en la línea base -> actualizado (
 // Novedades con «Detectar PDF resubidos», que viene desactivada: el HEAD a view.php da la revisión 1 y STALE sale
 // como actualizado. Sin ella (configuración por defecto) solo cuenta MISSING.
 const ON = { configVersion: 2, features: { enableChangeDetector: true, enableChangeRevisions: true } };
-const HINT = 'Los PDF que se vuelven a subir con el mismo nombre no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones.';
+const HINT = 'Los PDF que se vuelven a subir con el mismo nombre no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones o en el menú de Tampermonkey.';
 
 // Línea base: todo lo del fixture con revisión 1 (la que devuelve el HEAD simulado), salvo
 // un ítem ausente y un PDF con otra revisión.
