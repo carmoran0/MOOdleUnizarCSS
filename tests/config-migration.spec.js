@@ -36,7 +36,7 @@ test.describe('migrateConfig', () => {
   test('DEFAULT_CONFIG trae la versión 2 y las claves nuevas', () => {
     expect(CONFIG_VERSION).toBe(2);
     expect(DEFAULT_CONFIG.configVersion).toBe(2);
-    expect(DEFAULT_CONFIG.features).toMatchObject({ enableChangeRevisions: false, enableNavSearch: true, enableSearchPast: false });
+    expect(DEFAULT_CONFIG.features).toMatchObject({ enableChangeDetector: true, enableChangeRevisions: false, enableNavSearch: true, enableSearchPast: false });
   });
 
   test('config 2.0.0 con Novedades activada: conserva resubidos y el resto', () => {
@@ -52,6 +52,17 @@ test.describe('migrateConfig', () => {
     const out = migrateConfig({ features: { enableChangeDetector: false, enableSearch: true } });
     expect(out.features.enableChangeRevisions).toBe(false);
     expect(out.features.enableSearch).toBe(true);
+  });
+
+  test('config 2.0.0 sin Novedades: Novedades (ya sin rastro) queda activada y resubidos desactivado', () => {
+    const out = migrateConfig({ features: { enableChangeDetector: false } });
+    expect(out.features.enableChangeDetector).toBe(true);
+    expect(out.features.enableChangeRevisions).toBe(false);
+  });
+
+  test('config ya migrada con Novedades desactivada: sigue desactivada', () => {
+    const out = migrateConfig({ configVersion: 2, features: { enableChangeDetector: false } });
+    expect(out.features.enableChangeDetector).toBe(false);
   });
 
   test('config 1.9.5: aparecen todas las claves de DEFAULT_CONFIG.features', () => {
