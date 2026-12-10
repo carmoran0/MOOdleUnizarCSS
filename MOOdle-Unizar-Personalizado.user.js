@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MOOdle Unizar Personalizado
 // @namespace    http://tampermonkey.net/
-// @version      2027.2.0.0
+// @version      2027.2.1.0
 // @description  Temas, modo oscuro, novedades por asignatura y buscador dentro de los PDF del Moodle de la Universidad de Zaragoza (ADD Unizar).
 // @author       Calo
 // @match        https://moodle.unizar.es/*
@@ -411,7 +411,7 @@
   async function loadConfig() {
     try {
       const saved = await storage.get("moodleConfig");
-      return saved || DEFAULT_CONFIG;
+      return saved ? migrateConfig(saved) : DEFAULT_CONFIG;
     } catch (error) {
       console.error("Error loading config:", error);
       return DEFAULT_CONFIG;
@@ -444,15 +444,24 @@
   });
 
   // src/defaults.js
+  function migrateConfig(saved) {
+    const features2 = { ...DEFAULT_CONFIG.features, ...saved?.features };
+    if (!(saved?.configVersion >= CONFIG_VERSION)) {
+      features2.enableChangeRevisions = saved?.features?.enableChangeDetector === true;
+      features2.enableChangeDetector = true;
+    }
+    return { ...saved, features: features2, configVersion: CONFIG_VERSION };
+  }
   function onekoSpeed(config) {
     const speed = Math.round(parseFloat(config?.onekoSpeed));
     if (!Number.isFinite(speed)) return ONEKO_SPEED.default;
     return Math.min(ONEKO_SPEED.max, Math.max(ONEKO_SPEED.min, speed));
   }
-  var DEFAULT_CONFIG, OPT_IN_WARNING, ONEKO_SPEED;
+  var CONFIG_VERSION, DEFAULT_CONFIG, OPT_IN_WARNING, ONEKO_SPEED;
   var init_defaults = __esm({
     "src/defaults.js"() {
       init_userscript();
+      CONFIG_VERSION = 2;
       DEFAULT_CONFIG = {
         selectedTheme: "default",
         images: {
@@ -476,11 +485,15 @@
           enableCustomParagraph: true,
           enableCustomFont: true,
           enableOneko: true,
-          enableChangeDetector: false,
-          enableSearch: false
+          enableChangeDetector: true,
+          enableChangeRevisions: false,
+          enableNavSearch: true,
+          enableSearch: false,
+          enableSearchPast: false
         },
         enableAutoTheme: false,
         onekoSpeed: 10,
+        configVersion: CONFIG_VERSION,
         selectors: {
           navbar: ".navbar .nav-link, .navbar .dropdown-toggle, .navbar a",
           dropdowns: ".dropdown-menu .dropdown-item, .nav-item",
@@ -563,14 +576,16 @@
     if (!response.ok || !first) throw new Error(`${method}: HTTP ${response.status}`);
     return first.data;
   }
-  function itemsFromState(state2) {
-    const sections = new Map(state2.section.map((s2) => [String(s2.id), s2.title]));
-    return state2.cm.map((cm) => ({
+  function itemsFromState(state3) {
+    const sections = new Map(state3.section.map((s2) => [String(s2.id), s2.title]));
+    return state3.cm.map((cm) => ({
       cmid: Number(cm.id),
       name: cm.name,
       modname: cm.module,
       url: cm.url || null,
-      section: sections.get(String(cm.sectionid)) ?? String(cm.sectionnumber)
+      section: sections.get(String(cm.sectionid)) ?? String(cm.sectionnumber),
+      uservisible: cm.uservisible !== false
+      // false: restringido (se ve en la lista, pero aún no se puede abrir)
     }));
   }
   function itemsFromHtml(html) {
@@ -584,16 +599,17 @@
         name: (nameEl?.textContent || "").trim(),
         modname: type ? type.slice("modtype_".length) : "",
         url: li2.querySelector("a.aalink[href], .activityname a[href]")?.href || null,
-        section: li2.closest("[data-sectionname]")?.dataset.sectionname || ""
+        section: li2.closest("[data-sectionname]")?.dataset.sectionname || "",
+        uservisible: true
       };
     });
   }
-  async function fetchCourseItems(courseId) {
+  async function fetchCourseItems(courseId, { htmlFallback = true } = {}) {
     try {
       const data = await ajax("core_courseformat_get_state", { courseid: courseId });
       return { items: itemsFromState(typeof data === "string" ? JSON.parse(data) : data), complete: true };
     } catch (err) {
-      if (err instanceof MoodleSessionError) throw err;
+      if (err instanceof MoodleSessionError || !htmlFallback) throw err;
     }
     const { wwwroot } = moodleRoot("course/view.php");
     const response = await fetch(`${wwwroot}/course/view.php?id=${courseId}`);
@@ -603,38 +619,55 @@
   function isLoginUrl(url) {
     return isSameOrigin(url) && new URL(url).pathname.includes("/login/");
   }
-  async function resolveResourceRevision(cmid) {
-    const { wwwroot } = moodleRoot("mod/resource/view.php");
+  function fileFingerprint(headers) {
+    const etag = headers.get("etag");
+    if (etag) return `etag:${etag.replace(/^W\//, "").replaceAll('"', "")}`;
+    const lastModified = headers.get("last-modified");
+    const length = headers.get("content-length");
+    return lastModified && length ? `lm:${lastModified}|${length}` : null;
+  }
+  async function head(url, what) {
     let response;
     try {
-      response = await fetch(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, { method: "HEAD" });
+      response = await fetch(url, { method: "HEAD", cache: "no-store" });
     } catch (err) {
-      if (err instanceof TypeError) throw new MoodleSessionError(`mod/resource/view.php: ${err.message} (sesión caducada?)`);
+      if (err instanceof TypeError) throw new MoodleSessionError(`${what}: ${err.message} (sesión caducada?)`);
       throw err;
     }
-    if (isLoginUrl(response.url)) throw new MoodleSessionError("mod/resource/view.php: redirige al login (sesión caducada)");
+    if (isLoginUrl(response.url)) throw new MoodleSessionError(`${what}: redirige al login (sesión caducada)`);
+    return response;
+  }
+  async function resolveResourceRevision(cmid) {
+    const { wwwroot } = moodleRoot("mod/resource/view.php");
+    const response = await head(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, "mod/resource/view.php");
     if (!response.ok) return null;
     const match = response.url.match(/mod_resource\/content\/(\d+)\/(.+)$/);
     if (!match) return null;
-    const length = response.headers.get("content-length");
     return {
       url: response.url,
       fileName: decodeURIComponent(match[2].split("?")[0]),
       revision: Number(match[1]),
-      size: length ? Number(length) : null,
-      mime: response.headers.get("content-type")?.split(";")[0] || null
+      size: sizeOf(response),
+      mime: mimeOf(response),
+      fingerprint: fileFingerprint(response.headers)
     };
   }
-  async function fetchInProgressCourses() {
+  async function probeFile(url) {
+    if (!isSameOrigin(url)) throw new Error(`probeFile: URL de otro origen (${url})`);
+    const response = await head(url, "pluginfile.php");
+    if (!response.ok) return { ok: false, status: response.status };
+    return { ok: true, size: sizeOf(response), mime: mimeOf(response), fingerprint: fileFingerprint(response.headers) };
+  }
+  async function fetchCourses(classification) {
     const data = await ajax("core_course_get_enrolled_courses_by_timeline_classification", {
-      classification: "inprogress",
+      classification,
       limit: 0,
       offset: 0,
       sort: "fullname"
     });
     return data.courses.map(({ id, fullname, shortname }) => ({ id, fullname, shortname }));
   }
-  var MoodleSessionError, SESSION_ERRORCODES, isQuizPage;
+  var MoodleSessionError, SESSION_ERRORCODES, sizeOf, mimeOf, fetchInProgressCourses, isQuizPage;
   var init_api = __esm({
     "src/moodle/api.js"() {
       init_session();
@@ -645,6 +678,12 @@
         }
       };
       SESSION_ERRORCODES = ["servicerequireslogin", "invalidsesskey", "requireloginerror"];
+      sizeOf = (response) => {
+        const length = response.headers.get("content-length");
+        return length ? Number(length) : null;
+      };
+      mimeOf = (response) => response.headers.get("content-type")?.split(";")[0] || null;
+      fetchInProgressCourses = () => fetchCourses("inprogress");
       isQuizPage = (loc = location) => loc.pathname.includes("/mod/quiz/");
     }
   });
@@ -2809,24 +2848,24 @@
     const minContrast = isFixedColorDark ? 12 : 4.5;
     baseHSL[2] = isFixedColorDark ? Math.sqrt(baseHSL[2]) : 1 - Math.sqrt(1 - baseHSL[2]);
     if (contrastRatio2(baseHSL, fixedHSL, output) < minContrast) {
-      let start2, end;
+      let start3, end;
       if (isFixedColorDark) {
-        start2 = baseHSL[2];
+        start3 = baseHSL[2];
         end = 1;
       } else {
-        start2 = 0;
+        start3 = 0;
         end = baseHSL[2];
       }
       const PRECISION = 5e-3;
-      while (end - start2 > PRECISION) {
-        const mid = baseHSL[2] = (start2 + end) / 2;
+      while (end - start3 > PRECISION) {
+        const mid = baseHSL[2] = (start3 + end) / 2;
         if (isFixedColorDark === contrastRatio2(baseHSL, fixedHSL, output) < minContrast) {
-          start2 = mid;
+          start3 = mid;
         } else {
           end = mid;
         }
       }
-      baseHSL[2] = isFixedColorDark ? end : start2;
+      baseHSL[2] = isFixedColorDark ? end : start3;
     }
     HSLToRGB(baseHSL, output);
     cachedValue = Util.makeHexColor(Math.round(output[0] * 255), Math.round(output[1] * 255), Math.round(output[2] * 255));
@@ -4128,20 +4167,20 @@
   function svgPoint(data, i2) {
     return `${Outline.svgRound(data[i2])} ${Outline.svgRound(data[i2 + 1])}`;
   }
-  function pushCurves(buffer, line, start2) {
-    for (let i2 = start2, ii2 = line.length; i2 < ii2; i2 += 6) {
+  function pushCurves(buffer, line, start3) {
+    for (let i2 = start3, ii2 = line.length; i2 < ii2; i2 += 6) {
       buffer.push(`C${svgPoint(line, i2)} ${svgPoint(line, i2 + 2)} ${svgPoint(line, i2 + 4)}`);
     }
   }
   function lineToSVGPath(line) {
-    const start2 = `M${svgPoint(line, 4)}`;
+    const start3 = `M${svgPoint(line, 4)}`;
     if (line.length === 6) {
-      return `${start2}Z`;
+      return `${start3}Z`;
     }
     if (line.length === 12 && isNaN(line[6])) {
-      return `${start2}L${svgPoint(line, 10)}`;
+      return `${start3}L${svgPoint(line, 10)}`;
     }
-    const buffer = [start2];
+    const buffer = [start3];
     pushCurves(buffer, line, 6);
     return buffer.join("");
   }
@@ -4298,8 +4337,8 @@
         },
         /***/
         859(module) {
-          module.exports = function(state2) {
-            state2.iterator = state2.next = state2.nextHandler = state2.mapper = state2.predicate = state2.inner = state2.iterables = state2.iters = state2.openIters = state2.padding = state2.finishResults = state2.buffer = null;
+          module.exports = function(state3) {
+            state3.iterator = state3.next = state3.nextHandler = state3.mapper = state3.predicate = state3.inner = state3.iterables = state3.iters = state3.openIters = state3.padding = state3.finishResults = state3.buffer = null;
           };
         },
         /***/
@@ -4642,8 +4681,8 @@
         var getTypedArrayConstructor = function(it2) {
           var proto = getPrototypeOf(it2);
           if (!isObject(proto)) return;
-          var state2 = getInternalState(proto);
-          return state2 && hasOwn(state2, TYPED_ARRAY_CONSTRUCTOR) ? state2[TYPED_ARRAY_CONSTRUCTOR] : getTypedArrayConstructor(proto);
+          var state3 = getInternalState(proto);
+          return state3 && hasOwn(state3, TYPED_ARRAY_CONSTRUCTOR) ? state3[TYPED_ARRAY_CONSTRUCTOR] : getTypedArrayConstructor(proto);
         };
         var isTypedArray = function(it2) {
           if (!isObject(it2)) return false;
@@ -4658,45 +4697,45 @@
           if (isCallable(C2) && (!setPrototypeOf || isPrototypeOf(TypedArray, C2))) return C2;
           throw new TypeError2(tryToString(C2) + " is not a typed array constructor");
         };
-        var exportTypedArrayMethod = function(KEY, property, forced, options) {
+        var exportTypedArrayMethod = function(KEY2, property, forced, options) {
           if (!DESCRIPTORS) return;
           if (forced) for (var ARRAY in TypedArrayConstructorsList) {
             var TypedArrayConstructor = globalThis2[ARRAY];
-            if (TypedArrayConstructor && hasOwn(TypedArrayConstructor.prototype, KEY)) try {
-              delete TypedArrayConstructor.prototype[KEY];
+            if (TypedArrayConstructor && hasOwn(TypedArrayConstructor.prototype, KEY2)) try {
+              delete TypedArrayConstructor.prototype[KEY2];
             } catch (error) {
               try {
-                TypedArrayConstructor.prototype[KEY] = property;
+                TypedArrayConstructor.prototype[KEY2] = property;
               } catch (error2) {
               }
             }
           }
-          if (!TypedArrayPrototype[KEY] || forced) {
-            defineBuiltIn(TypedArrayPrototype, KEY, forced ? property : NATIVE_ARRAY_BUFFER_VIEWS && Int8ArrayPrototype[KEY] || property, options);
+          if (!TypedArrayPrototype[KEY2] || forced) {
+            defineBuiltIn(TypedArrayPrototype, KEY2, forced ? property : NATIVE_ARRAY_BUFFER_VIEWS && Int8ArrayPrototype[KEY2] || property, options);
           }
         };
-        var exportTypedArrayStaticMethod = function(KEY, property, forced) {
+        var exportTypedArrayStaticMethod = function(KEY2, property, forced) {
           var ARRAY, TypedArrayConstructor;
           if (!DESCRIPTORS) return;
           if (setPrototypeOf) {
             if (forced) for (ARRAY in TypedArrayConstructorsList) {
               TypedArrayConstructor = globalThis2[ARRAY];
-              if (TypedArrayConstructor && hasOwn(TypedArrayConstructor, KEY)) try {
-                delete TypedArrayConstructor[KEY];
+              if (TypedArrayConstructor && hasOwn(TypedArrayConstructor, KEY2)) try {
+                delete TypedArrayConstructor[KEY2];
               } catch (error) {
               }
             }
-            if (!TypedArray[KEY] || forced) {
+            if (!TypedArray[KEY2] || forced) {
               try {
-                return defineBuiltIn(TypedArray, KEY, forced ? property : NATIVE_ARRAY_BUFFER_VIEWS && TypedArray[KEY] || property);
+                return defineBuiltIn(TypedArray, KEY2, forced ? property : NATIVE_ARRAY_BUFFER_VIEWS && TypedArray[KEY2] || property);
               } catch (error) {
               }
             } else return;
           }
           for (ARRAY in TypedArrayConstructorsList) {
             TypedArrayConstructor = globalThis2[ARRAY];
-            if (TypedArrayConstructor && (!TypedArrayConstructor[KEY] || forced)) {
-              defineBuiltIn(TypedArrayConstructor, KEY, property);
+            if (TypedArrayConstructor && (!TypedArrayConstructor[KEY2] || forced)) {
+              defineBuiltIn(TypedArrayConstructor, KEY2, property);
             }
           }
         };
@@ -4769,18 +4808,18 @@
         var toAbsoluteIndex = to_absolute_index_namespaceFn();
         var lengthOfArrayLike = length_of_array_like_namespaceFn();
         var createMethod = function(IS_INCLUDES) {
-          return function($this, el3, fromIndex) {
+          return function($this, el4, fromIndex) {
             var O2 = toIndexedObject($this);
             var length = lengthOfArrayLike(O2);
             if (length === 0) return !IS_INCLUDES && -1;
             var index = toAbsoluteIndex(fromIndex, length);
             var value;
-            if (IS_INCLUDES && el3 !== el3) while (length > index) {
+            if (IS_INCLUDES && el4 !== el4) while (length > index) {
               value = O2[index++];
               if (value !== value) return true;
             }
             else for (; length > index; index++) {
-              if ((IS_INCLUDES || index in O2) && O2[index] === el3) return IS_INCLUDES || index || 0;
+              if ((IS_INCLUDES || index in O2) && O2[index] === el4) return IS_INCLUDES || index || 0;
             }
             return !IS_INCLUDES && -1;
           };
@@ -5371,11 +5410,11 @@
         };
         var getterFor = function(TYPE) {
           return function(it2) {
-            var state2;
-            if (!isObject(it2) || (state2 = get(it2)).type !== TYPE) {
+            var state3;
+            if (!isObject(it2) || (state3 = get(it2)).type !== TYPE) {
               throw new TypeError2("Incompatible receiver, " + TYPE + " required");
             }
-            return state2;
+            return state3;
           };
         };
         if (NATIVE_WEAK_MAP || shared.state) {
@@ -5488,8 +5527,8 @@
         var getInternalState = internal_state_namespaceFn().get;
         module.exports = function isRawJSON(O2) {
           if (!isObject(O2)) return false;
-          var state2 = getInternalState(O2);
-          return !!state2 && state2.type === "RawJSON";
+          var state3 = getInternalState(O2);
+          return !!state3 && state3.type === "RawJSON";
         };
       });
       is_symbol_namespaceFn = /* @__PURE__ */ __webpack_require__.cw((module) => {
@@ -5651,31 +5690,31 @@
           var getInternalState = InternalStateModule.getterFor(IS_ITERATOR ? WRAP_FOR_VALID_ITERATOR : ITERATOR_HELPER);
           return defineBuiltIns(create(IteratorPrototype), {
             next: function next() {
-              var state2 = getInternalState(this);
-              if (IS_ITERATOR) return state2.nextHandler();
-              if (state2.done) return createIterResultObject(void 0, true);
+              var state3 = getInternalState(this);
+              if (IS_ITERATOR) return state3.nextHandler();
+              if (state3.done) return createIterResultObject(void 0, true);
               try {
-                var result = state2.nextHandler();
-                if (state2.done) cleanupState(state2);
-                return state2.returnHandlerResult ? result : createIterResultObject(result, state2.done);
+                var result = state3.nextHandler();
+                if (state3.done) cleanupState(state3);
+                return state3.returnHandlerResult ? result : createIterResultObject(result, state3.done);
               } catch (error) {
-                state2.done = true;
-                cleanupState(state2);
+                state3.done = true;
+                cleanupState(state3);
                 throw error;
               }
             },
             "return": function() {
-              var state2 = getInternalState(this);
-              var iterator = state2.iterator;
-              var inner = state2.inner;
-              var openIters = state2.openIters;
-              var done2 = state2.done;
-              state2.done = true;
+              var state3 = getInternalState(this);
+              var iterator = state3.iterator;
+              var inner = state3.inner;
+              var openIters = state3.openIters;
+              var done2 = state3.done;
+              state3.done = true;
               if (IS_ITERATOR) {
                 var returnMethod = getMethod(iterator, "return");
                 return returnMethod ? call(returnMethod, iterator) : createIterResultObject(void 0, true);
               }
-              cleanupState(state2);
+              cleanupState(state3);
               if (done2) return createIterResultObject(void 0, true);
               if (inner) try {
                 iteratorClose(inner.iterator, NORMAL);
@@ -5697,17 +5736,17 @@
         var IteratorHelperPrototype = createIteratorProxyPrototype(false);
         createNonEnumerableProperty(IteratorHelperPrototype, TO_STRING_TAG, "Iterator Helper");
         module.exports = function(nextHandler, IS_ITERATOR, RETURN_HANDLER_RESULT) {
-          var IteratorProxy = function Iterator2(record, state2) {
-            if (state2) {
-              state2.iterator = record.iterator;
-              state2.next = record.next;
-            } else state2 = record;
-            state2.type = IS_ITERATOR ? WRAP_FOR_VALID_ITERATOR : ITERATOR_HELPER;
-            state2.returnHandlerResult = !!RETURN_HANDLER_RESULT;
-            state2.nextHandler = nextHandler;
-            state2.counter = 0;
-            state2.done = false;
-            setInternalState(this, state2);
+          var IteratorProxy = function Iterator2(record, state3) {
+            if (state3) {
+              state3.iterator = record.iterator;
+              state3.next = record.next;
+            } else state3 = record;
+            state3.type = IS_ITERATOR ? WRAP_FOR_VALID_ITERATOR : ITERATOR_HELPER;
+            state3.returnHandlerResult = !!RETURN_HANDLER_RESULT;
+            state3.nextHandler = nextHandler;
+            state3.counter = 0;
+            state3.done = false;
+            setInternalState(this, state3);
           };
           IteratorProxy.prototype = IS_ITERATOR ? WrapForValidIteratorPrototype : IteratorHelperPrototype;
           return IteratorProxy;
@@ -5824,9 +5863,9 @@
             } else if (value.prototype) value.prototype = void 0;
           } catch (error) {
           }
-          var state2 = enforceInternalState(value);
-          if (!hasOwn(state2, "source")) {
-            state2.source = join(TEMPLATE, typeof name == "string" ? name : "");
+          var state3 = enforceInternalState(value);
+          if (!hasOwn(state3, "source")) {
+            state3.source = join(TEMPLATE, typeof name == "string" ? name : "");
           }
           return value;
         };
@@ -6840,8 +6879,8 @@
           return [, 1].includes(void 0, 1);
         });
         $2({ target: "Array", proto: true, forced: BROKEN_ON_SPARSE || BROKEN_ON_SPARSE_WITH_FROM_INDEX }, {
-          includes: function includes(el3) {
-            return $includes(this, el3, arguments.length > 1 ? arguments[1] : void 0);
+          includes: function includes(el4) {
+            return $includes(this, el4, arguments.length > 1 ? arguments[1] : void 0);
           }
         });
         addToUnscopables("includes");
@@ -7428,8 +7467,8 @@
             }
             throw new SyntaxError2('Unexpected character: "' + chr + '" at: ' + i2);
           },
-          node: function(type, value, start2, end, nodes) {
-            return new Node2(value, end, type ? null : slice(this.source, start2, end), nodes);
+          node: function(type, value, start3, end, nodes) {
+            return new Node2(value, end, type ? null : slice(this.source, start3, end), nodes);
           },
           object: function() {
             var source = this.source;
@@ -7839,21 +7878,21 @@
           sumPrecise: function sumPrecise(items) {
             var numbers = [];
             var count = 0;
-            var state2 = MINUS_ZERO;
+            var state3 = MINUS_ZERO;
             iterate(items, function(n3) {
               if (++count > MAX_SAFE_INTEGER) throw new $RangeError("Maximum allowed index exceeded");
               if (typeof n3 != "number") throw new $TypeError("Value is not a number");
-              if (state2 !== NOT_A_NUMBER) {
-                if (n3 !== n3) state2 = NOT_A_NUMBER;
-                else if (n3 === $Infinity) state2 = state2 === MINUS_INFINITY ? NOT_A_NUMBER : PLUS_INFINITY;
-                else if (n3 === -$Infinity) state2 = state2 === PLUS_INFINITY ? NOT_A_NUMBER : MINUS_INFINITY;
-                else if ((n3 !== 0 || 1 / n3 === $Infinity) && (state2 === MINUS_ZERO || state2 === FINITE)) {
-                  state2 = FINITE;
+              if (state3 !== NOT_A_NUMBER) {
+                if (n3 !== n3) state3 = NOT_A_NUMBER;
+                else if (n3 === $Infinity) state3 = state3 === MINUS_INFINITY ? NOT_A_NUMBER : PLUS_INFINITY;
+                else if (n3 === -$Infinity) state3 = state3 === PLUS_INFINITY ? NOT_A_NUMBER : MINUS_INFINITY;
+                else if ((n3 !== 0 || 1 / n3 === $Infinity) && (state3 === MINUS_ZERO || state3 === FINITE)) {
+                  state3 = FINITE;
                   push(numbers, n3);
                 }
               }
             });
-            switch (state2) {
+            switch (state3) {
               case NOT_A_NUMBER:
                 return $NaN;
               case MINUS_INFINITY:
@@ -9401,8 +9440,8 @@
               childHtml.append(node);
             }
           }
-          for (const el3 of rootDiv.querySelectorAll(".xfaNonInteractive input, .xfaNonInteractive textarea")) {
-            el3.setAttribute("readOnly", true);
+          for (const el4 of rootDiv.querySelectorAll(".xfaNonInteractive input, .xfaNonInteractive textarea")) {
+            el4.setAttribute("readOnly", true);
           }
           return {
             textDivs
@@ -10313,12 +10352,12 @@
           const proto = _AnnotationEditorUIManager.prototype;
           const arrowChecker = (self2) => self2.#container.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON" && self2.hasSomethingToControl();
           const textInputChecker = (_self, {
-            target: el3
+            target: el4
           }) => {
-            if (el3 instanceof HTMLInputElement) {
+            if (el4 instanceof HTMLInputElement) {
               const {
                 type
-              } = el3;
+              } = el4;
               return type !== "text" && type !== "number";
             }
             return true;
@@ -10335,12 +10374,12 @@
             checker: textInputChecker
           }], [["Enter"], proto.addNewEditorFromKeyboard, {
             checker: (self2, {
-              target: el3
-            }) => !(el3 instanceof HTMLButtonElement) && self2.#container.contains(el3) && !self2.isEnterHandled
+              target: el4
+            }) => !(el4 instanceof HTMLButtonElement) && self2.#container.contains(el4) && !self2.isEnterHandled
           }], [["Space"], proto.addNewEditorFromKeyboard, {
             checker: (self2, {
-              target: el3
-            }) => !(el3 instanceof HTMLButtonElement) && self2.#container.contains(document.activeElement)
+              target: el4
+            }) => !(el4 instanceof HTMLButtonElement) && self2.#container.contains(document.activeElement)
           }], [["Escape"], proto.unselectAll], [["ArrowLeft"], proto.translateSelectedEditors, {
             args: [-small, 0],
             checker: arrowChecker
@@ -10603,7 +10642,7 @@
         get signatureManager() {
           return this.#signatureManager;
         }
-        switchToMode(mode, callback) {
+        switchToMode(mode2, callback) {
           this._eventBus.on("annotationeditormodechanged", callback, {
             once: true,
             signal: this._signal,
@@ -10611,7 +10650,7 @@
           });
           this._eventBus.dispatch("showannotationeditorui", {
             source: this,
-            mode
+            mode: mode2
           });
         }
         setPreference(name, value) {
@@ -11263,8 +11302,8 @@
         removeLayer(layer) {
           this.#allLayers.delete(layer.pageIndex);
         }
-        async updateMode(mode, editId = null, isFromUser = false, isFromKeyboard = false, mustEnterInEditMode = false, editComment = false) {
-          if (this.#mode === mode) {
+        async updateMode(mode2, editId = null, isFromUser = false, isFromKeyboard = false, mustEnterInEditMode = false, editComment = false) {
+          if (this.#mode === mode2) {
             return;
           }
           if (this.#updateModeCapability) {
@@ -11279,8 +11318,8 @@
             this.#commentManager?.hideSidebar();
           }
           this.#commentManager?.destroyPopup();
-          this.#mode = mode;
-          if (mode === AnnotationEditorType.NONE) {
+          this.#mode = mode2;
+          if (mode2 === AnnotationEditorType.NONE) {
             this.setEditingState(false);
             this.#disableAll();
             for (const editor of this.#allEditors.values()) {
@@ -11294,7 +11333,7 @@
           for (const editor of this.#allEditors.values()) {
             editor.addStandaloneCommentButton();
           }
-          if (mode === AnnotationEditorType.SIGNATURE) {
+          if (mode2 === AnnotationEditorType.SIGNATURE) {
             await this.#signatureManager?.loadSignatures();
           }
           if (isFromUser) {
@@ -11304,9 +11343,9 @@
           await this.#enableAll();
           this.unselectAll();
           for (const layer of this.#allLayers.values()) {
-            layer.updateMode(mode);
+            layer.updateMode(mode2);
           }
-          if (mode === AnnotationEditorType.POPUP) {
+          if (mode2 === AnnotationEditorType.POPUP) {
             this.#allEditableAnnotations ||= await this.#pdfDocument.getAnnotationsByType(new Set(this.#editorTypes.map((editorClass) => editorClass._editorType)));
             const elementIds = /* @__PURE__ */ new Set();
             const allComments = [];
@@ -11411,8 +11450,8 @@
               editor.show(visible);
             }
           }
-          const state2 = this.#showAllStates?.get(AnnotationEditorParamsType.HIGHLIGHT_SHOW_ALL) ?? true;
-          if (state2 !== visible) {
+          const state3 = this.#showAllStates?.get(AnnotationEditorParamsType.HIGHLIGHT_SHOW_ALL) ?? true;
+          if (state3 !== visible) {
             this.#dispatchUpdateUI([[AnnotationEditorParamsType.HIGHLIGHT_SHOW_ALL, visible]]);
           }
         }
@@ -18175,9 +18214,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.current.fontSizeScale = size / browserFontSize;
           this.ctx.font = `${italic} ${bold} ${browserFontSize}px ${typeface}`;
         }
-        setTextRenderingMode(opIdx, mode) {
+        setTextRenderingMode(opIdx, mode2) {
           this.dependencyTracker?.recordSimpleData("textRenderingMode", opIdx);
-          this.current.textRenderingMode = mode;
+          this.current.textRenderingMode = mode2;
         }
         setTextRise(opIdx, rise) {
           this.dependencyTracker?.recordSimpleData("textRise", opIdx);
@@ -19569,11 +19608,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.#addTransferMapConversion(table, table, table, filter);
           this.#addGrayConversion(filter);
           const getSteps = (c2, n2) => {
-            const start2 = fgRGB[c2] / 255;
+            const start3 = fgRGB[c2] / 255;
             const end = bgRGB[c2] / 255;
             const arr = new Array(n2 + 1);
             for (let i2 = 0; i2 <= n2; i2++) {
-              arr[i2] = start2 + i2 / n2 * (end - start2);
+              arr[i2] = start3 + i2 / n2 * (end - start3);
             }
             return arr.join(",");
           };
@@ -21557,28 +21596,28 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const operator = array[0];
           for (let i2 = 1; i2 < length; i2++) {
             const element = array[i2];
-            let state2;
+            let state3;
             if (Array.isArray(element)) {
-              state2 = this.#evaluateVisibilityExpression(element);
+              state3 = this.#evaluateVisibilityExpression(element);
             } else if (this.#groups.has(element)) {
-              state2 = this.#groups.get(element).visible;
+              state3 = this.#groups.get(element).visible;
             } else {
               warn(`Optional content group not found: ${element}`);
               return true;
             }
             switch (operator) {
               case "And":
-                if (!state2) {
+                if (!state3) {
                   return false;
                 }
                 break;
               case "Or":
-                if (state2) {
+                if (state3) {
                   return true;
                 }
                 break;
               case "Not":
-                return !state2;
+                return !state3;
               default:
                 return true;
             }
@@ -21673,11 +21712,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.#cachedGetHash = null;
         }
         setOCGState({
-          state: state2,
+          state: state3,
           preserveRB
         }) {
           let operator;
-          for (const elem of state2) {
+          for (const elem of state3) {
             switch (elem) {
               case "ON":
               case "OFF":
@@ -22080,21 +22119,21 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const end = operatorList.argsArray.length;
           const operatorListState = this.#operatorListState;
           if (operatorListState.sentLength < end) {
-            const start2 = operatorListState.sentLength;
+            const start3 = operatorListState.sentLength;
             handler.send("AppendOperatorList", {
               pageProxyId: this.#initParams.pageProxyId,
               operatorListId: operatorListState.id,
-              fnArray: operatorList.fnArray.slice(start2, end),
-              argsArray: operatorList.argsArray.slice(start2, end)
+              fnArray: operatorList.fnArray.slice(start3, end),
+              argsArray: operatorList.argsArray.slice(start3, end)
             });
             operatorListState.sentLength = end;
           }
           let operationsFilterMask = null;
           if (operationsFilter && this.#filteredLength < end) {
-            const start2 = this.#filteredLength;
-            operationsFilterMask = new Uint8Array(end - start2);
-            for (let i2 = start2; i2 < end; i2++) {
-              operationsFilterMask[i2 - start2] = operationsFilter(i2, operatorList) ? 1 : 0;
+            const start3 = this.#filteredLength;
+            operationsFilterMask = new Uint8Array(end - start3);
+            for (let i2 = start3; i2 < end; i2++) {
+              operationsFilterMask[i2 - start3] = operationsFilter(i2, operatorList) ? 1 : 0;
             }
             this.#filteredLength = end;
           }
@@ -25625,7 +25664,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             return;
           }
           const {
-            annotationEditorType: mode,
+            annotationEditorType: mode2,
             data: {
               id: editId
             }
@@ -25633,7 +25672,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           this.container.addEventListener("dblclick", () => {
             this.linkService.eventBus?.dispatch("switchannotationeditormode", {
               source: this,
-              mode,
+              mode: mode2,
               editId,
               mustEnterInEditMode: true
             });
@@ -28509,7 +28548,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           return element;
         }
         removeAnnotation(id) {
-          const index = this.#elements.findIndex((el3) => el3.data.id === id);
+          const index = this.#elements.findIndex((el4) => el4.data.id === id);
           if (index < 0) {
             return;
           }
@@ -30617,16 +30656,16 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         #binarySearch(y2) {
           const array = this.#intervals;
-          let start2 = 0;
+          let start3 = 0;
           let end = array.length - 1;
-          while (start2 <= end) {
-            const middle = start2 + end >> 1;
+          while (start3 <= end) {
+            const middle = start3 + end >> 1;
             const y1 = array[middle][0];
             if (y1 === y2) {
               return middle;
             }
             if (y1 < y2) {
-              start2 = middle + 1;
+              start3 = middle + 1;
             } else {
               end = middle - 1;
             }
@@ -30640,21 +30679,21 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         #remove([, y1, y2]) {
           const index = this.#binarySearch(y1);
           for (let i2 = index; i2 < this.#intervals.length; i2++) {
-            const [start2, end] = this.#intervals[i2];
-            if (start2 !== y1) {
+            const [start3, end] = this.#intervals[i2];
+            if (start3 !== y1) {
               break;
             }
-            if (start2 === y1 && end === y2) {
+            if (start3 === y1 && end === y2) {
               this.#intervals.splice(i2, 1);
               return;
             }
           }
           for (let i2 = index - 1; i2 >= 0; i2--) {
-            const [start2, end] = this.#intervals[i2];
-            if (start2 !== y1) {
+            const [start3, end] = this.#intervals[i2];
+            if (start3 !== y1) {
               break;
             }
-            if (start2 === y1 && end === y2) {
+            if (start3 === y1 && end === y2) {
               this.#intervals.splice(i2, 1);
               return;
             }
@@ -30665,13 +30704,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const results = [[x2, y1, y2]];
           const index = this.#binarySearch(y2);
           for (let i2 = 0; i2 < index; i2++) {
-            const [start2, end] = this.#intervals[i2];
+            const [start3, end] = this.#intervals[i2];
             for (let j2 = 0, jj = results.length; j2 < jj; j2++) {
               const [, y3, y4] = results[j2];
-              if (end <= y3 || y4 <= start2) {
+              if (end <= y3 || y4 <= start3) {
                 continue;
               }
-              if (y3 >= start2) {
+              if (y3 >= start3) {
                 if (y4 > end) {
                   results[j2][1] = end;
                 } else {
@@ -30684,7 +30723,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
                 }
                 continue;
               }
-              results[j2][2] = start2;
+              results[j2][2] = start3;
               if (y4 > end) {
                 results.push([x2, end, y4]);
               }
@@ -31133,12 +31172,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
               break;
           }
         }
-        #setCaret(start2) {
+        #setCaret(start3) {
           if (!this.#anchorNode) {
             return;
           }
           const selection = window.getSelection();
-          if (start2) {
+          if (start3) {
             selection.setPosition(this.#anchorNode, this.#anchorOffset);
           } else {
             selection.setPosition(this.#focusNode, this.#focusOffset);
@@ -31374,10 +31413,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           timeStamp = timeStamp > lastTime ? timeStamp : lastTime + _InputSmoother.#TIME_EPSILON;
           samples.push(x2, y2, timeStamp);
           const points = this.#smooth(timeStamp - _InputSmoother.#HALF_WINDOW, true);
-          const start2 = this.#getSampleIndex(this.#lastTime - _InputSmoother.#HALF_WINDOW);
-          if (start2 >= samples.length / 2) {
-            samples.copyWithin(0, start2);
-            samples.length -= start2;
+          const start3 = this.#getSampleIndex(this.#lastTime - _InputSmoother.#HALF_WINDOW);
+          if (start3 >= samples.length / 2) {
+            samples.copyWithin(0, start3);
+            samples.length -= start3;
           }
           return points;
         }
@@ -31416,17 +31455,17 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         #getSampleIndex(time) {
           const samples = this.#samples;
-          let start2 = 0;
+          let start3 = 0;
           let end = samples.length / 3 - 1;
-          while (start2 < end) {
-            const middle = start2 + end + 1 >> 1;
+          while (start3 < end) {
+            const middle = start3 + end + 1 >> 1;
             if (samples[3 * middle + 2] <= time) {
-              start2 = middle;
+              start3 = middle;
             } else {
               end = middle - 1;
             }
           }
-          return 3 * start2;
+          return 3 * start3;
         }
         #average(startTime, endTime, points) {
           const samples = this.#samples;
@@ -31434,13 +31473,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           let sumX = 0, sumY = 0, duration = 0;
           for (let i2 = index; i2 < samples.length - 3 && samples[i2 + 2] < endTime; i2 += 3) {
             const x1 = samples[i2], y1 = samples[i2 + 1], t1 = samples[i2 + 2], t2 = samples[i2 + 5];
-            const start2 = Math.max(t1, startTime);
+            const start3 = Math.max(t1, startTime);
             const end = Math.min(t2, endTime);
-            if (end <= start2) {
+            if (end <= start3) {
               continue;
             }
-            const dt2 = end - start2;
-            const ratio = (start2 + end - 2 * t1) / (t2 - t1);
+            const dt2 = end - start3;
+            const ratio = (start3 + end - 2 * t1) / (t2 - t1);
             sumX += dt2 * (x1 + ratio * (samples[i2 + 3] - x1) / 2);
             sumY += dt2 * (y1 + ratio * (samples[i2 + 4] - y1) / 2);
             duration += dt2;
@@ -32534,15 +32573,15 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           return contours;
         }
-        static #douglasPeuckerHelper(points, start2, end, output) {
-          if (end - start2 <= 4) {
-            for (let i2 = start2; i2 < end - 2; i2 += 2) {
+        static #douglasPeuckerHelper(points, start3, end, output) {
+          if (end - start3 <= 4) {
+            for (let i2 = start3; i2 < end - 2; i2 += 2) {
               output.push(points[i2], points[i2 + 1]);
             }
             return;
           }
-          const ax = points[start2];
-          const ay = points[start2 + 1];
+          const ax = points[start3];
+          const ay = points[start3 + 1];
           const abx = points[end - 4] - ax;
           const aby = points[end - 3] - ay;
           const dist = Math.hypot(abx, aby);
@@ -32558,8 +32597,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const poly = invS * (1 - tmax + tmax ** 2);
           const partialPhi = Math.max(Math.atan(Math.abs(sinPhi + cosPhi) * poly), Math.atan(Math.abs(sinPhi - cosPhi) * poly));
           let dmax = 0;
-          let index = start2;
-          for (let i2 = start2 + 2; i2 < end - 2; i2 += 2) {
+          let index = start3;
+          for (let i2 = start3 + 2; i2 < end - 2; i2 += 2) {
             const d2 = Math.abs(aa - nabx * points[i2 + 1] + naby * points[i2]);
             if (d2 > dmax) {
               index = i2;
@@ -32567,7 +32606,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             }
           }
           if (dmax > (dist * partialPhi) ** 2) {
-            this.#douglasPeuckerHelper(points, start2, index + 2, output);
+            this.#douglasPeuckerHelper(points, start3, index + 2, output);
             this.#douglasPeuckerHelper(points, index, end, output);
           } else {
             output.push(ax, ay);
@@ -34110,9 +34149,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         updateToolbar(options) {
           this.#uiManager.updateToolbar(options);
         }
-        updateMode(mode = this.#uiManager.getMode()) {
+        updateMode(mode2 = this.#uiManager.getMode()) {
           this.#cleanup();
-          switch (mode) {
+          switch (mode2) {
             case AnnotationEditorType.NONE:
               this.div.classList.toggle("nonEditing", true);
               this.disableTextSelection();
@@ -34140,12 +34179,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
             classList
           } = this.div;
           classList.toggle("nonEditing", false);
-          if (mode === AnnotationEditorType.POPUP) {
+          if (mode2 === AnnotationEditorType.POPUP) {
             classList.toggle("commentEditing", true);
           } else {
             classList.toggle("commentEditing", false);
             for (const editorType of _AnnotationEditorLayer.#editorTypes.values()) {
-              classList.toggle(`${editorType._type}Editing`, mode === editorType._editorType);
+              classList.toggle(`${editorType._type}Editing`, mode2 === editorType._editorType);
             }
           }
           this.div.hidden = false;
@@ -35322,9 +35361,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           const container = document.createElement("div");
           container.className = "textLayerImages";
           for (let i2 = 0; i2 < this.#coordinates.length; i2 += 6) {
-            const el3 = this.#createImagePlaceholder(this.#coordinates.subarray(i2, i2 + 6));
-            if (el3) {
-              container.append(el3);
+            const el4 = this.#createImagePlaceholder(this.#coordinates.subarray(i2, i2 + 6));
+            if (el4) {
+              container.append(el4);
             }
           }
           container.addEventListener("contextmenu", (event) => {
@@ -37837,10 +37876,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   }
   function extractPdfPages(data) {
     if (!(data instanceof Uint8Array)) data = new Uint8Array(data);
-    const run = queue.then(() => extract(data));
-    queue = run.catch(() => {
+    const run2 = queue.then(() => extract(data));
+    queue = run2.catch(() => {
     });
-    return run;
+    return run2;
   }
   var WORKER_TIMEOUT, extractTimeout, foldText, workerSource, workerUrl, setup, setupWorker, queue;
   var init_pdftext = __esm({
@@ -37945,6 +37984,16 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           tx.objectStore("files").put({ ...file, pages: pages.length });
         });
       },
+      /** Mezcla `patch` en el registro del archivo sin tocar sus páginas. Si no existe, no hace nada. */
+      updateFile(cmid, patch) {
+        return write(["files"], (tx) => {
+          const files = tx.objectStore("files");
+          const req = files.get(cmid);
+          req.onsuccess = () => {
+            if (req.result) files.put({ ...req.result, ...patch, cmid });
+          };
+        });
+      },
       getFile(cmid) {
         return request(db.transaction("files").objectStore("files").get(cmid));
       },
@@ -37957,7 +38006,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           tx.objectStore("files").delete(cmid);
         });
       },
-      /** Hits ordenados por relevancia: { cmid, fileName, courseName, url, page, snippet }. */
+      /**
+       * Hits ordenados por relevancia: { cmid, fileName, courseName, url, page, snippet }. `cmid` es un número
+       * (recurso) o un texto `${cmid de la carpeta}/${ruta}` (archivo dentro de una carpeta).
+       */
       async search(query, limit = 20) {
         if (!query.trim()) return [];
         const results = (await getIndex()).search(query).slice(0, limit);
@@ -38010,6 +38062,49 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
   });
 
+  // src/moodle/folder.js
+  function folderFile(href, base) {
+    try {
+      const url = new URL(href, base);
+      const match = url.pathname.match(CONTENT);
+      if (!match || !isSameOrigin(url.href)) return null;
+      url.searchParams.delete("forcedownload");
+      url.hash = "";
+      return { path: decodeURIComponent(match[1]), url: url.href };
+    } catch {
+      return null;
+    }
+  }
+  async function fetchFolderFiles(cmid) {
+    const { wwwroot } = getSession();
+    if (!isSameOrigin(wwwroot)) throw new Error(`mod/folder/view.php: wwwroot de otro origen (${wwwroot || "vacío"})`);
+    const pageUrl = `${wwwroot}/mod/folder/view.php?id=${cmid}`;
+    let response;
+    try {
+      response = await fetch(pageUrl);
+    } catch (err) {
+      if (err instanceof TypeError) throw new MoodleSessionError(`mod/folder/view.php: ${err.message} (sesión caducada?)`);
+      throw err;
+    }
+    if (isLoginUrl(response.url)) throw new MoodleSessionError("mod/folder/view.php: redirige al login (sesión caducada)");
+    if (!response.ok) throw new Error(`mod/folder/view.php: HTTP ${response.status}`);
+    const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+    const files = /* @__PURE__ */ new Map();
+    for (const a2 of doc.querySelectorAll('a[href*="/mod_folder/content/"]')) {
+      const file = folderFile(a2.getAttribute("href"), response.url || pageUrl);
+      if (file && !files.has(file.url)) files.set(file.url, file);
+    }
+    return [...files.values()];
+  }
+  var CONTENT;
+  var init_folder = __esm({
+    "src/moodle/folder.js"() {
+      init_session();
+      init_api();
+      CONTENT = /\/mod_folder\/content\/\d+\/(.+)$/;
+    }
+  });
+
   // src/search/indexer.js
   var indexer_exports = {};
   __export(indexer_exports, {
@@ -38022,7 +38117,22 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const last2 = await storage.get(LAST_RUN_KEY);
     return typeof last2 === "number" && now - last2 > REFRESH_AFTER;
   }
-  async function runIndex({ onProgress, signal } = {}) {
+  async function listCourses(includePast) {
+    const courses = await fetchCourses("inprogress");
+    if (!includePast) return courses;
+    const ids = new Set(courses.map((c2) => c2.id));
+    return [...courses, ...(await fetchCourses("past")).filter((c2) => !ids.has(c2.id))];
+  }
+  async function downloadPages(url) {
+    const response = await fetch(url, { cache: "no-cache" });
+    if (isLoginUrl(response.url)) throw new MoodleSessionError("pluginfile: redirige al login (sesión caducada)");
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (/^text\/html\b/i.test(response.headers.get("content-type") || "")) {
+      throw new MoodleSessionError("pluginfile: HTML en vez del archivo (sesión caducada?)");
+    }
+    return extractPdfPages(await response.arrayBuffer());
+  }
+  async function runIndex({ onProgress, signal, includePast = false } = {}) {
     const report = { indexed: 0, unchanged: 0, skipped: 0, empty: 0, errors: 0, removed: 0, sessionExpired: false };
     const store = await openStore();
     let stopped = false;
@@ -38041,8 +38151,34 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     };
     const tasks = [];
     const complete = /* @__PURE__ */ new Map();
+    async function addFolder(course, folder, current) {
+      let found;
+      try {
+        found = await fetchFolderFiles(folder.cmid);
+      } catch (e2) {
+        if (e2 instanceof MoodleSessionError) throw e2;
+        console.warn(`Moodle Unizar 2: buscador: no se pudo abrir la carpeta «${folder.name}»:`, e2);
+        return false;
+      }
+      for (const { path, url } of found) {
+        const key2 = `${folder.cmid}/${path}`;
+        if (!PDF_NAME.test(path) || current.has(key2)) continue;
+        current.add(key2);
+        tasks.push({ course, folder, path, url, key: key2, name: `${folder.name}/${path}` });
+      }
+      return true;
+    }
+    let storedFiles = null;
+    async function keepFolder(folder, current) {
+      storedFiles ??= await store.listFiles();
+      for (const { cmid } of storedFiles) {
+        if (typeof cmid !== "string" || !cmid.startsWith(`${folder.cmid}/`)) continue;
+        current.add(cmid);
+        report.unchanged++;
+      }
+    }
     try {
-      for (const course of await fetchInProgressCourses()) {
+      for (const course of await listCourses(includePast)) {
         if (signal?.aborted) {
           stopped = true;
           break;
@@ -38054,52 +38190,38 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           if (stopOn(e2)) break;
           continue;
         }
-        const resources = list.items.filter((i2) => i2.modname === "resource");
-        if (list.complete) complete.set(course.id, new Set(resources.map((i2) => i2.cmid)));
-        for (const item of resources) tasks.push({ course, item });
+        const current = /* @__PURE__ */ new Set();
+        let listed = list.complete;
+        for (const item of list.items) {
+          if (item.modname === "resource") {
+            current.add(item.cmid);
+            tasks.push({ course, item, name: item.name });
+          } else if (item.modname === "folder" && item.uservisible === false) {
+            await keepFolder(item, current);
+          } else if (item.modname === "folder" && item.url) {
+            if (!await addFolder(course, item, current)) listed = false;
+          }
+        }
+        if (listed) complete.set(course.id, current);
       }
     } catch (e2) {
       if (!stopOn(e2)) throw e2;
     }
     let done2 = 0;
     const total = tasks.length;
-    async function process2({ course, item }) {
-      const resolved = await resolveResourceRevision(item.cmid);
-      if (!resolved) return;
-      if (!isSameOrigin(resolved.url)) return;
-      const fileName = resolved.fileName.split("/").pop();
-      if (!isPdf({ fileName, mime: resolved.mime })) return;
-      const existing = await store.getFile(item.cmid);
-      if (existing && existing.revision === resolved.revision && existing.status !== "error") {
-        report.unchanged++;
-        return;
-      }
-      const file = {
-        cmid: item.cmid,
-        courseId: course.id,
-        courseName: course.fullname,
-        fileName,
-        url: resolved.url,
-        revision: resolved.revision,
-        indexedAt: Date.now()
-      };
-      if (resolved.size > MAX_SIZE) {
+    async function save(fields, existing, size) {
+      const file = { ...fields, indexedAt: Date.now() };
+      if (size > MAX_SIZE) {
         await store.putFile({ ...file, status: "skipped" }, []);
         report.skipped++;
         return;
       }
       let pages;
       try {
-        const response = await fetch(resolved.url);
-        if (isLoginUrl(response.url)) throw new MoodleSessionError("pluginfile: redirige al login (sesión caducada)");
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        if (/^text\/html\b/i.test(response.headers.get("content-type") || "")) {
-          throw new MoodleSessionError("pluginfile: HTML en vez del archivo (sesión caducada?)");
-        }
-        pages = await extractPdfPages(await response.arrayBuffer());
+        pages = await downloadPages(file.url);
       } catch (e2) {
         if (e2 instanceof MoodleSessionError) throw e2;
-        console.warn(`Moodle Unizar 2: buscador: no se pudo leer «${fileName}»:`, e2);
+        console.warn(`Moodle Unizar 2: buscador: no se pudo leer «${file.fileName}»:`, e2);
         if (!existing) await store.putFile({ ...file, status: "error" }, []);
         report.errors++;
         return;
@@ -38112,22 +38234,66 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       await store.putFile({ ...file, status: "ok" }, pages);
       report.indexed++;
     }
+    async function processResource({ course, item }) {
+      const existing = await store.getFile(item.cmid);
+      if (item.uservisible === false) {
+        if (existing) report.unchanged++;
+        return;
+      }
+      const base = { cmid: item.cmid, courseId: course.id, courseName: course.fullname };
+      if (existing?.url && existing.fingerprint && existing.status !== "error") {
+        const probe = await probeFile(existing.url);
+        if (probe.ok && probe.fingerprint) {
+          if (probe.fingerprint === existing.fingerprint) {
+            report.unchanged++;
+            return;
+          }
+          const { fileName: fileName2, url: url2, revision: revision2 } = existing;
+          await save({ ...base, fileName: fileName2, url: url2, revision: revision2, fingerprint: probe.fingerprint }, existing, probe.size);
+          return;
+        }
+      }
+      const resolved = await resolveResourceRevision(item.cmid);
+      if (!resolved) return;
+      if (!isSameOrigin(resolved.url)) return;
+      const fileName = resolved.fileName.split("/").pop();
+      if (!isPdf({ fileName, mime: resolved.mime })) return;
+      if (existing && existing.revision === resolved.revision && existing.status !== "error") {
+        if (!existing.fingerprint && resolved.fingerprint) await store.updateFile(item.cmid, { fingerprint: resolved.fingerprint });
+        report.unchanged++;
+        return;
+      }
+      const { url, revision, fingerprint, size } = resolved;
+      await save({ ...base, fileName, url, revision, fingerprint }, existing, size);
+    }
+    async function processFolderFile({ course, folder, path, url, key: key2 }) {
+      const existing = await store.getFile(key2);
+      const probe = await probeFile(url);
+      if (!probe.ok) throw new Error(`HTTP ${probe.status}`);
+      const same = probe.fingerprint ? probe.fingerprint === existing?.fingerprint : existing?.url === url;
+      if (existing && existing.status !== "error" && same) {
+        report.unchanged++;
+        return;
+      }
+      const file = { cmid: key2, courseId: course.id, courseName: course.fullname, fileName: `${folder.name}/${path}`, url, revision: null, fingerprint: probe.fingerprint };
+      await save(file, existing, probe.size);
+    }
     let next = 0;
     async function worker() {
       while (!stopped && !signal?.aborted && next < total) {
         const task = tasks[next++];
         try {
-          await process2(task);
+          await (task.key ? processFolderFile(task) : processResource(task));
         } catch (e2) {
           if (!stopOn(e2)) {
             report.errors++;
-            console.warn(`Moodle Unizar 2: buscador: falló «${task.item.name}»:`, e2);
+            console.warn(`Moodle Unizar 2: buscador: falló «${task.name}»:`, e2);
           }
         }
-        onProgress?.({ done: ++done2, total, current: task.item.name });
+        onProgress?.({ done: ++done2, total, current: task.name });
       }
     }
-    await Promise.all(Array.from({ length: CONCURRENCY2 }, worker));
+    await Promise.all(Array.from({ length: CONCURRENCY4 }, worker));
     if (signal?.aborted) stopped = true;
     if (!stopped) {
       for (const file of await store.listFiles()) {
@@ -38148,20 +38314,22 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
     return report;
   }
-  var LAST_RUN_KEY, FAILED_KEY, MAX_SIZE, CONCURRENCY2, REFRESH_AFTER, FAILURE_BACKOFF, isPdf, isQuota;
+  var LAST_RUN_KEY, FAILED_KEY, MAX_SIZE, CONCURRENCY4, REFRESH_AFTER, FAILURE_BACKOFF, PDF_NAME, isPdf, isQuota;
   var init_indexer = __esm({
     "src/search/indexer.js"() {
       init_userscript();
       init_api();
+      init_folder();
       init_pdftext();
       init_store();
       LAST_RUN_KEY = "mup:search:lastRun";
       FAILED_KEY = "mup:search:failedAt";
       MAX_SIZE = 25 * 1024 * 1024;
-      CONCURRENCY2 = 2;
+      CONCURRENCY4 = 2;
       REFRESH_AFTER = 24 * 60 * 60 * 1e3;
       FAILURE_BACKOFF = 6 * 60 * 60 * 1e3;
-      isPdf = ({ fileName, mime }) => /\.pdf$/i.test(fileName) || mime === "application/pdf";
+      PDF_NAME = /\.pdf$/i;
+      isPdf = ({ fileName, mime }) => PDF_NAME.test(fileName) || mime === "application/pdf";
       isQuota = (e2) => e2?.name === "QuotaExceededError";
     }
   });
@@ -38793,9 +38961,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   }
 
   // src/core/navbar-contrast.js
-  function renderedBackground(el3) {
+  function renderedBackground(el4) {
     const layers = [];
-    for (let node = el3; node; node = node.parentElement) {
+    for (let node = el4; node; node = node.parentElement) {
       const c2 = parseColor(getComputedStyle(node).backgroundColor);
       if (c2 && (c2.a ?? 1) > 0) layers.push(c2);
       if (c2 && (c2.a ?? 1) === 1) break;
@@ -38824,18 +38992,17 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var key = (courseId) => `mup:changes:${courseId}`;
   var emptyChanges = () => ({ added: [], removed: [], renamed: [], updated: [] });
   var toItem = (cmid, it2) => ({ cmid: Number(cmid), ...it2 });
+  var fileChanged = (b2, c2) => b2.fingerprint && c2.fingerprint ? b2.fingerprint !== c2.fingerprint : b2.revision != null && c2.revision != null && b2.revision !== c2.revision;
   function diffSnapshots(base, current) {
     const changes = emptyChanges();
     for (const [cmid, cur] of Object.entries(current.items)) {
       const old = base.items[cmid];
-      if (!old) {
+      if (!old || old.uservisible === false && cur.uservisible !== false) {
         changes.added.push(toItem(cmid, cur));
         continue;
       }
       if (old.name !== cur.name) changes.renamed.push({ item: toItem(cmid, cur), oldName: old.name });
-      if (old.revision != null && cur.revision != null && old.revision !== cur.revision) {
-        changes.updated.push({ item: toItem(cmid, cur), oldRevision: old.revision });
-      }
+      if (fileChanged(old, cur)) changes.updated.push({ item: toItem(cmid, cur), oldRevision: old.revision });
     }
     for (const [cmid, old] of Object.entries(base.items)) {
       if (!current.items[cmid]) changes.removed.push(toItem(cmid, old));
@@ -38858,46 +39025,72 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     };
     await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
   }
-  async function takeSnapshot(courseId, prior, now) {
-    const { items, complete } = await fetchCourseItems(courseId);
-    const snap = { takenAt: now, items: {} };
-    for (const it2 of items) {
-      const { cmid, ...rest } = it2;
-      const prev = prior?.items[cmid]?.revision;
-      snap.items[cmid] = prev != null ? { ...rest, revision: prev } : rest;
-    }
-    const resources = items.filter((i2) => i2.modname === "resource");
-    await mapLimit(resources, CONCURRENCY, async ({ cmid }) => {
-      try {
-        const res = await resolveResourceRevision(cmid);
-        if (res && res.revision != null) snap.items[cmid].revision = res.revision;
-      } catch (err) {
-        if (err instanceof MoodleSessionError) throw err;
+  var FILE_KEYS = ["revision", "fileUrl", "fingerprint"];
+  async function checkFile(cmid, item) {
+    if (item.fileUrl && item.fingerprint) {
+      const probe = await probeFile(item.fileUrl);
+      if (probe.ok && probe.fingerprint != null) {
+        item.fingerprint = probe.fingerprint;
+        return;
       }
-    });
+    }
+    const res = await resolveResourceRevision(cmid);
+    if (!res) return;
+    item.fileUrl = res.url;
+    item.revision = res.revision;
+    item.fingerprint = res.fingerprint;
+  }
+  function fillBaselineFiles(baseline, snap) {
+    for (const [cmid, b2] of Object.entries(baseline.items)) {
+      const c2 = snap.items[cmid];
+      if (!c2 || b2.fingerprint || c2.fingerprint == null) continue;
+      if (b2.revision != null && b2.revision !== c2.revision) continue;
+      for (const k2 of FILE_KEYS) b2[k2] = c2[k2];
+    }
+  }
+  async function takeSnapshot(courseId, prior, now, { revisions, htmlFallback }) {
+    const { items, complete } = await fetchCourseItems(courseId, { htmlFallback });
+    const snap = { takenAt: now, items: {} };
+    for (const { cmid, ...rest } of items) {
+      const prev = prior?.items[cmid];
+      snap.items[cmid] = rest;
+      for (const k2 of FILE_KEYS) if (prev?.[k2] != null) rest[k2] = prev[k2];
+    }
+    if (revisions) {
+      const resources = items.filter((i2) => i2.modname === "resource" && i2.uservisible !== false);
+      await mapLimit(resources, CONCURRENCY, async ({ cmid }) => {
+        try {
+          await checkFile(cmid, snap.items[cmid]);
+        } catch (err) {
+          if (err instanceof MoodleSessionError) throw err;
+        }
+      });
+    }
     if (!complete && prior) {
       for (const [cmid, old] of Object.entries(prior.items)) snap.items[cmid] ??= old;
     }
     return { snap, complete };
   }
-  async function checkCourse(courseId, now = Date.now()) {
+  async function checkCourse(courseId, now = Date.now(), { revisions = false, htmlFallback = true } = {}) {
     const stored = await storage.get(key(courseId));
-    if (stored && now - stored.lastCheckedAt < THROTTLE_MS) {
+    if (stored && now - stored.lastCheckedAt < THROTTLE_MS && (!revisions || now - stored.lastRevisionCheckAt < THROTTLE_MS)) {
       return { changes: stored.lastResult, firstVisit: !stored.baseline };
     }
     const baseline = stored?.baseline ?? null;
-    const { snap, complete } = await takeSnapshot(courseId, stored?.current ?? baseline, now);
+    const { snap, complete } = await takeSnapshot(courseId, stored?.current ?? baseline, now, { revisions, htmlFallback });
+    const checkedAt = { lastCheckedAt: now, lastRevisionCheckAt: revisions ? now : stored?.lastRevisionCheckAt };
     if (!baseline) {
       if (!complete) {
-        await storage.set(key(courseId), { baseline: null, lastCheckedAt: now, lastResult: emptyChanges() });
+        await storage.set(key(courseId), { baseline: null, ...checkedAt, lastResult: emptyChanges() });
       } else {
-        await storage.set(key(courseId), { baseline: snap, current: snap, lastCheckedAt: now, lastResult: emptyChanges() });
+        await storage.set(key(courseId), { baseline: snap, current: snap, ...checkedAt, lastResult: emptyChanges() });
       }
       return { changes: emptyChanges(), firstVisit: true };
     }
+    if (revisions) fillBaselineFiles(baseline, snap);
     const changes = diffSnapshots(baseline, snap);
     if (!complete) changes.removed = [];
-    await storage.set(key(courseId), { baseline, current: snap, lastCheckedAt: now, lastResult: changes });
+    await storage.set(key(courseId), { baseline, current: snap, ...checkedAt, lastResult: changes });
     return { changes, firstVisit: false };
   }
   async function markSeen(courseId) {
@@ -38918,7 +39111,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var NAV = ".secondary-navigation ul.nav-tabs[role=menubar]";
   var TAB = 'li[data-mup="changes-tab"]';
   var PANEL = 'dialog[data-mup="changes-panel"]';
+  var OPEN_HASH = "#mup-novedades";
+  var REVISIONS_HINT = "Los PDF que se vuelven a subir con el mismo nombre no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones o en el menú de Tampermonkey.";
   var states = /* @__PURE__ */ new Map();
+  var openedFromHash = false;
   var shouldRunChanges = (loc) => !isQuizPage(loc) && getSession().courseId != null && getSession().courseId !== 1;
   function el(tag, props = {}, ...children) {
     const node = document.createElement(tag);
@@ -38930,24 +39126,24 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     return node;
   }
   var RETRY_MS = 60 * 1e3;
-  function startCheck(courseId) {
-    let state2 = states.get(courseId);
-    if (state2 && !(state2.failedAt != null && Date.now() - state2.failedAt >= RETRY_MS)) return state2;
-    state2 = { changes: null, sessionError: false, failedAt: null };
-    state2.promise = checkCourse(courseId).then(({ changes }) => {
-      state2.changes = changes;
+  function startCheck(courseId, revisions) {
+    let state3 = states.get(courseId);
+    if (state3 && !(state3.failedAt != null && Date.now() - state3.failedAt >= RETRY_MS)) return state3;
+    state3 = { changes: null, sessionError: false, failedAt: null, revisions };
+    state3.promise = checkCourse(courseId, Date.now(), { revisions }).then(({ changes }) => {
+      state3.changes = changes;
     }).catch((err) => {
-      if (err instanceof MoodleSessionError) state2.sessionError = true;
-      else state2.failedAt = Date.now();
+      if (err instanceof MoodleSessionError) state3.sessionError = true;
+      else state3.failedAt = Date.now();
     }).then(() => refresh(courseId));
-    states.set(courseId, state2);
-    return state2;
+    states.set(courseId, state3);
+    return state3;
   }
   function renderBadge(courseId) {
     const link = document.querySelector(`${TAB} > a`);
     if (!link) return;
-    const state2 = states.get(courseId);
-    const n2 = state2?.changes ? countChanges(state2.changes) : 0;
+    const state3 = states.get(courseId);
+    const n2 = state3?.changes ? countChanges(state3.changes) : 0;
     let badge = link.querySelector(".badge");
     if (n2 > 0) {
       if (!badge) {
@@ -38960,21 +39156,21 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
   }
   function renderPanel(courseId, dialog) {
-    const state2 = states.get(courseId);
+    const state3 = states.get(courseId);
     dialog.replaceChildren();
     dialog.append(el("h2", { class: "h4" }, "Novedades"));
-    if (state2.sessionError) {
+    if (state3.sessionError) {
       dialog.append(el("p", { class: "text-danger" }, "Sesión caducada, recarga Moodle"));
-    } else if (state2.failedAt != null) {
+    } else if (state3.failedAt != null) {
       dialog.append(el("p", { class: "text-danger" }, "No se pudo comprobar las novedades"));
-    } else if (!state2.changes) {
+    } else if (!state3.changes) {
       dialog.append(el("p", {}, "Comprobando…"));
-    } else if (countChanges(state2.changes) === 0) {
+    } else if (countChanges(state3.changes) === 0) {
       dialog.append(el("p", {}, "Sin novedades."));
     }
-    if (state2.changes) {
+    if (state3.changes) {
       for (const [kind, title] of SECTIONS) {
-        const entries = state2.changes[kind];
+        const entries = state3.changes[kind];
         if (!entries.length) continue;
         const list = el("ul", { class: "list-unstyled" });
         for (const entry of entries) {
@@ -38988,10 +39184,11 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         dialog.append(el("h3", { class: "h5 mt-3" }, title), list);
       }
     }
+    if (!state3.revisions) dialog.append(el("p", { class: "small text-muted mt-3", "data-mup": "changes-hint" }, REVISIONS_HINT));
     const markBtn = el("button", { type: "button", class: "btn btn-primary me-2" }, "Marcar como visto");
     markBtn.addEventListener("click", async () => {
       await markSeen(courseId);
-      state2.changes = { added: [], removed: [], renamed: [], updated: [] };
+      state3.changes = { added: [], removed: [], renamed: [], updated: [] };
       renderBadge(courseId);
       dialog.close();
     });
@@ -39035,27 +39232,180 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
     const { courseId } = getSession();
     if (courseId == null || courseId === 1) return;
-    startCheck(courseId);
+    startCheck(courseId, config.features.enableChangeRevisions === true);
     ensureTab(courseId);
     renderBadge(courseId);
+    if (!openedFromHash && location.hash === OPEN_HASH) {
+      openedFromHash = true;
+      openPanel(courseId);
+    }
+  }
+
+  // src/changes/summary.js
+  init_session();
+  init_api();
+  var CARD = 'section[data-mup="changes-summary"]';
+  var CONCURRENCY2 = 2;
+  var state = null;
+  var card = null;
+  var shouldRunChangesSummary = (loc) => /\/my\/(index\.php)?$/.test(loc.pathname);
+  function el2(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k2, v2] of Object.entries(props)) {
+      if (k2 === "class") node.className = v2;
+      else node.setAttribute(k2, v2);
+    }
+    node.append(...children);
+    return node;
+  }
+  async function run(current) {
+    const courses = await fetchInProgressCourses();
+    const found = [];
+    let next = 0;
+    const worker = async () => {
+      while (current.status === "checking" && next < courses.length) {
+        const course = courses[next++];
+        try {
+          const { changes } = await checkCourse(course.id, Date.now(), { revisions: false, htmlFallback: false });
+          const count = countChanges(changes);
+          if (count > 0) found.push({ order: next, id: course.id, fullname: course.fullname, count });
+        } catch (err) {
+          if (err instanceof MoodleSessionError) current.status = "session";
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY2, courses.length) }, worker));
+    current.rows = found.sort((a2, b2) => b2.count - a2.count || a2.order - b2.order);
+    if (current.status === "checking") current.status = "done";
+  }
+  function start() {
+    const current = { status: "checking", rows: [] };
+    state = current;
+    run(current).catch((err) => {
+      current.status = err instanceof MoodleSessionError ? "session" : "done";
+    }).then(() => render());
+  }
+  function render() {
+    if (!card) return;
+    card.replaceChildren(el2("h2", { class: "h5" }, "Novedades en tus asignaturas"));
+    if (state.status === "checking") {
+      card.append(el2("p", {}, "Comprobando…"));
+    } else if (state.status === "session") {
+      card.append(el2("p", { class: "text-danger" }, "Sesión caducada, recarga Moodle"));
+    } else if (!state.rows.length) {
+      card.append(el2("p", {}, "Sin novedades en tus asignaturas."));
+    } else {
+      const { wwwroot } = getSession();
+      const list = el2("ul", { class: "list-unstyled mb-0" });
+      for (const row of state.rows) {
+        const link = el2("a", { href: `${wwwroot}/course/view.php?id=${row.id}#mup-novedades` }, row.fullname);
+        list.append(el2("li", { class: "d-flex justify-content-between align-items-center py-1" }, link, el2("span", { class: "badge bg-secondary ms-2" }, String(row.count))));
+      }
+      card.append(list);
+    }
+  }
+  function applyChangesSummary(config) {
+    if (config?.features?.enableChangeDetector !== true) {
+      document.querySelector(CARD)?.remove();
+      return;
+    }
+    const main = document.getElementById("region-main");
+    if (!main) return;
+    if (!state) start();
+    if (!card) card = el2("section", { class: "card card-body mb-3", "data-mup": "changes-summary" });
+    if (main.firstElementChild !== card) {
+      main.prepend(card);
+      render();
+    }
   }
 
   // src/search/ui.js
   init_api();
+
+  // src/search/navindex.js
+  init_userscript();
+  init_api();
+  init_session();
+  var KEY = "mup:nav:index";
+  var MAX_AGE = 6 * 60 * 60 * 1e3;
+  var PARTIAL_MAX_AGE = 10 * 60 * 1e3;
+  var CONCURRENCY3 = 2;
+  var fold = (s2) => s2.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase().replace(/\s+/g, " ").trim();
+  async function buildEntries() {
+    const courses = await fetchCourses("inprogress");
+    const { wwwroot } = getSession();
+    const items = [];
+    let next = 0;
+    let sessionError = null;
+    let partial = false;
+    async function worker() {
+      while (!sessionError && next < courses.length) {
+        const i2 = next++;
+        try {
+          items[i2] = (await fetchCourseItems(courses[i2].id, { htmlFallback: false })).items;
+        } catch (e2) {
+          if (e2 instanceof MoodleSessionError) sessionError = e2;
+          else partial = true;
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: CONCURRENCY3 }, worker));
+    if (sessionError) throw sessionError;
+    const entries = courses.flatMap((course, i2) => {
+      const courseName = course.fullname;
+      return [
+        { kind: "course", name: courseName, courseName, modname: null, url: `${wwwroot}/course/view.php?id=${course.id}` },
+        ...(items[i2] ?? []).filter((item) => item.url && item.uservisible !== false && item.modname !== "label").map((item) => ({ kind: "item", name: item.name, courseName, modname: item.modname, url: item.url }))
+      ];
+    });
+    return { entries, partial };
+  }
+  async function loadNavIndex({ now = Date.now() } = {}) {
+    const saved = await storage.get(KEY);
+    const maxAge = saved?.partial ? PARTIAL_MAX_AGE : MAX_AGE;
+    if (Array.isArray(saved?.entries) && now - saved.builtAt <= maxAge) return saved;
+    const { entries, partial } = await buildEntries();
+    const index = partial ? { builtAt: now, entries, partial: true } : { builtAt: now, entries };
+    await storage.set(KEY, index);
+    return index;
+  }
+  function searchNav(index, query, limit = 8) {
+    const words = fold(query).split(" ").filter(Boolean);
+    if (!words.length) return [];
+    const phrase = words.join(" ");
+    const found = [];
+    for (const entry of index.entries) {
+      const name = fold(entry.name);
+      if (!words.every((w2) => name.includes(w2))) continue;
+      const rank = name.startsWith(phrase) ? 0 : name.split(/[^\p{L}\p{N}]+/u).some((w2) => w2.startsWith(words[0])) ? 1 : 2;
+      found.push({ entry, rank, kind: entry.kind === "course" ? 0 : 1, length: name.length });
+    }
+    found.sort((a2, b2) => a2.rank - b2.rank || a2.kind - b2.kind || a2.length - b2.length);
+    return found.slice(0, limit).map((f2) => f2.entry);
+  }
+
+  // src/search/ui.js
   var NAV2 = ".primary-navigation ul[role=menubar]";
   var BOX = '[data-mup="search"]';
   var STYLE_ID = "mup-search-styles";
-  var PLACEHOLDER = "Buscar en apuntes…";
+  var PDF_LABEL = "Buscar en apuntes…";
+  var NAV_PLACEHOLDER = "Buscar asignaturas…";
+  var NAV_LABEL = "Buscar asignaturas y actividades";
   var DEBOUNCE_MS = 200;
   var MIN_CHARS = 2;
   var START_ERROR = "No se pudo iniciar el buscador";
-  var state = { running: false, progress: null, message: "", count: null, autoTried: false };
+  var SESSION_ERROR = "Sesión caducada, recarga Moodle";
+  var mode = { nav: true, pdf: false, past: false };
+  var state2 = { running: false, progress: null, message: "", count: null, autoTried: false };
+  var navSearch = { index: null, loading: null, message: "" };
   var searchSeq = 0;
   var outsideListener = false;
+  var shortcutListener = false;
   var getStore = async () => (await Promise.resolve().then(() => (init_store(), store_exports))).openStore();
   var getIndexer = () => Promise.resolve().then(() => (init_indexer(), indexer_exports));
   var shouldRunSearch = (loc) => !isQuizPage(loc);
-  function el2(tag, props = {}, ...children) {
+  var modeKey = () => [mode.nav && "nav", mode.pdf && "pdf"].filter(Boolean).join(" ");
+  function el3(tag, props = {}, ...children) {
     const node = document.createElement(tag);
     for (const [k2, v2] of Object.entries(props)) {
       if (k2 === "class") node.className = v2;
@@ -39083,10 +39433,12 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
 [data-mup="search"] [data-mup-panel][hidden] { display: none; }
 [data-mup="search"] [data-mup-results] a { display: block; padding: 8px 12px; color: #1a1a1a; text-decoration: none; border-bottom: 1px solid #eee; }
 [data-mup="search"] [data-mup-results] a:hover, [data-mup="search"] [data-mup-results] a[aria-selected=true] { background: #e8f0fe; }
+[data-mup="search"] .mup-group { padding: 6px 12px 4px; color: #555; background: #f6f6f6; font-size: 0.75rem; font-weight: 600; border-bottom: 1px solid #eee; }
 [data-mup="search"] .mup-file { font-weight: 600; word-break: break-word; }
 [data-mup="search"] .mup-meta { color: #555; font-size: 0.8rem; }
 [data-mup="search"] .mup-snippet { margin-top: 2px; }
 [data-mup="search"] mark { background: #ffe58a; color: #1a1a1a; padding: 0; }
+[data-mup="search"] [data-mup-status] { padding: 8px 12px; color: #a50e0e; background: #f6f6f6; }
 [data-mup="search"] [data-mup-footer] { padding: 8px 12px; color: #1a1a1a; background: #f6f6f6; }
 [data-mup="search"] [data-mup-footer] button { border: 0; background: none; color: #0b57d0; text-decoration: underline; padding: 0; cursor: pointer; }
 [data-mup="search"] [data-mup-footer] .mup-error { display: block; color: #a50e0e; }
@@ -39095,24 +39447,41 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const text = css(!!safeUrl(config?.images?.navbarBg));
     let style = document.getElementById(STYLE_ID);
     if (!style) {
-      style = el2("style", { id: STYLE_ID });
+      style = el3("style", { id: STYLE_ID });
       document.head.append(style);
     }
     if (style.textContent !== text) style.textContent = text;
+  }
+  function syncPanel(box) {
+    const panel = box.querySelector("[data-mup-panel]");
+    const open = box.hasAttribute("data-mup-open") && !!panel.querySelector("[data-mup-results] a, [data-mup-status]:not([hidden]), [data-mup-footer]");
+    panel.hidden = !open;
+    box.querySelector("input").setAttribute("aria-expanded", String(open));
+  }
+  function setOpen(box, open) {
+    box.toggleAttribute("data-mup-open", open);
+    syncPanel(box);
+  }
+  function renderStatus(box) {
+    const status = box.querySelector("[data-mup-status]");
+    if (!status) return;
+    status.textContent = navSearch.message;
+    status.hidden = !navSearch.message;
+    syncPanel(box);
   }
   function renderFooter(box) {
     const footer = box.querySelector("[data-mup-footer]");
     if (!footer) return;
     footer.replaceChildren();
-    if (state.running) {
-      const p2 = state.progress;
+    if (state2.running) {
+      const p2 = state2.progress;
       footer.append(`Indexando ${p2 ? p2.done : 0}/${p2 ? p2.total : 0}…`);
       return;
     }
-    if (state.message) footer.append(el2("span", { class: "mup-error" }, state.message));
-    const button = el2("button", { type: "button" }, state.count > 0 ? "Actualizar" : "Indexar mis asignaturas");
+    if (state2.message) footer.append(el3("span", { class: "mup-error" }, state2.message));
+    const button = el3("button", { type: "button" }, state2.count > 0 ? "Actualizar" : "Indexar mis asignaturas");
     button.addEventListener("click", () => startIndex());
-    if (state.count > 0) footer.append(`${state.count} PDFs indexados · `);
+    if (state2.count > 0) footer.append(`${state2.count} PDFs indexados · `);
     footer.append(button);
   }
   var rerender = () => {
@@ -39121,28 +39490,28 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   };
   async function loadCount() {
     const files = await (await getStore()).listFiles();
-    state.count = files.filter((f2) => f2.status === "ok").length;
+    state2.count = files.filter((f2) => f2.status === "ok").length;
   }
   async function startIndex() {
-    if (state.running) return;
-    state.running = true;
-    state.progress = null;
-    state.message = "";
+    if (state2.running) return;
+    state2.running = true;
+    state2.progress = null;
+    state2.message = "";
     rerender();
     try {
       const { runIndex: runIndex2 } = await getIndexer();
       const report = await runIndex2({ onProgress: (p2) => {
-        state.progress = p2;
+        state2.progress = p2;
         rerender();
-      } });
-      if (report.sessionExpired) state.message = "Sesión caducada, recarga Moodle";
-      else if (report.quotaExceeded) state.message = "Sin espacio para el índice";
-      else if (report.errors > 0 && report.indexed + report.unchanged + report.empty === 0) state.message = "No se pudo leer ningún PDF en este navegador";
-      else if (report.errors > 0) state.message = `${report.errors} PDFs no se pudieron leer`;
+      }, includePast: mode.past });
+      if (report.sessionExpired) state2.message = SESSION_ERROR;
+      else if (report.quotaExceeded) state2.message = "Sin espacio para el índice";
+      else if (report.errors > 0 && report.indexed + report.unchanged + report.empty === 0) state2.message = "No se pudo leer ningún PDF en este navegador";
+      else if (report.errors > 0) state2.message = `${report.errors} PDFs no se pudieron leer`;
     } catch (e2) {
-      state.message = e2 instanceof MoodleSessionError ? "Sesión caducada, recarga Moodle" : "No se pudo indexar";
+      state2.message = e2 instanceof MoodleSessionError ? SESSION_ERROR : "No se pudo indexar";
     }
-    state.running = false;
+    state2.running = false;
     try {
       await loadCount();
     } catch {
@@ -39151,33 +39520,66 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const input = document.querySelector(`${BOX} input`);
     if (input) runSearch(input);
   }
-  function renderResults(box, hits) {
+  function loadNav() {
+    navSearch.loading ??= loadNavIndex().then((index) => {
+      navSearch.index = index;
+      navSearch.message = "";
+    }, (e2) => {
+      if (e2 instanceof MoodleSessionError) navSearch.message = SESSION_ERROR;
+      else {
+        console.error("Moodle Unizar 2: buscador de asignaturas:", e2);
+        navSearch.message = START_ERROR;
+      }
+    }).finally(() => {
+      navSearch.loading = null;
+      const box = document.querySelector(BOX);
+      if (!box) return;
+      renderStatus(box);
+      runSearch(box.querySelector("input"));
+    });
+  }
+  var pdfHref = ({ url, page, snippet: snippet2 }) => `${url}#page=${page}` + (snippet2.match ? `&search=${encodeURIComponent(snippet2.match)}&phrase=true` : "");
+  function renderResults(box, places, hits) {
     const list = box.querySelector("[data-mup-results]");
     list.replaceChildren();
     box.querySelector("input").removeAttribute("aria-activedescendant");
+    let i2 = 0;
+    const option = (props, ...children) => el3("a", { id: `mup-search-opt-${i2++}`, role: "option", "aria-selected": "false", ...props }, ...children);
+    const group = (label) => el3("div", { class: "mup-group", role: "presentation" }, label);
+    if (places.length) list.append(group("Asignaturas y actividades"));
+    for (const place of places) {
+      list.append(option(
+        { href: place.url },
+        el3("div", { class: "mup-file" }, place.name),
+        el3("div", { class: "mup-meta" }, place.kind === "course" ? "Asignatura" : place.courseName)
+      ));
+    }
+    if (hits.length) list.append(group("En los PDF"));
     for (const hit of hits) {
       const { before, match, after } = hit.snippet;
-      const link = el2(
-        "a",
-        { id: `mup-search-opt-${hit.cmid}-${hit.page}`, href: `${hit.url}#page=${hit.page}`, target: "_blank", rel: "noopener", role: "option", "aria-selected": "false" },
-        el2("div", { class: "mup-file" }, hit.fileName),
-        el2("div", { class: "mup-meta" }, `${hit.courseName} · pág. ${hit.page}`),
-        el2("div", { class: "mup-snippet" }, before, el2("mark", {}, match), after)
-      );
-      list.append(link);
+      list.append(option(
+        { href: pdfHref(hit), target: "_blank", rel: "noopener" },
+        el3("div", { class: "mup-file" }, hit.fileName),
+        el3("div", { class: "mup-meta" }, `${hit.courseName} · pág. ${hit.page}`),
+        el3("div", { class: "mup-snippet" }, before, el3("mark", {}, match), after)
+      ));
     }
+    syncPanel(box);
   }
   async function runSearch(input) {
     const box = input.closest(BOX);
     const query = input.value.trim();
     const seq = ++searchSeq;
-    if (query.length < MIN_CHARS) return renderResults(box, []);
+    if (query.length < MIN_CHARS) return renderResults(box, [], []);
+    const places = mode.nav && navSearch.index ? searchNav(navSearch.index, query) : [];
     let hits = [];
-    try {
-      hits = await (await getStore()).search(query, 20);
-    } catch {
+    if (mode.pdf) {
+      try {
+        hits = await (await getStore()).search(query, 20);
+      } catch {
+      }
     }
-    if (seq === searchSeq && box.isConnected) renderResults(box, hits);
+    if (seq === searchSeq && box.isConnected) renderResults(box, places, hits);
   }
   function setActive(box, delta) {
     const input = box.querySelector("input");
@@ -39193,58 +39595,61 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     links[next].scrollIntoView({ block: "nearest" });
   }
   function buildBox() {
-    const input = el2("input", {
+    const input = el3("input", {
       type: "search",
       class: "form-control",
-      placeholder: PLACEHOLDER,
-      "aria-label": PLACEHOLDER,
+      placeholder: mode.pdf ? PDF_LABEL : NAV_PLACEHOLDER,
+      "aria-label": mode.pdf ? PDF_LABEL : NAV_LABEL,
+      "aria-keyshortcuts": "/",
       autocomplete: "off",
       role: "combobox",
       "aria-expanded": "false",
       "aria-controls": "mup-search-results",
       "aria-autocomplete": "list"
     });
-    const results = el2("div", { "data-mup-results": "", id: "mup-search-results", role: "listbox" });
-    const footer = el2("div", { "data-mup-footer": "" });
-    const panel = el2("div", { "data-mup-panel": "", hidden: "" }, results, footer);
-    const box = el2("div", { "data-mup": "search" }, input, panel);
-    const setOpen = (open) => {
-      panel.hidden = !open;
-      input.setAttribute("aria-expanded", String(open));
-    };
+    const results = el3("div", { "data-mup-results": "", id: "mup-search-results", role: "listbox" });
+    const panel = el3("div", { "data-mup-panel": "", hidden: "" }, results);
+    if (mode.nav) panel.append(el3("div", { "data-mup-status": "", hidden: "" }));
+    if (mode.pdf) panel.append(el3("div", { "data-mup-footer": "" }));
+    const box = el3("div", { "data-mup": "search", "data-mup-mode": modeKey() }, input, panel);
     let timer;
     input.addEventListener("focus", async () => {
-      setOpen(true);
+      setOpen(box, true);
+      if (mode.nav) {
+        renderStatus(box);
+        loadNav();
+      }
+      if (!mode.pdf) return;
       renderFooter(box);
       try {
         await loadCount();
-        if (state.message === START_ERROR) state.message = "";
+        if (state2.message === START_ERROR) state2.message = "";
         renderFooter(box);
-        if (!state.running && !state.autoTried) {
-          state.autoTried = true;
+        if (!state2.running && !state2.autoTried) {
+          state2.autoTried = true;
           if (await (await getIndexer()).needsRefresh()) startIndex();
         }
       } catch (e2) {
         console.error("Moodle Unizar 2: buscador:", e2);
-        state.message = START_ERROR;
+        state2.message = START_ERROR;
         renderFooter(box);
       }
     });
     input.addEventListener("input", () => {
-      setOpen(true);
+      setOpen(box, true);
       clearTimeout(timer);
       timer = setTimeout(() => runSearch(input), DEBOUNCE_MS);
     });
     input.addEventListener("keydown", (e2) => {
       if (e2.key === "Escape") {
         e2.preventDefault();
-        setOpen(false);
+        setOpen(box, false);
         e2.stopPropagation();
         return;
       }
       if (e2.key === "ArrowDown" || e2.key === "ArrowUp") {
         e2.preventDefault();
-        setOpen(true);
+        setOpen(box, true);
         setActive(box, e2.key === "ArrowDown" ? 1 : -1);
       } else if (e2.key === "Enter") {
         const link = box.querySelector("[data-mup-results] a[aria-selected=true]") ?? box.querySelector("[data-mup-results] a");
@@ -39259,26 +39664,43 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       outsideListener = true;
       document.addEventListener("mousedown", (e2) => {
         const current = document.querySelector(BOX);
-        if (current && !current.contains(e2.target)) {
-          current.querySelector("[data-mup-panel]").hidden = true;
-          current.querySelector("input").setAttribute("aria-expanded", "false");
-        }
+        if (current && !current.contains(e2.target)) setOpen(current, false);
       });
     }
     return box;
   }
+  function onShortcut(e2) {
+    if (e2.key !== "/" || e2.ctrlKey || e2.metaKey || e2.altKey) return;
+    if (e2.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    const input = document.querySelector(`${BOX} input`);
+    if (!input) return;
+    input.focus();
+    if (document.activeElement === input) e2.preventDefault();
+  }
   function applySearch(config) {
-    if (config?.features?.enableSearch !== true) {
+    const features2 = config?.features ?? {};
+    const navOn = features2.enableNavSearch !== false;
+    const pdfOn = features2.enableSearch === true;
+    if (!navOn && !pdfOn) {
       document.querySelector(BOX)?.remove();
       document.getElementById(STYLE_ID)?.remove();
       return;
+    }
+    mode = { nav: navOn, pdf: pdfOn, past: features2.enableSearchPast === true };
+    if (!shortcutListener) {
+      shortcutListener = true;
+      document.addEventListener("keydown", onShortcut);
     }
     const mine = document.querySelector(`${NAV2} > li > a.nav-link[href$="/add/my/courses.php"]`)?.closest("li");
     if (!mine) return;
     ensureStyle(config);
     const nav = mine.closest(".primary-navigation");
     if (!nav) return;
-    const existing = document.querySelector(BOX);
+    let existing = document.querySelector(BOX);
+    if (existing && existing.dataset.mupMode !== modeKey()) {
+      existing.remove();
+      existing = null;
+    }
     if (existing) {
       if (existing.previousElementSibling !== nav) nav.after(existing);
       return;
@@ -39298,6 +39720,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   registerFeature({ id: "paragraph", apply: addCustomParagraph });
   registerFeature({ id: "oneko", apply: loadOnekoScript });
   registerFeature({ id: "changes", apply: applyChanges, shouldRun: shouldRunChanges });
+  registerFeature({ id: "changes-summary", apply: applyChangesSummary, shouldRun: shouldRunChangesSummary });
   registerFeature({ id: "search", apply: applySearch, shouldRun: shouldRunSearch });
   function applyAllModifications(config) {
     requestAnimationFrame(() => {
@@ -39314,7 +39737,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   function setupDOMObserver(getConfig) {
     return observeRelevantMutations(() => applyAllModifications(getConfig()));
   }
-  function start(getConfig) {
+  function start2(getConfig) {
     applyCustomStyles(getConfig());
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () => applyAllModifications(getConfig()), { once: true });
@@ -39375,11 +39798,17 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       await saveConfig(saved);
       location.reload();
     });
-    for (const [key2, label] of [["enableChangeDetector", "Novedades por asignatura"], ["enableSearch", "Buscador en apuntes"]]) {
+    for (const [key2, label, warn2] of [
+      ["enableChangeDetector", "Novedades por asignatura", false],
+      ["enableChangeRevisions", "Detectar PDF resubidos", true],
+      ["enableNavSearch", "Buscador de asignaturas y actividades", false],
+      ["enableSearch", "Buscador en apuntes", true],
+      ["enableSearchPast", "Asignaturas pasadas en el buscador", false]
+    ]) {
       GM_registerMenuCommand(`Activar/Desactivar ${label}`, async () => {
         const saved = savedUserConfig || currentConfig;
         const enable = saved.features?.[key2] !== true;
-        if (enable && !confirm(OPT_IN_WARNING)) return;
+        if (warn2 && enable && !confirm(OPT_IN_WARNING)) return;
         saved.features = { ...saved.features, [key2]: enable };
         await saveConfig(saved);
         location.reload();
@@ -39404,7 +39833,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       currentConfig = DEFAULT_CONFIG;
     }
     setupConfigMenu();
-    start(() => currentConfig);
+    start2(() => currentConfig);
     console.log("Moodle Unizar 2 inicializado correctamente");
   }
   init();

@@ -17,22 +17,31 @@ Solo funciona en el Moodle de Unizar. Para usarla en otro Moodle hay que cambiar
 
 ### Novedades por asignatura
 
-Añade una pestaña «Novedades» a la barra de navegación de cada asignatura. Muestra los recursos nuevos, actualizados, renombrados o eliminados desde la última vez que pulsaste «Marcar como visto». La primera visita a una asignatura sirve de punto de partida.
+Añade una pestaña «Novedades» a la barra de navegación de cada asignatura. Muestra lo que es nuevo, lo renombrado y lo eliminado desde la última vez que pulsaste «Marcar como visto», y lo que estaba restringido y ya se puede abrir. La primera visita a una asignatura sirve de punto de partida.
 
-- Comprueba la asignatura al entrar en ella, como mucho una vez cada 10 minutos.
+En el Área personal, la tarjeta «Novedades en tus asignaturas» dice qué asignaturas en curso tienen novedades y cuántas. Cada una lleva a su asignatura con el panel abierto.
+
+- Viene activada y no deja rastro: solo pide a Moodle la lista de actividades, una llamada que Moodle no registra ni como visita ni como último acceso.
+- Comprueba cada asignatura como mucho una vez cada 10 minutos.
 - Guarda una instantánea por asignatura en el almacenamiento de la extensión o de Tampermonkey.
 - No se ejecuta en las páginas de cuestionarios.
-- Viene desactivada. Lee el [aviso](#aviso).
 
-### Buscador dentro de los PDF
+Con «Detectar PDF resubidos» avisa también de los PDF que se vuelven a subir con el mismo nombre. Esta opción viene desactivada: lee el [aviso](#aviso).
 
-Añade una caja «Buscar en apuntes…» a la barra superior. Busca en el texto de los PDF de tus asignaturas en curso. Cada resultado muestra el archivo, la asignatura, la página y un fragmento, y abre el PDF en esa página.
+### Buscador
+
+Añade una caja de búsqueda a la barra superior. Pulsa `/` fuera de un campo de texto para ir a ella.
+
+Sin configurar nada, encuentra tus asignaturas en curso y sus actividades por el nombre. Tampoco deja rastro: usa las mismas llamadas que Novedades.
+
+Con «Buscador en apuntes» busca además dentro del texto de los PDF. Cada resultado muestra el archivo, la asignatura, la página y un fragmento, y abre el PDF en esa página. En el visor de PDF de Firefox, la palabra buscada sale resaltada.
 
 - La primera vez hay que pulsar «Indexar mis asignaturas». El texto se guarda en el IndexedDB de tu navegador.
 - Después solo indexa lo nuevo o lo que ha cambiado, como mucho una vez al día. También hay un botón «Actualizar».
-- Solo indexa los archivos de tipo Recurso. Se salta los PDF de más de 25 MB, los escaneados (sin texto) y los que están dentro de carpetas.
+- Indexa los archivos de tipo Recurso y los PDF de las carpetas, subcarpetas incluidas. Se salta los PDF de más de 25 MB y los escaneados (sin texto).
+- Con «Incluir asignaturas pasadas en el buscador de apuntes» indexa también las asignaturas que ya terminaron.
 - No se ejecuta en las páginas de cuestionarios.
-- Viene desactivado. Lee el [aviso](#aviso).
+- El buscador en apuntes viene desactivado. Lee el [aviso](#aviso).
 
 ### Temas y modo oscuro
 
@@ -67,17 +76,25 @@ En la página de opciones:
 
 ## Aviso
 
-Novedades por asignatura y Buscador en apuntes vienen desactivadas. Al activarlas se muestra este aviso:
+«Detectar PDF resubidos» y «Buscador en apuntes» vienen desactivadas. Al activarlas se muestra este aviso:
 
 > Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.
 
-Esto pasa porque el Moodle de Unizar no ofrece otra forma de saber si un archivo ha cambiado.
+En concreto:
+
+- Cada recurso se abre una vez, la primera vez que la extensión lo ve. Después, para saber si ha cambiado, solo pide las cabeceras del archivo, y eso no cuenta como visita ni marca nada como completado. Si el archivo cambia de nombre, el recurso se vuelve a abrir.
+- El buscador en apuntes abre la página de cada carpeta en cada actualización (como mucho una vez al día) para ver qué PDF tiene.
+- Pedir un archivo actualiza tu último acceso a esa asignatura.
+
+Esto pasa porque el Moodle de Unizar no ofrece otra forma de saber qué archivo hay detrás de un recurso ni si ha cambiado.
+
+Novedades sin «Detectar PDF resubidos» y el buscador de asignaturas y actividades no hacen nada de esto: solo usan llamadas de la API de Moodle que Moodle no registra.
 
 ---
 
 ## Privacidad
 
-- Todo se queda en tu navegador. La configuración se guarda en el almacenamiento de la extensión (`storage.sync`, que tu navegador puede sincronizar con tu cuenta si tienes la sincronización activada) o de Tampermonkey. Las instantáneas de Novedades van en `storage.local` y el texto de los PDF en IndexedDB.
+- Todo se queda en tu navegador. La configuración se guarda en el almacenamiento de la extensión (`storage.sync`, que tu navegador puede sincronizar con tu cuenta si tienes la sincronización activada) o de Tampermonkey. Las instantáneas de Novedades y la lista de asignaturas y actividades del buscador van en `storage.local`, y el texto de los PDF en IndexedDB.
 - Novedades y el buscador solo hacen peticiones a `moodle.unizar.es`, con tu propia sesión.
 - No hay servidor propio ni seguimiento de ningún tipo.
 - Las imágenes de los temas se cargan desde las URL configuradas en cada tema, y la página de opciones carga la fuente Inter de Google Fonts.
@@ -141,9 +158,12 @@ Desde el icono de Tampermonkey, en «MOOdle Unizar Personalizado»:
 - Activar/Desactivar Oneko
 - Velocidad de oneko
 - Activar/Desactivar Novedades por asignatura
+- Activar/Desactivar Detectar PDF resubidos
+- Activar/Desactivar Buscador de asignaturas y actividades
 - Activar/Desactivar Buscador en apuntes
+- Activar/Desactivar Asignaturas pasadas en el buscador
 
-Al activar Novedades o el buscador se pide confirmación con el [aviso](#aviso).
+Al activar «Detectar PDF resubidos» o el buscador en apuntes se pide confirmación con el [aviso](#aviso).
 
 ---
 
@@ -167,9 +187,9 @@ src/
 ├── skins.js        # CSS extra de algunos temas (p. ej. frutiger-aero)
 ├── platform/       # extension.js (chrome.*) y userscript.js (GM_*)
 ├── core/           # estilos, imágenes, ocultar enlaces, contraste de la barra, oneko
-├── moodle/         # sesión y llamadas a la API de Moodle
-├── changes/        # Novedades por asignatura
-├── search/         # buscador: indexado, extracción de texto de PDF e IndexedDB
+├── moodle/         # sesión, llamadas a la API de Moodle y páginas de carpeta
+├── changes/        # Novedades por asignatura y resumen del Área personal
+├── search/         # buscador: asignaturas y actividades, indexado de PDF, extracción de texto e IndexedDB
 └── entries/        # content, background, options, userscript
 fextension/         # estáticos de la extensión: manifest.json, options.html/css, oneko, assets/
 tests/              # tests Playwright
@@ -247,9 +267,10 @@ Los fallos y las ideas van en [GitHub Issues](https://github.com/carmoran0/MOOdl
 |----------|----------|
 | Un cambio de opciones no se ve | Recarga la página de Moodle. |
 | Al guardar sale «Recarga Moodle para ver los cambios» | Alguna pestaña de Moodle no recibió la configuración nueva. Recárgala. |
-| La pestaña Novedades o la caja de búsqueda no aparecen | Actívalas en las opciones o en el menú de Tampermonkey. |
+| La pestaña Novedades o la caja de búsqueda no aparecen | Actívalas en las opciones o en el menú de Tampermonkey. La caja no se muestra en pantallas de menos de 768 px de ancho. |
+| Novedades no avisa de un PDF que se ha vuelto a subir | Activa «Detectar PDF resubidos» (lee el [aviso](#aviso)). |
 | Novedades o el buscador dicen «Sesión caducada, recarga Moodle» | Recarga Moodle y vuelve a iniciar sesión si te lo pide. |
-| Un PDF no sale en el buscador | Puede que sea escaneado, que pese más de 25 MB o que esté dentro de una carpeta. |
+| Un PDF no sale en el buscador | Puede que sea escaneado o que pese más de 25 MB. Si es de una asignatura que ya terminó, activa «Incluir asignaturas pasadas en el buscador de apuntes». |
 | El userscript no hace nada | Comprueba que Tampermonkey y el script están activados y recarga con Ctrl+F5. |
 | Tras editar `src/` no cambia nada | Ejecuta `npm run build` y recarga la extensión. |
 
