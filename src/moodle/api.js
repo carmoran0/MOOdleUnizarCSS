@@ -64,42 +64,15 @@ function itemsFromState(state) {
   }));
 }
 
-function itemsFromHtml(html) {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  return [...doc.querySelectorAll('li.activity[data-id]')].map((li) => {
-    const nameEl = li.querySelector('.instancename')?.cloneNode(true);
-    nameEl?.querySelectorAll('.accesshide').forEach((e) => e.remove());
-    const type = [...li.classList].find((c) => c.startsWith('modtype_'));
-    return {
-      cmid: Number(li.dataset.id),
-      name: (nameEl?.textContent || '').trim(),
-      modname: type ? type.slice('modtype_'.length) : '',
-      url: li.querySelector('a.aalink[href], .activityname a[href]')?.href || null,
-      section: li.closest('[data-sectionname]')?.dataset.sectionname || '',
-      uservisible: true,
-    };
-  });
-}
-
 /**
- * Por defecto, si get_state falla se relanza el error. `htmlFallback: true` cae a course/view.php, que Moodle
- * registra como una visita a la asignatura (ningún llamador lo pide); complete=false: viene del HTML servido, que
- * en Moodle 4.5 trae solo parte de las actividades.
+ * Actividades de la asignatura según get_state. Si falla, se relanza el error: no hay respaldo con course/view.php,
+ * que Moodle registraría como una visita a la asignatura.
  */
-export async function fetchCourseItems(courseId, { htmlFallback = false } = {}) {
-  try {
-    const data = await ajax('core_courseformat_get_state', { courseid: courseId });
-    return { items: itemsFromState(typeof data === 'string' ? JSON.parse(data) : data), complete: true };
-  } catch (err) {
-    if (err instanceof MoodleSessionError || !htmlFallback) throw err;
-  }
-  const { wwwroot } = moodleRoot('course/view.php');
-  const response = await fetch(`${wwwroot}/course/view.php?id=${courseId}`);
-  if (!response.ok) throw new Error(`course/view.php: HTTP ${response.status}`);
-  return { items: itemsFromHtml(await response.text()), complete: false };
+export async function fetchCourseItems(courseId) {
+  const data = await ajax('core_courseformat_get_state', { courseid: courseId });
+  return { items: itemsFromState(typeof data === 'string' ? JSON.parse(data) : data) };
 }
 
-/** `true` si `url` es una página de login de este mismo Moodle (adonde redirige una sesión caducada). */
 export function isLoginUrl(url) {
   return isSameOrigin(url) && new URL(url).pathname.includes('/login/');
 }

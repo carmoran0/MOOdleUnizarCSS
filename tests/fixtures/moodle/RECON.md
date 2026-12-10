@@ -30,7 +30,7 @@ Capturado con la sesión de un alumno en `https://moodle.unizar.es/add`. Saneado
   - `section[]`: `id`, `number`, `title`, `cmlist`.
   - ⇒ `CourseItem.modname` debe salir de `cm.module`; `cmid` = `Number(cm.id)`.
   - Asignatura del fixture: 32 cm, 25 `resource`.
-- El fallback HTML (`li.activity[data-id]`) **no es completo** en Moodle 4.5: el HTML servido solo trae 4 actividades. Úsalo solo si falla la API; no lo uses para decidir que un ítem fue eliminado (en el fallback, `removed` debe quedar vacío).
+- El fallback HTML (`li.activity[data-id]`) **no es completo** en Moodle 4.5: el HTML servido solo trae 4 actividades. Desde la 2.1.1 no se usa: además, `course/view.php` registra una visita a la asignatura.
 - `HEAD /add/mod/resource/view.php?id=<cmid>&redirect=1` → 200, `response.url` = `…/pluginfile.php/<ctx>/mod_resource/content/<revisión>/<archivo>`, con `content-length` y `content-type: application/pdf`. Confirmado.
 - Error de sesión: `[{error:true, exception:{errorcode:"invalidsesskey", …}}]`.
 

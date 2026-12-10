@@ -46,10 +46,9 @@ test.describe('cliente de Moodle', () => {
     expect(session.wwwroot).toBe('https://moodle.unizar.es/add');
   });
 
-  test('fetchCourseItems usa get_state (completo)', async ({ page }) => {
+  test('fetchCourseItems usa get_state', async ({ page }) => {
     await open(page);
-    const { items, complete } = await page.evaluate(() => MoodleClient.fetchCourseItems(900006));
-    expect(complete).toBe(true);
+    const { items } = await page.evaluate(() => MoodleClient.fetchCourseItems(900006));
     expect(items).toHaveLength(state.cm.length);
     expect(items.filter((i) => i.modname === 'resource')).toHaveLength(25);
     const first = items.find((i) => i.cmid === 11451890);
@@ -73,42 +72,13 @@ test.describe('cliente de Moodle', () => {
     expect(items.filter((i) => i.uservisible === true)).toHaveLength(state.cm.length - 1);
   });
 
-  test('fetchCourseItems con htmlFallback false: si get_state falla, rechaza sin pedir course/view.php', async ({ page }) => {
-    await open(page, { ajax: { core_courseformat_get_state: [{ error: true, exception: { errorcode: 'generalexceptionmessage', message: 'boom' } }] } });
-    const views = [];
-    page.on('request', (r) => { if (r.url().includes('/course/view.php')) views.push(r.url()); });
-    const result = await page.evaluate(() => MoodleClient.fetchCourseItems(900006, { htmlFallback: false }).then(() => 'ok', (e) => `${e.name}:${e.message}`));
-    expect(result).toBe('Error:core_courseformat_get_state: generalexceptionmessage');
-    expect(views).toEqual([]);
-  });
-
-  test('fetchCourseItems sin opciones: si get_state falla, rechaza sin pedir course/view.php', async ({ page }) => {
+  test('fetchCourseItems: si get_state falla, rechaza sin pedir course/view.php', async ({ page }) => {
     await open(page, { ajax: { core_courseformat_get_state: [{ error: true, exception: { errorcode: 'generalexceptionmessage', message: 'boom' } }] } });
     const views = [];
     page.on('request', (r) => { if (r.url().includes('/course/view.php')) views.push(r.url()); });
     const result = await page.evaluate(() => MoodleClient.fetchCourseItems(900006).then(() => 'ok', (e) => `${e.name}:${e.message}`));
     expect(result).toBe('Error:core_courseformat_get_state: generalexceptionmessage');
     expect(views).toEqual([]);
-  });
-
-  test('fetchCourseItems con htmlFallback false: la sesión caducada sigue siendo MoodleSessionError', async ({ page }) => {
-    await open(page, { ajax: { core_courseformat_get_state: [{ error: true, exception: { errorcode: 'invalidsesskey' } }] } });
-    const result = await page.evaluate(() => MoodleClient.fetchCourseItems(900006, { htmlFallback: false }).then(() => 'ok', (e) => e instanceof MoodleClient.MoodleSessionError));
-    expect(result).toBe(true);
-  });
-
-  test('con htmlFallback true y get_state en error cae al HTML (incompleto, subconjunto)', async ({ page }) => {
-    const apiIds = state.cm.map((c) => Number(c.id));
-    await open(page, { ajax: { core_courseformat_get_state: [{ error: true, exception: { errorcode: 'generalexceptionmessage', message: 'boom' } }] } });
-    const { items, complete } = await page.evaluate(() => MoodleClient.fetchCourseItems(900006, { htmlFallback: true }));
-    expect(complete).toBe(false);
-    expect(items.length).toBeGreaterThan(0);
-    for (const it of items) expect(apiIds).toContain(it.cmid);
-    for (const it of items) expect(it.uservisible).toBe(true);
-    const guide = items.find((i) => i.cmid === 11469150);
-    expect(guide.name).toBe('GUIA DOCENTE'); // sin el .accesshide ("Archivo")
-    expect(guide.modname).toBe('resource');
-    expect(guide.url).toContain('/mod/resource/view.php?id=11469150');
   });
 
   test('error de sesión lanza MoodleSessionError (sin fallback)', async ({ page }) => {
@@ -124,13 +94,10 @@ test.describe('cliente de Moodle', () => {
     expect(name).toBe('MoodleSessionError');
   });
 
-  test('HTTP 500 con HTML no es error de sesión y, con htmlFallback true, permite el fallback', async ({ page }) => {
+  test('HTTP 500 con HTML no es error de sesión', async ({ page }) => {
     await open(page, { files: { 'lib/ajax/service.php': { status: 500, headers: { 'content-type': 'text/html' }, body: '<html>bad gateway</html>' } } });
     const name = await page.evaluate(() => MoodleClient.ajax('core_x', {}).then(() => 'ok', (e) => e.name));
     expect(name).toBe('Error');
-    const { items, complete } = await page.evaluate(() => MoodleClient.fetchCourseItems(900006, { htmlFallback: true }));
-    expect(complete).toBe(false);
-    expect(items.length).toBeGreaterThan(0);
   });
 
   test('ajax envía sesskey, info y cuerpo', async ({ page }) => {

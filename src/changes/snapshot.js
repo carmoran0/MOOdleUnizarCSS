@@ -1,6 +1,7 @@
 // Instantáneas por asignatura y diff para detectar novedades (sin UI).
 import { storage } from '#platform';
 import { fetchCourseItems, resolveResourceRevision, probeFile, MoodleSessionError } from '../moodle/api.js';
+import { mapLimit } from '../core/pool.js';
 
 const THROTTLE_MS = 10 * 60 * 1000;
 const CONCURRENCY = 4;
@@ -31,17 +32,6 @@ export function diffSnapshots(base, current) {
 }
 
 export const countChanges = (c) => c.added.length + c.removed.length + c.renamed.length + c.updated.length;
-
-async function mapLimit(list, limit, fn) {
-  let next = 0;
-  let failed = false;
-  const worker = async () => {
-    while (!failed && next < list.length) {
-      try { await fn(list[next++]); } catch (err) { failed = true; throw err; }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
-}
 
 // Lo que se sabe del archivo de un recurso. Solo lo actualiza una comprobación con resubidos; las demás lo conservan.
 // fileUrl false: el recurso no lleva a un archivo, y no se vuelve a abrir.
@@ -82,9 +72,9 @@ function fillBaselineFiles(baseline, snap) {
   }
 }
 
-// `prior`: ultima instantanea conocida (current ?? baseline); de ella salen los archivos y los huecos de listas parciales.
-async function takeSnapshot(courseId, prior, now, { revisions, htmlFallback }) {
-  const { items, complete } = await fetchCourseItems(courseId, { htmlFallback });
+// `prior`: ultima instantanea conocida (current ?? baseline); de ella salen los archivos.
+async function takeSnapshot(courseId, prior, now, { revisions }) {
+  const { items } = await fetchCourseItems(courseId);
   const snap = { takenAt: now, items: {} };
   for (const { cmid, ...rest } of items) {
     const prev = prior?.items[cmid];
@@ -103,40 +93,32 @@ async function takeSnapshot(courseId, prior, now, { revisions, htmlFallback }) {
       }
     });
   }
-  // Lista parcial: lo no visto conserva la línea base (ni eliminado ni "añadido" más tarde).
-  if (!complete && prior) {
-    for (const [cmid, old] of Object.entries(prior.items)) snap.items[cmid] ??= old;
-  }
-  return { snap, complete };
+  return snap;
 }
 
 /**
  * Sin `revisions`, solo get_state: ni visitas ni último acceso, y la línea base no se toca. Con `revisions`
  * («Detectar PDF resubidos»), además un HEAD por recurso (ver checkFile) y se completa la línea base sin huella (ver
  * fillBaselineFiles). Cada modo tiene su throttle de 10 min: lastCheckedAt (cualquier comprobación) y
- * lastRevisionCheckAt (las que miran los archivos). `htmlFallback`: ver fetchCourseItems.
+ * lastRevisionCheckAt (las que miran los archivos).
  */
-export async function checkCourse(courseId, now = Date.now(), { revisions = false, htmlFallback = false } = {}) {
+export async function checkCourse(courseId, now = Date.now(), { revisions = false } = {}) {
   const stored = await storage.get(key(courseId));
   if (stored && now - stored.lastCheckedAt < THROTTLE_MS && (!revisions || now - stored.lastRevisionCheckAt < THROTTLE_MS)) {
     return { changes: stored.lastResult, firstVisit: !stored.baseline };
   }
   const baseline = stored?.baseline ?? null;
-  const { snap, complete } = await takeSnapshot(courseId, stored?.current ?? baseline, now, { revisions, htmlFallback });
+  const snap = await takeSnapshot(courseId, stored?.current ?? baseline, now, { revisions });
   const checkedAt = { lastCheckedAt: now, lastRevisionCheckAt: revisions ? now : stored?.lastRevisionCheckAt };
 
+  // Sin línea base (primera vez, o `baseline: null` guardado por una versión con listas parciales)
   if (!baseline) {
-    if (!complete) {
-      await storage.set(key(courseId), { baseline: null, ...checkedAt, lastResult: emptyChanges() });
-    } else {
-      await storage.set(key(courseId), { baseline: snap, current: snap, ...checkedAt, lastResult: emptyChanges() });
-    }
+    await storage.set(key(courseId), { baseline: snap, current: snap, ...checkedAt, lastResult: emptyChanges() });
     return { changes: emptyChanges(), firstVisit: true };
   }
 
   if (revisions) fillBaselineFiles(baseline, snap);
   const changes = diffSnapshots(baseline, snap);
-  if (!complete) changes.removed = [];
   await storage.set(key(courseId), { baseline, current: snap, ...checkedAt, lastResult: changes });
   return { changes, firstVisit: false };
 }

@@ -11,8 +11,6 @@ const MIN = 60 * 1000;
 const T0 = 1_000_000_000_000;
 // Con «Detectar PDF resubidos» (por defecto, checkCourse no hace ningún HEAD)
 const REV = { revisions: true };
-// Con el respaldo HTML (course/view.php), que ningún llamador pide: lo usan los tests de listas incompletas
-const FALLBACK = { htmlFallback: true };
 
 const { text: bundle } = (await esbuild.build({
   stdin: {
@@ -35,7 +33,7 @@ const { text: bundle } = (await esbuild.build({
 // pluginfile.php ignora la revision de la URL y da 404 si el nombre ya no es el del archivo.
 // Playwright no enruta el destino de redirecciones, asi que los HEAD se simulan con un wrapper de fetch (como en
 // moodle-api.spec). __calls: head = todos los HEAD, view = a mod/resource/view.php, file = a pluginfile.php,
-// byCmid = HEAD a view.php o pluginfile.php por cmid, course = peticiones a course/view.php (el fallback HTML).
+// byCmid = HEAD a view.php o pluginfile.php por cmid, course = peticiones a course/view.php (no debe haber ninguna).
 async function open(page, world) {
   await routeMoodle(page, {
     ajax: {
@@ -233,15 +231,18 @@ test.describe('instantaneas y diff', () => {
     expect(await page.evaluate((c) => Snap.countChanges(c), c4.changes)).toBe(0);
   });
 
-  test('item anadido sigue reportado si un chequeo parcial no lo ve', async ({ page }) => {
+  test('item anadido sigue reportado si get_state falla en una comprobacion', async ({ page }) => {
     const world = {};
     await open(page, world);
     await check(page, T0);
     world.extra = [NEW_CM];
     await check(page, T0 + 11 * MIN);
     world.fail = true;
-    const c3 = await check(page, T0 + 22 * MIN, FALLBACK);
-    expect(c3.changes.added.map((i) => i.cmid)).toEqual([99990001]);
+    const failed = await page.evaluate((now) => Snap.checkCourse(900006, now).then(() => 'ok', (e) => e.name), T0 + 22 * MIN);
+    expect(failed).toBe('SyntaxError'); // get_state con datos que no son JSON: sin respaldo, rechaza
+    world.fail = false;
+    const c4 = await check(page, T0 + 33 * MIN);
+    expect(c4.changes.added.map((i) => i.cmid)).toEqual([99990001]);
   });
 
   test('un error de sesion detiene nuevas busquedas de revision', async ({ page }) => {
@@ -256,43 +257,15 @@ test.describe('instantaneas y diff', () => {
     expect((await calls(page)).head).toBeLessThan(resources.length);
   });
 
-  test.describe('lista incompleta (fallback HTML)', () => {
-    test('primera visita: no guarda linea base, si lastCheckedAt (throttle)', async ({ page }) => {
-      const world = { fail: true };
-      await open(page, world);
-      const r = await check(page, T0, FALLBACK);
-      expect(r.firstVisit).toBe(true);
-      expect(await page.evaluate((c) => Snap.countChanges(c), r.changes)).toBe(0);
-      const s = JSON.parse(await stored(page));
-      expect(s.baseline).toBeNull();
-      expect(s.lastCheckedAt).toBe(T0);
-      const before = await calls(page);
-      const again = await check(page, T0 + 5 * MIN, FALLBACK);
-      expect(again.firstVisit).toBe(true);
-      expect((await calls(page)).service).toBe(before.service);
-      // Una comprobacion completa posterior crea la linea base sin falsos "anadidos".
-      world.fail = false;
-      const full = await check(page, T0 + 11 * MIN);
-      expect(full.firstVisit).toBe(true);
-      expect(JSON.parse(await stored(page)).baseline).not.toBeNull();
-    });
-
-    test('con linea base: removed vacio y lo no visto se conserva (no hay "anadidos" despues)', async ({ page }) => {
-      const world = {};
-      await open(page, world);
-      await check(page, T0, REV);
-      world.fail = true;
-      const partial = await check(page, T0 + 11 * MIN, { ...REV, ...FALLBACK });
-      expect(partial.changes.removed).toEqual([]);
-      expect(partial.changes.added).toEqual([]);
-      const cur = JSON.parse(await stored(page)).current;
-      expect((await calls(page)).head).toBeLessThan(2 * resources.length); // la lista HTML es un subconjunto
-      expect(Object.keys(cur.items)).toHaveLength(state.cm.length);
-      await page.evaluate(() => Snap.markSeen(900006));
-      world.fail = false;
-      const full = await check(page, T0 + 22 * MIN, REV);
-      expect(await page.evaluate((c) => Snap.countChanges(c), full.changes)).toBe(0);
-    });
+  test('registro de la 2.1.0 con baseline null (lista parcial): la siguiente comprobacion crea la linea base sin falsos anadidos', async ({ page }) => {
+    await open(page, {});
+    await page.evaluate((t) => {
+      window.__stubStorage['mup:changes:900006'] = JSON.stringify({ baseline: null, lastCheckedAt: t, lastResult: { added: [], removed: [], renamed: [], updated: [] } });
+    }, T0);
+    const full = await check(page, T0 + 11 * MIN);
+    expect(full.firstVisit).toBe(true);
+    expect(await page.evaluate((c) => Snap.countChanges(c), full.changes)).toBe(0);
+    expect(Object.keys(JSON.parse(await stored(page)).baseline.items)).toHaveLength(state.cm.length);
   });
 });
 
@@ -521,7 +494,7 @@ test.describe('sin huella y PDF resubidos', () => {
     expect(await at(20, REV)).toEqual(none);
   });
 
-  test('htmlFallback false con get_state en 500 → rechaza, 0 peticiones a course/view.php y storage igual', async ({ page }) => {
+  test('get_state en 500 → rechaza, 0 peticiones a course/view.php y storage igual', async ({ page }) => {
     await open(page, {});
     await check(page, T0);
     const before = await stored(page);
@@ -531,7 +504,7 @@ test.describe('sin huella y PDF resubidos', () => {
         ? Promise.resolve(new Response('<html>Error</html>', { status: 500, headers: { 'content-type': 'text/html' } }))
         : f(u, i));
     });
-    const result = await page.evaluate((now) => Snap.checkCourse(900006, now, { htmlFallback: false }).then(() => 'ok', (e) => `${e.name}: ${e.message}`), T0 + 11 * MIN);
+    const result = await page.evaluate((now) => Snap.checkCourse(900006, now).then(() => 'ok', (e) => `${e.name}: ${e.message}`), T0 + 11 * MIN);
     expect(result).toBe('Error: core_courseformat_get_state: HTTP 500');
     expect((await calls(page)).course).toBe(0);
     expect(await stored(page)).toBe(before);
