@@ -63,7 +63,8 @@ const { text: bundle } = (await esbuild.build({
 // `world.ids`: cmids (recursos y carpetas) que devuelve get_state para la primera asignatura (el resto, vacías).
 // `world.courses` (courseId -> cmids) lo sustituye por asignatura; `world.enrolled` (clasificación -> asignaturas)
 // sustituye las listas de enrolled_courses y apunta cada clasificación pedida en `world.classifications`;
-// `world.stateCalls` apunta cada asignatura pedida a get_state; `world.folderEtags: false` sirve los PDF de la
+// `world.stateCalls` apunta cada asignatura pedida a get_state; `world.restricted`: cmids que get_state devuelve con
+// uservisible false; `world.folderEtags: false` sirve los PDF de la
 // carpeta sin Etag (ni Last-Modified). `page.folderRequests`: «MÉTODO url» de las peticiones a la página de la
 // carpeta y a sus archivos (se sirven por la red de prueba: routeMoodle).
 // En la página: window.__revs (cmid -> revisión, por defecto 1), __sizes, __etags (cmid -> Etag del archivo, en el
@@ -88,7 +89,8 @@ async function open(page, world) {
         firstCourse ??= args.courseid;
         world.stateCalls?.push(args.courseid);
         const ids = world.courses ? world.courses[args.courseid] ?? [] : args.courseid === firstCourse ? world.ids : [];
-        const cm = CMS.filter((c) => ids.includes(Number(c.id)));
+        const cm = CMS.filter((c) => ids.includes(Number(c.id)))
+          .map((c) => (world.restricted?.includes(Number(c.id)) ? { ...c, uservisible: false } : c));
         return [{ error: false, data: JSON.stringify({ ...state, cm }) }];
       },
       ...(world.enrolled && {
@@ -530,6 +532,22 @@ test.describe('menos huella: Etag, carpetas y asignaturas pasadas', () => {
     expect(world.classifications).toEqual(['inprogress', 'inprogress', 'past']);
     expect(world.stateCalls).toEqual([current.id, current.id, past.id]);
     expect(await files(page)).toEqual([expect.objectContaining({ cmid: R1, courseId: past.id, courseName: 'Asignatura pasada', status: 'ok' })]);
+  });
+
+  test('recurso con uservisible false: 0 peticiones y su registro se conserva', async ({ page }) => {
+    // R1, indexado antes de restringirse (con un Etag que ya no coincide); R2, restringido sin haberse indexado nunca.
+    // Moodle redirige view.php y pluginfile.php de un recurso restringido a la asignatura, y registra la visita.
+    await open(page, { ids: [R1, R2], restricted: [R1, R2] });
+    const old = { cmid: R1, courseId: COURSE.id, courseName: COURSE.fullname, fileName: `f${R1}.pdf`, url: stored(R1), revision: 1, fingerprint: 'etag:h1', indexedAt: 1, status: 'ok' };
+    await page.evaluate((file) => Idx.openStore().then((s) => s.putFile(file, ['Tema 1: la transformación de Laplace'])), old);
+    const before = await search(page, 'laplace');
+    await page.evaluate((id) => { window.__etags[id] = 'h2'; }, R1);
+
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 1 });
+    expect(await calls(page)).toMatchObject({ head: 0, probe: 0, get: 0, viewIds: [], getUrls: [] });
+    expect(await files(page)).toEqual([{ ...old, pages: 1 }]); // el de R1 intacto y nada de R2
+    expect(await search(page, 'laplace')).toEqual(before);
+    expect(before).toHaveLength(1);
   });
 
   test('carpetas que se muestran en la página del curso (sin url) o restringidas: no se abre su página', async ({ page }) => {

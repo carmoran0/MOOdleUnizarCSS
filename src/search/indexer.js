@@ -150,6 +150,12 @@ export async function runIndex({ onProgress, signal, includePast = false } = {})
 
     async function processResource({ course, item }) {
         const existing = await store.getFile(item.cmid);
+        // Restringido: Moodle redirige view.php y pluginfile.php a la asignatura (y registra la visita). Ninguna
+        // petición; sigue en la lista de la asignatura, así que lo ya indexado se queda como está.
+        if (item.uservisible === false) {
+            if (existing) report.unchanged++;
+            return;
+        }
         const base = { cmid: item.cmid, courseId: course.id, courseName: course.fullname };
         // Con huella, un HEAD a la URL guardada (pluginfile ignora su revisión: sirve el archivo actual)
         if (existing?.url && existing.fingerprint && existing.status !== 'error') {
