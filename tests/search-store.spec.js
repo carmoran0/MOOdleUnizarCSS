@@ -230,6 +230,57 @@ test.describe('índice local (IndexedDB + MiniSearch)', () => {
     expect(result.deleted).toEqual({ laplace: [], file: undefined, list: [] });
   });
 
+  test('updateFile cambia el registro y no las páginas (la búsqueda da lo mismo)', async ({ page }) => {
+    await open(page);
+    const result = await page.evaluate(async ({ file, pages }) => {
+      const store = await Search.openStore();
+      await store.putFile(file, pages);
+      const before = await store.search('laplace'); // construye el índice
+      await store.updateFile(file.cmid, { fingerprint: 'etag:h1' });
+      await store.updateFile(12345, { fingerprint: 'etag:x' }); // no existe: no hace nada
+      return {
+        before,
+        after: await store.search('laplace'),
+        fourier: await store.search('fourier'),
+        file: await store.getFile(file.cmid),
+        list: await store.listFiles(),
+      };
+    }, { file: FILE, pages: PAGES });
+
+    expect(result.before).toHaveLength(1);
+    expect(result.after).toEqual(result.before);
+    expect(result.fourier.map((h) => h.page)).toEqual([2]);
+    expect(result.file).toEqual({ ...FILE, pages: 2, fingerprint: 'etag:h1' });
+    expect(result.list).toEqual([result.file]);
+  });
+
+  test('putFile, search y deleteFile con cmid "77/Tema 1.pdf" no tocan las páginas del recurso 77', async ({ page }) => {
+    await open(page);
+    const result = await page.evaluate(async (file) => {
+      const store = await Search.openStore();
+      const hits = async (q) => (await store.search(q)).map((h) => `${h.cmid}#${h.page}`).sort();
+      const inFolder = { ...file, cmid: '77/Tema 1.pdf', fileName: 'Carpeta/Tema 1.pdf', revision: null };
+      await store.putFile({ ...file, cmid: 77 }, ['Tema 3: la transformación de Laplace', 'Series de Fourier']);
+      await store.putFile(inFolder, ['Laplace en la carpeta']);
+      const both = await hits('laplace');
+      await store.putFile(inFolder, ['Otra versión, con Fourier']); // sustituye solo sus páginas
+      const replaced = { laplace: await hits('laplace'), fourier: await hits('fourier') };
+      const [hit] = await store.search('version');
+      await store.deleteFile('77/Tema 1.pdf');
+      return {
+        both,
+        replaced,
+        hit,
+        deleted: { laplace: await hits('laplace'), fourier: await hits('fourier'), list: (await store.listFiles()).map((f) => f.cmid) },
+      };
+    }, FILE);
+
+    expect(result.both).toEqual(['77#1', '77/Tema 1.pdf#1']);
+    expect(result.replaced).toEqual({ laplace: ['77#1'], fourier: ['77#2', '77/Tema 1.pdf#1'] });
+    expect(result.hit).toMatchObject({ cmid: '77/Tema 1.pdf', fileName: 'Carpeta/Tema 1.pdf', page: 1 });
+    expect(result.deleted).toEqual({ laplace: ['77#1'], fourier: ['77#2'], list: [77] });
+  });
+
   test('los errores de escritura rechazan con un DOMException con nombre y no dejan nada a medias', async ({ page }) => {
     await open(page);
     const result = await page.evaluate(async ({ file, pages }) => {

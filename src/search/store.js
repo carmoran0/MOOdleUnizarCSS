@@ -105,6 +105,17 @@ function createStore(db) {
             });
         },
 
+        /** Mezcla `patch` en el registro del archivo sin tocar sus páginas. Si no existe, no hace nada. */
+        updateFile(cmid, patch) {
+            return write(['files'], (tx) => {
+                const files = tx.objectStore('files');
+                const req = files.get(cmid);
+                req.onsuccess = () => {
+                    if (req.result) files.put({ ...req.result, ...patch, cmid });
+                };
+            });
+        },
+
         getFile(cmid) {
             return request(db.transaction('files').objectStore('files').get(cmid));
         },
@@ -120,7 +131,10 @@ function createStore(db) {
             });
         },
 
-        /** Hits ordenados por relevancia: { cmid, fileName, courseName, url, page, snippet }. */
+        /**
+         * Hits ordenados por relevancia: { cmid, fileName, courseName, url, page, snippet }. `cmid` es un número
+         * (recurso) o un texto `${cmid de la carpeta}/${ruta}` (archivo dentro de una carpeta).
+         */
         async search(query, limit = 20) {
             if (!query.trim()) return [];
             const results = (await getIndex()).search(query).slice(0, limit);
