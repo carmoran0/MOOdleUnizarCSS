@@ -77,6 +77,37 @@ for (const target of targets) {
       await expect(page.locator(`${CARD} li`)).toHaveCount(0);
     });
 
+    test('a igualdad de novedades, el orden de Moodle aunque la primera asignatura termine la última', async ({ page }) => {
+      // get_state de la primera asignatura (900001, 1 novedad) tarda: termina después que la de 900003 (también 1)
+      await page.addInitScript(() => {
+        const realFetch = window.fetch;
+        window.fetch = async (input, init) => {
+          if (String(input).includes('core_courseformat_get_state') && String(init?.body).includes('"courseid":900001')) {
+            await new Promise((r) => setTimeout(r, 800));
+          }
+          return realFetch(input, init);
+        };
+      });
+      await open(page, target);
+      const items = page.locator(`${CARD} li a`);
+      await expect(items).toHaveText(['Asignatura 2', 'Asignatura 1', 'Asignatura 3']);
+    });
+
+    test('sin la lista de asignaturas (error que no es de sesión) → «No se pudo comprobar las novedades»', async ({ page }) => {
+      const boom = [{ error: true, exception: { errorcode: 'generalexceptionmessage', message: 'boom' } }];
+      await open(page, target, { ajax: { core_course_get_enrolled_courses_by_timeline_classification: boom } });
+      await expect(page.locator(CARD)).toContainText('No se pudo comprobar las novedades');
+      await expect(page.locator(CARD)).not.toContainText('Sin novedades');
+    });
+
+    test('ninguna asignatura comprobada (get_state falla en todas) → «No se pudo comprobar las novedades»', async ({ page }) => {
+      const boom = [{ error: true, exception: { errorcode: 'generalexceptionmessage', message: 'boom' } }];
+      await open(page, target, { ajax: { core_courseformat_get_state: boom } });
+      await expect(page.locator(CARD)).toContainText('No se pudo comprobar las novedades');
+      await expect(page.locator(CARD)).not.toContainText('Sin novedades');
+      await expect(page.locator(`${CARD} li`)).toHaveCount(0);
+    });
+
     test('nombre de asignatura con <img src=x onerror=window.__xss=1> → texto y window.__xss undefined', async ({ page }) => {
       const evil = '<img src=x onerror=window.__xss=1>';
       const data = { ...enrolled[0].data, courses: enrolled[0].data.courses.map((c) => (c.id === 900001 ? { ...c, fullname: evil } : c)) };

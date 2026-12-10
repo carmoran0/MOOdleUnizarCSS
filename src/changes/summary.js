@@ -7,7 +7,8 @@ import { fetchInProgressCourses, MoodleSessionError } from '../moodle/api.js';
 const CARD = 'section[data-mup="changes-summary"]';
 const CONCURRENCY = 2;
 
-// Una consulta por carga de página: { status: 'checking' | 'done' | 'session', rows: [{ id, fullname, count }] }
+// Una consulta por carga de página: { status: 'checking' | 'done' | 'failed' | 'session', rows: [{ id, fullname, count }] }.
+// 'failed': no hay lista de asignaturas o no se pudo comprobar ninguna.
 let state = null;
 let card = null;
 
@@ -27,13 +28,17 @@ async function run(current) {
     const courses = await fetchInProgressCourses();
     const found = [];
     let next = 0;
+    let checked = 0;
     const worker = async () => {
         while (current.status === 'checking' && next < courses.length) {
-            const course = courses[next++];
+            // La posición se toma antes de esperar: después, `next` ya depende de qué asignatura acabó antes
+            const order = next++;
+            const course = courses[order];
             try {
                 const { changes } = await checkCourse(course.id, Date.now(), { revisions: false });
+                checked++;
                 const count = countChanges(changes);
-                if (count > 0) found.push({ order: next, id: course.id, fullname: course.fullname, count });
+                if (count > 0) found.push({ order, id: course.id, fullname: course.fullname, count });
             } catch (err) {
                 if (err instanceof MoodleSessionError) current.status = 'session';
             }
@@ -42,14 +47,14 @@ async function run(current) {
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, courses.length) }, worker));
     // Estable: a igualdad de número, el orden de Moodle
     current.rows = found.sort((a, b) => b.count - a.count || a.order - b.order);
-    if (current.status === 'checking') current.status = 'done';
+    if (current.status === 'checking') current.status = checked > 0 || !courses.length ? 'done' : 'failed';
 }
 
 function start() {
     const current = { status: 'checking', rows: [] };
     state = current;
     run(current)
-        .catch((err) => { current.status = err instanceof MoodleSessionError ? 'session' : 'done'; })
+        .catch((err) => { current.status = err instanceof MoodleSessionError ? 'session' : 'failed'; })
         .then(() => render());
 }
 
@@ -60,6 +65,8 @@ function render() {
         card.append(el('p', {}, 'Comprobando…'));
     } else if (state.status === 'session') {
         card.append(el('p', { class: 'text-danger' }, 'Sesión caducada, recarga Moodle'));
+    } else if (state.status === 'failed') {
+        card.append(el('p', { class: 'text-danger' }, 'No se pudo comprobar las novedades'));
     } else if (!state.rows.length) {
         card.append(el('p', {}, 'Sin novedades en tus asignaturas.'));
     } else {

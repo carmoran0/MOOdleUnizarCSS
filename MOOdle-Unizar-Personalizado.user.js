@@ -39711,13 +39711,16 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const courses = await fetchInProgressCourses();
     const found = [];
     let next = 0;
+    let checked = 0;
     const worker = async () => {
       while (current.status === "checking" && next < courses.length) {
-        const course = courses[next++];
+        const order = next++;
+        const course = courses[order];
         try {
           const { changes } = await checkCourse(course.id, Date.now(), { revisions: false });
+          checked++;
           const count = countChanges(changes);
-          if (count > 0) found.push({ order: next, id: course.id, fullname: course.fullname, count });
+          if (count > 0) found.push({ order, id: course.id, fullname: course.fullname, count });
         } catch (err) {
           if (err instanceof MoodleSessionError) current.status = "session";
         }
@@ -39725,13 +39728,13 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     };
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY2, courses.length) }, worker));
     current.rows = found.sort((a2, b2) => b2.count - a2.count || a2.order - b2.order);
-    if (current.status === "checking") current.status = "done";
+    if (current.status === "checking") current.status = checked > 0 || !courses.length ? "done" : "failed";
   }
   function start() {
     const current = { status: "checking", rows: [] };
     state = current;
     run(current).catch((err) => {
-      current.status = err instanceof MoodleSessionError ? "session" : "done";
+      current.status = err instanceof MoodleSessionError ? "session" : "failed";
     }).then(() => render());
   }
   function render() {
@@ -39741,6 +39744,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       card.append(el2("p", {}, "Comprobando…"));
     } else if (state.status === "session") {
       card.append(el2("p", { class: "text-danger" }, "Sesión caducada, recarga Moodle"));
+    } else if (state.status === "failed") {
+      card.append(el2("p", { class: "text-danger" }, "No se pudo comprobar las novedades"));
     } else if (!state.rows.length) {
       card.append(el2("p", {}, "Sin novedades en tus asignaturas."));
     } else {
