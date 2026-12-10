@@ -148,8 +148,9 @@ export async function runIndex({ onProgress, signal, includePast = false } = {})
         } catch (e) {
             if (e instanceof MoodleSessionError) throw e;
             console.warn(`Moodle Unizar 2: buscador: no se pudo leer «${file.fileName}»:`, e);
-            // Con un registro previo se conserva (su texto sigue buscable y, al diferir la revisión o la huella, se reintenta).
-            if (!existing) await store.putFile({ ...file, status: 'error' }, []);
+            // Con un registro previo se conserva (su texto sigue buscable y, al diferir la revisión o la huella, se reintenta),
+            // salvo que no fuera un PDF ('other'): sin texto que conservar, queda como error con la huella de ahora.
+            if (!existing || existing.status === 'other') await store.putFile({ ...file, status: 'error' }, []);
             report.errors++;
             return;
         }
@@ -162,41 +163,59 @@ export async function runIndex({ onProgress, signal, includePast = false } = {})
         report.indexed++;
     }
 
+    // Recurso que no es un PDF de este Moodle (otro tipo de archivo, ningún archivo u otro origen): un registro sin
+    // páginas ('other', no sale en la búsqueda ni en el recuento) para no volver a abrir view.php en cada ejecución.
+    // Con URL y huella se comprueba con un HEAD a pluginfile, como los PDF; sin ellas no se vuelve a mirar.
+    const saveOther = (fields) => store.putFile({ ...fields, status: 'other', indexedAt: Date.now() }, []);
+
     async function processResource({ course, item }) {
         const existing = await store.getFile(item.cmid);
         // Restringido: Moodle redirige view.php y pluginfile.php a la asignatura (y registra la visita). Ninguna
         // petición; sigue en la lista de la asignatura, así que lo ya indexado se queda como está.
         if (item.uservisible === false) {
-            if (existing) report.unchanged++;
+            if (existing && existing.status !== 'other') report.unchanged++;
             return;
         }
+        const other = existing?.status === 'other';
+        if (other && !(existing.url && existing.fingerprint)) return;
         const base = { cmid: item.cmid, courseId: course.id, courseName: course.fullname };
-        // Con huella, un HEAD a la URL guardada (pluginfile ignora su revisión: sirve el archivo actual)
-        if (existing?.url && existing.fingerprint && existing.status !== 'error') {
+        // Con huella, un HEAD a la URL guardada (pluginfile ignora su revisión: sirve el archivo actual). Un PDF que no
+        // se pudo leer ('error') solo se vuelve a descargar si su huella cambia.
+        if (existing?.url && existing.fingerprint) {
             const probe = await probeFile(existing.url);
             if (probe.ok && probe.fingerprint) {
                 if (probe.fingerprint === existing.fingerprint) {
-                    report.unchanged++;
+                    if (!other) report.unchanged++;
                     return;
                 }
                 const { fileName, url, revision } = existing;
+                if (other && !isPdf({ fileName: '', mime: probe.mime })) {
+                    await saveOther({ ...base, fileName, url, revision, fingerprint: probe.fingerprint });
+                    return;
+                }
                 await save({ ...base, fileName, url, revision, fingerprint: probe.fingerprint }, existing, probe.size);
                 return;
             }
             // Ya no está en esa URL (otro nombre) o no hay huella: por view.php, como la primera vez
         }
         const resolved = await resolveResourceRevision(item.cmid);
-        if (!resolved) return; // no es un archivo de pluginfile
-        if (!isSameOrigin(resolved.url)) return; // solo se descarga de este mismo Moodle
+        // No es un archivo de pluginfile, o no es de este mismo Moodle (de otro origen no se descarga nada)
+        if (!resolved || !isSameOrigin(resolved.url)) {
+            await saveOther({ ...base, fileName: resolved?.fileName.split('/').pop() ?? null, url: null, revision: resolved?.revision ?? null, fingerprint: null });
+            return;
+        }
         const fileName = resolved.fileName.split('/').pop();
-        if (!isPdf({ fileName, mime: resolved.mime })) return;
-        if (existing && existing.revision === resolved.revision && existing.status !== 'error') {
+        const { url, revision, fingerprint, size } = resolved;
+        if (!isPdf({ fileName, mime: resolved.mime })) {
+            await saveOther({ ...base, fileName, url, revision, fingerprint });
+            return;
+        }
+        if (existing && !other && existing.revision === resolved.revision && existing.status !== 'error') {
             // Registro sin huella (de la 2.0.0): se guarda la de ahora para no volver a abrir view.php
             if (!existing.fingerprint && resolved.fingerprint) await store.updateFile(item.cmid, { fingerprint: resolved.fingerprint });
             report.unchanged++;
             return;
         }
-        const { url, revision, fingerprint, size } = resolved;
         await save({ ...base, fileName, url, revision, fingerprint }, existing, size);
     }
 

@@ -68,7 +68,9 @@ const { text: bundle } = (await esbuild.build({
 // carpeta sin Etag (ni Last-Modified). `page.folderRequests`: «MÉTODO url» de las peticiones a la página de la
 // carpeta y a sus archivos (se sirven por la red de prueba: routeMoodle).
 // En la página: window.__revs (cmid -> revisión, por defecto 1), __sizes, __etags (cmid -> Etag del archivo, en el
-// HEAD a view.php y en el HEAD al pluginfile), __gone (URL de pluginfile que da 404), __corrupt, __sessionDown
+// HEAD a view.php y en el HEAD al pluginfile), __docs (cmids cuyo archivo es f<id>.docx, no un PDF), __mimes (cmid ->
+// content-type del archivo), __nofile (cmids cuyo view.php no lleva a un archivo: resolve null), __gone (URL de
+// pluginfile que da 404), __corrupt, __sessionDown
 // (cmid -> 'login': el HEAD acaba en la página de login; 'cors': la redirección al SSO de otro host
 // hace fallar fetch con TypeError), __getLogin (cmid -> 'login' | 'html': el GET del PDF acaba en el
 // login o devuelve HTML), __folderLogin (la página de la carpeta acaba en el login) y contadores: HEAD a view.php
@@ -109,7 +111,7 @@ async function open(page, world) {
   await page.addScriptTag({ content: bundle });
   await page.evaluate(([path, emptyPdf]) => {
     Object.assign(window, {
-      __revs: {}, __sizes: {}, __etags: {}, __gone: [], __corrupt: [], __empty: [], __sessionDown: {}, __getLogin: {}, __foreign: [], __folderLogin: false,
+      __revs: {}, __sizes: {}, __etags: {}, __docs: [], __mimes: {}, __nofile: [], __gone: [], __corrupt: [], __empty: [], __sessionDown: {}, __getLogin: {}, __foreign: [], __folderLogin: false,
       __calls: { head: 0, probe: 0, get: 0, viewIds: [], getUrls: [], getCache: [] },
     });
     const LOGIN = 'https://moodle.unizar.es/add/login/index.php';
@@ -119,9 +121,11 @@ async function open(page, world) {
       return res;
     };
     const realFetch = window.fetch;
+    const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const fileName = (id) => `f${id}.${window.__docs.includes(id) ? 'docx' : 'pdf'}`;
     // Cabeceras del archivo f<id>.pdf (las mismas en el HEAD que acaba en él y en el HEAD directo)
     const fileHeaders = (id) => {
-      const headers = { 'content-type': 'application/pdf' };
+      const headers = { 'content-type': window.__mimes[id] ?? (window.__docs.includes(id) ? DOCX : 'application/pdf') };
       if (window.__sizes[id]) headers['content-length'] = String(window.__sizes[id]);
       if (window.__etags[id]) headers.etag = `"${window.__etags[id]}"`;
       return headers;
@@ -135,14 +139,15 @@ async function open(page, world) {
         window.__calls.viewIds.push(id);
         if (window.__sessionDown[id] === 'cors') throw new TypeError('Failed to fetch');
         if (window.__sessionDown[id] === 'login') return html(LOGIN);
+        if (window.__nofile.includes(id)) return html(url);
         const res = new Response(null, { status: 200, headers: fileHeaders(id) });
         const host = window.__foreign.includes(id) ? 'evil.example' : 'moodle.unizar.es';
-        Object.defineProperty(res, 'url', { value: `https://${host}/add/pluginfile.php/9/mod_resource/content/${window.__revs[id] ?? 1}/f${id}.pdf` });
+        Object.defineProperty(res, 'url', { value: `https://${host}/add/pluginfile.php/9/mod_resource/content/${window.__revs[id] ?? 1}/${fileName(id)}` });
         return res;
       }
       if (window.__folderLogin && url.includes('/mod/folder/view.php')) return html(LOGIN);
       if (url.includes('/pluginfile.php/9/')) {
-        const id = Number(url.match(/\/f(\d+)\.pdf/)[1]);
+        const id = Number(url.match(/\/f(\d+)\.\w+/)[1]);
         if (init?.method === 'HEAD') {
           window.__calls.probe++;
           if (window.__gone.includes(url)) return new Response(null, { status: 404 });
@@ -254,13 +259,102 @@ test.describe('indexador incremental', () => {
     });
   }
 
-  test('un archivo que acaba en otro origen no se descarga', async ({ page }) => {
+  test('un archivo que acaba en otro origen no se descarga ni se vuelve a abrir view.php', async ({ page }) => {
     await open(page, { ids: [R1] });
     await page.evaluate((id) => { window.__foreign.push(id); }, R1);
     expect(await run(page)).toEqual(REPORT);
     expect((await calls(page)).get).toBe(0);
-    expect(await files(page)).toEqual([]);
+    expect(await files(page)).toEqual([expect.objectContaining({ cmid: R1, status: 'other', url: null, pages: 0 })]);
     expect(page.externalRequests).toEqual([]);
+    expect(await run(page)).toEqual(REPORT);
+    expect((await calls(page)).head).toBe(1);
+  });
+
+  test('recurso que no es PDF: un HEAD a view.php la primera vez y ninguno en la siguiente ejecución', async ({ page }) => {
+    await open(page, { ids: [R1] });
+    await page.evaluate((id) => { window.__docs.push(id); window.__etags[id] = 'd1'; }, R1);
+    expect(await run(page)).toEqual(REPORT);
+    expect(await calls(page)).toMatchObject({ head: 1, get: 0 });
+    const [stub] = await files(page);
+    expect(stub).toMatchObject({ cmid: R1, status: 'other', fileName: `f${R1}.docx`, revision: 1, fingerprint: 'etag:d1', pages: 0, courseName: COURSE.fullname });
+    expect(stub.url).toContain(`/f${R1}.docx`);
+
+    expect(await run(page)).toEqual(REPORT);
+    expect(await calls(page)).toMatchObject({ head: 1, probe: 1, get: 0 }); // solo HEAD a pluginfile
+
+    // Otro archivo con el mismo nombre (otro Etag): se actualiza el stub, sin view.php ni descarga
+    await page.evaluate((id) => { window.__etags[id] = 'd2'; }, R1);
+    expect(await run(page)).toEqual(REPORT);
+    expect(await calls(page)).toMatchObject({ head: 1, probe: 2, get: 0 });
+    expect((await files(page))[0]).toMatchObject({ status: 'other', fingerprint: 'etag:d2' });
+
+    // El HEAD dice que ahora es un PDF: se descarga y se indexa, sin view.php
+    await page.evaluate((id) => { window.__etags[id] = 'd3'; window.__mimes[id] = 'application/pdf'; }, R1);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1 });
+    expect(await calls(page)).toMatchObject({ head: 1, probe: 3, get: 1 });
+    expect((await files(page))[0]).toMatchObject({ status: 'ok', fingerprint: 'etag:d3' });
+  });
+
+  test('recurso que no es PDF y cambia de nombre (404): se vuelve a abrir view.php una vez', async ({ page }) => {
+    await open(page, { ids: [R1] });
+    await page.evaluate((id) => { window.__docs.push(id); window.__etags[id] = 'd1'; }, R1);
+    await run(page);
+    // Ahora es f<id>.pdf: la URL guardada (f<id>.docx) da 404
+    await page.evaluate((id) => { window.__gone.push(`https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/1/f${id}.docx`); window.__docs.length = 0; window.__etags[id] = 'p1'; }, R1);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1 });
+    expect(await calls(page)).toMatchObject({ head: 2, probe: 1, get: 1 });
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 1 });
+    expect((await calls(page)).head).toBe(2);
+  });
+
+  test('recurso sin archivo (resolve null): no se vuelve a abrir view.php', async ({ page }) => {
+    await open(page, { ids: [R1] });
+    await page.evaluate((id) => { window.__nofile.push(id); }, R1);
+    expect(await run(page)).toEqual(REPORT);
+    expect((await calls(page)).head).toBe(1);
+    expect(await files(page)).toEqual([expect.objectContaining({ cmid: R1, status: 'other', url: null, pages: 0 })]);
+    expect(await run(page)).toEqual(REPORT);
+    expect(await run(page)).toEqual(REPORT);
+    expect(await calls(page)).toMatchObject({ head: 1, probe: 0, get: 0 });
+  });
+
+  test('PDF que no se pudo leer: la siguiente ejecución solo hace HEAD a pluginfile y no lo descarga si no cambia', async ({ page }) => {
+    await open(page, { ids: [R1] });
+    await page.evaluate((id) => { window.__etags[id] = 'e1'; window.__corrupt.push(id); }, R1);
+    expect(await run(page)).toEqual({ ...REPORT, errors: 1 });
+    expect((await files(page))[0]).toMatchObject({ status: 'error', fingerprint: 'etag:e1' });
+    expect(await calls(page)).toMatchObject({ head: 1, probe: 0, get: 1 });
+
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 1 });
+    expect(await calls(page)).toMatchObject({ head: 1, probe: 1, get: 1 });
+
+    // Archivo nuevo (otro Etag): se descarga, sin view.php
+    await page.evaluate((id) => { window.__etags[id] = 'e2'; window.__corrupt.length = 0; }, R1);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1 });
+    expect(await calls(page)).toMatchObject({ head: 1, probe: 2, get: 2 });
+    expect((await files(page))[0]).toMatchObject({ status: 'ok', fingerprint: 'etag:e2' });
+  });
+
+  test('el stub no sale en la búsqueda ni en el recuento', async ({ page }) => {
+    await open(page, { ids: [R1, R2] });
+    await page.evaluate((id) => { window.__docs.push(id); window.__etags[id] = 'd1'; }, R2);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1 });
+    const all = await files(page);
+    expect(all.map((f) => [f.cmid, f.status]).sort()).toEqual([[R1, 'ok'], [R2, 'other']].sort());
+    expect((await search(page, 'laplace')).map((h) => h.cmid)).toEqual([R1]);
+    expect((await search(page, `f${R2}`)).map((h) => h.cmid)).toEqual([]);
+    expect(all.filter((f) => f.status === 'ok')).toHaveLength(1); // lo que cuenta el pie («N PDFs indexados»)
+  });
+
+  test('un stub de un recurso eliminado se borra', async ({ page }) => {
+    const world = { ids: [R1, R2] };
+    await open(page, world);
+    await page.evaluate((id) => { window.__nofile.push(id); }, R2);
+    await run(page);
+    expect((await files(page)).map((f) => f.cmid).sort()).toEqual([R1, R2].sort());
+    world.ids = [R1];
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 1, removed: 1 });
+    expect((await files(page)).map((f) => f.cmid)).toEqual([R1]);
   });
 
   test('un recurso desaparecido se borra del índice', async ({ page }) => {

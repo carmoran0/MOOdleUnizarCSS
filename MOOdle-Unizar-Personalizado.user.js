@@ -38268,7 +38268,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       } catch (e2) {
         if (e2 instanceof MoodleSessionError) throw e2;
         console.warn(`Moodle Unizar 2: buscador: no se pudo leer «${file.fileName}»:`, e2);
-        if (!existing) await store.putFile({ ...file, status: "error" }, []);
+        if (!existing || existing.status === "other") await store.putFile({ ...file, status: "error" }, []);
         report.errors++;
         return;
       }
@@ -38280,36 +38280,48 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       await store.putFile({ ...file, status: "ok" }, pages);
       report.indexed++;
     }
+    const saveOther = (fields) => store.putFile({ ...fields, status: "other", indexedAt: Date.now() }, []);
     async function processResource({ course, item }) {
       const existing = await store.getFile(item.cmid);
       if (item.uservisible === false) {
-        if (existing) report.unchanged++;
+        if (existing && existing.status !== "other") report.unchanged++;
         return;
       }
+      const other = existing?.status === "other";
+      if (other && !(existing.url && existing.fingerprint)) return;
       const base = { cmid: item.cmid, courseId: course.id, courseName: course.fullname };
-      if (existing?.url && existing.fingerprint && existing.status !== "error") {
+      if (existing?.url && existing.fingerprint) {
         const probe = await probeFile(existing.url);
         if (probe.ok && probe.fingerprint) {
           if (probe.fingerprint === existing.fingerprint) {
-            report.unchanged++;
+            if (!other) report.unchanged++;
             return;
           }
           const { fileName: fileName2, url: url2, revision: revision2 } = existing;
+          if (other && !isPdf({ fileName: "", mime: probe.mime })) {
+            await saveOther({ ...base, fileName: fileName2, url: url2, revision: revision2, fingerprint: probe.fingerprint });
+            return;
+          }
           await save({ ...base, fileName: fileName2, url: url2, revision: revision2, fingerprint: probe.fingerprint }, existing, probe.size);
           return;
         }
       }
       const resolved = await resolveResourceRevision(item.cmid);
-      if (!resolved) return;
-      if (!isSameOrigin(resolved.url)) return;
+      if (!resolved || !isSameOrigin(resolved.url)) {
+        await saveOther({ ...base, fileName: resolved?.fileName.split("/").pop() ?? null, url: null, revision: resolved?.revision ?? null, fingerprint: null });
+        return;
+      }
       const fileName = resolved.fileName.split("/").pop();
-      if (!isPdf({ fileName, mime: resolved.mime })) return;
-      if (existing && existing.revision === resolved.revision && existing.status !== "error") {
+      const { url, revision, fingerprint, size } = resolved;
+      if (!isPdf({ fileName, mime: resolved.mime })) {
+        await saveOther({ ...base, fileName, url, revision, fingerprint });
+        return;
+      }
+      if (existing && !other && existing.revision === resolved.revision && existing.status !== "error") {
         if (!existing.fingerprint && resolved.fingerprint) await store.updateFile(item.cmid, { fingerprint: resolved.fingerprint });
         report.unchanged++;
         return;
       }
-      const { url, revision, fingerprint, size } = resolved;
       await save({ ...base, fileName, url, revision, fingerprint }, existing, size);
     }
     async function processFolderFile({ course, folder, path, url, key: key2 }) {
