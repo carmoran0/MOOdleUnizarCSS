@@ -12,9 +12,14 @@ const SECTIONS = [
 const NAV = '.secondary-navigation ul.nav-tabs[role=menubar]';
 const TAB = 'li[data-mup="changes-tab"]';
 const PANEL = 'dialog[data-mup="changes-panel"]';
+// Enlace a la asignatura que abre el panel al cargar (lo usa el resumen de Área personal)
+const OPEN_HASH = '#mup-novedades';
+const REVISIONS_HINT = 'Los PDF que se vuelven a subir con el mismo nombre no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones.';
 
-// Una consulta por asignatura y página: { promise, changes, sessionError }
+// Una consulta por asignatura y página: { promise, changes, sessionError, failedAt, revisions }
 const states = new Map();
+// OPEN_HASH abre el panel una sola vez por carga (applyChanges se repite con cada cambio del DOM)
+let openedFromHash = false;
 
 export const shouldRunChanges = (loc) => !isQuizPage(loc) && getSession().courseId != null && getSession().courseId !== 1;
 
@@ -30,12 +35,13 @@ function el(tag, props = {}, ...children) {
 
 const RETRY_MS = 60 * 1000;
 
-function startCheck(courseId) {
+// `revisions`: con «Detectar PDF resubidos»
+function startCheck(courseId, revisions) {
     let state = states.get(courseId);
     // Un fallo que no es de sesión puede reintentarse, como mucho una vez por minuto
     if (state && !(state.failedAt != null && Date.now() - state.failedAt >= RETRY_MS)) return state;
-    state = { changes: null, sessionError: false, failedAt: null };
-    state.promise = checkCourse(courseId)
+    state = { changes: null, sessionError: false, failedAt: null, revisions };
+    state.promise = checkCourse(courseId, Date.now(), { revisions })
         .then(({ changes }) => { state.changes = changes; })
         .catch((err) => {
             if (err instanceof MoodleSessionError) state.sessionError = true;
@@ -92,6 +98,7 @@ function renderPanel(courseId, dialog) {
             dialog.append(el('h3', { class: 'h5 mt-3' }, title), list);
         }
     }
+    if (!state.revisions) dialog.append(el('p', { class: 'small text-muted mt-3', 'data-mup': 'changes-hint' }, REVISIONS_HINT));
     const markBtn = el('button', { type: 'button', class: 'btn btn-primary me-2' }, 'Marcar como visto');
     markBtn.addEventListener('click', async () => {
         await markSeen(courseId);
@@ -133,7 +140,6 @@ function ensureTab(courseId) {
 }
 
 export function applyChanges(config) {
-    // Desactivada salvo que se active expresamente: abre cada recurso (Moodle lo registra como visita)
     if (config?.features?.enableChangeDetector !== true) {
         document.querySelector(TAB)?.remove();
         document.querySelector(PANEL)?.remove();
@@ -141,7 +147,12 @@ export function applyChanges(config) {
     }
     const { courseId } = getSession();
     if (courseId == null || courseId === 1) return;
-    startCheck(courseId);
+    startCheck(courseId, config.features.enableChangeRevisions === true);
     ensureTab(courseId);
     renderBadge(courseId);
+    // Antes de que acabe la comprobación, el panel dice «Comprobando…» y se actualiza al terminar
+    if (!openedFromHash && location.hash === OPEN_HASH) {
+        openedFromHash = true;
+        openPanel(courseId);
+    }
 }

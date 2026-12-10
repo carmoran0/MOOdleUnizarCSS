@@ -9,9 +9,11 @@ const KEY = 'mup:changes:900006';
 const state = JSON.parse(JSON.parse(readFileSync('tests/fixtures/moodle/ajax/get_state.json', 'utf8'))[0].data);
 const resources = state.cm.filter((c) => c.module === 'resource');
 const MISSING = resources[0]; // falta en la línea base -> nuevo
-const STALE = resources[1]; // otra revisión en la línea base -> actualizado
-// La función viene desactivada por defecto: los tests la activan explícitamente.
-const ON = { features: { enableChangeDetector: true } };
+const STALE = resources[1]; // otra revisión en la línea base -> actualizado (solo con «Detectar PDF resubidos»)
+// Novedades con «Detectar PDF resubidos», que viene desactivada: el HEAD a view.php da la revisión 1 y STALE sale
+// como actualizado. Sin ella (configuración por defecto) solo cuenta MISSING.
+const ON = { configVersion: 2, features: { enableChangeDetector: true, enableChangeRevisions: true } };
+const HINT = 'Los PDF que se vuelven a subir con el mismo nombre no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones.';
 
 // Línea base: todo lo del fixture con revisión 1 (la que devuelve el HEAD simulado), salvo
 // un ítem ausente y un PDF con otra revisión.
@@ -33,13 +35,16 @@ const targets = [
 ];
 
 // Playwright no enruta el destino de redirecciones: el HEAD de recursos se simula con un wrapper de fetch.
+// __views: peticiones a mod/resource/view.php (abrir un recurso: Moodle lo registra como visita).
 async function fakeHead(page) {
   await page.addInitScript(() => {
     const realFetch = window.fetch;
     window.__service = 0;
+    window.__views = 0;
     window.fetch = async (input, init) => {
       const url = String(input);
       if (url.includes('/lib/ajax/service.php')) window.__service++;
+      if (url.includes('/mod/resource/view.php')) window.__views++;
       const m = init?.method === 'HEAD' && url.match(/mod\/resource\/view\.php\?id=(\d+)&redirect=1/);
       if (!m) return realFetch(input, init);
       const res = new Response(null, { status: 200 });
@@ -125,10 +130,81 @@ for (const target of targets) {
       expect(await page.evaluate(() => window.__service)).toBe(0);
     });
 
+    // Guardada por esta versión (configVersion 2): sin configVersion sería de la 2.0.0, y la migración la activa
     test('enableChangeDetector:false -> sin pestaña', async ({ page }) => {
-      await open(page, target, { config: { features: { enableChangeDetector: false } } });
+      await open(page, target, { config: { configVersion: 2, features: { enableChangeDetector: false } } });
       await page.waitForTimeout(800);
       await expect(page.locator('li[data-mup="changes-tab"]')).toHaveCount(0);
+    });
+
+    test('sin configuración guardada: pestaña y 0 peticiones a mod/resource/view.php', async ({ page }) => {
+      const views = [];
+      page.on('request', (r) => { if (r.url().includes('/mod/resource/view.php')) views.push(r.url()); });
+      await open(page, target, { config: null });
+      const tab = page.locator('li[data-mup="changes-tab"]');
+      await expect(tab).toHaveCount(1);
+      await expect(tab.locator('.badge')).toHaveText('1'); // comprobación terminada: MISSING
+      expect(await page.evaluate(() => window.__views)).toBe(0);
+      expect(views).toEqual([]);
+    });
+
+    test('configuración 2.0.0 con enableChangeDetector false → pestaña visible', async ({ page }) => {
+      await open(page, target, { config: { features: { enableChangeDetector: false } } });
+      const tab = page.locator('li[data-mup="changes-tab"]');
+      await expect(tab).toBeVisible();
+      await expect(tab.locator('.badge')).toHaveText('1');
+      expect(await page.evaluate(() => window.__views)).toBe(0); // y sin «Detectar PDF resubidos»
+    });
+
+    test('sin resubidos se ve data-mup=changes-hint; con resubidos, no', async ({ page, context }) => {
+      await open(page, target, { config: null });
+      await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveText('1');
+      await page.locator('li[data-mup="changes-tab"] a').click();
+      const hint = page.locator('dialog[data-mup="changes-panel"] p[data-mup="changes-hint"]');
+      await expect(hint).toBeVisible();
+      await expect(hint).toHaveText(HINT);
+
+      const other = await context.newPage();
+      await open(other, target, { config: ON });
+      await expect(other.locator('li[data-mup="changes-tab"] .badge')).toHaveText('2');
+      await other.locator('li[data-mup="changes-tab"] a').click();
+      await expect(other.locator('dialog[data-mup="changes-panel"] h3')).toHaveText(['Nuevos', 'Actualizados']);
+      await expect(other.locator('[data-mup="changes-hint"]')).toHaveCount(0);
+    });
+
+    test('#mup-novedades abre el panel al cargar', async ({ page }) => {
+      // get_state retenido hasta __release(): el panel se abre antes de que termine la comprobación
+      await page.addInitScript(() => {
+        const realFetch = window.fetch;
+        const held = [];
+        window.__release = () => held.splice(0).forEach((go) => go());
+        window.fetch = (input, init) => (String(input).includes('/lib/ajax/service.php')
+          ? new Promise((go) => held.push(go)).then(() => realFetch(input, init))
+          : realFetch(input, init));
+      });
+      await open(page, target, { url: `${COURSE}#mup-novedades`, config: null });
+      const panel = page.locator('dialog[data-mup="changes-panel"]');
+      await expect(panel).toBeVisible();
+      await expect(panel).toContainText('Comprobando…');
+      await expect.poll(() => page.evaluate(() => window.__service)).toBe(1);
+      await page.evaluate(() => window.__release());
+      await expect(panel.locator('h3')).toHaveText(['Nuevos']);
+      await expect(panel.locator(`a[href="${MISSING.url}"]`)).toHaveText(MISSING.name);
+      await expect(panel).not.toContainText('Comprobando');
+
+      // Una vez por carga: cerrado, no vuelve a abrirse cuando se reaplica (mutaciones del DOM). Se quita la
+      // pestaña para ver que se ha reaplicado: applyChanges la vuelve a poner (y en esa misma llamada abriría el panel).
+      await panel.getByRole('button', { name: 'Cerrar' }).click();
+      await expect(panel).not.toBeVisible();
+      await page.waitForTimeout(700); // el observer se arma a los 500 ms
+      await page.evaluate(() => {
+        document.querySelector('li[data-mup="changes-tab"]').remove();
+        const a = document.createElement('a');
+        a.className = 'nav-link';
+        document.body.append(a);
+      });
+      await expect(page.locator('li[data-mup="changes-tab"]')).toHaveCount(1);
+      await expect(panel).not.toBeVisible();
     });
 
     test('fallo de red (HTTP 500): mensaje de error, sin «Comprobando…» ni contador', async ({ page }) => {

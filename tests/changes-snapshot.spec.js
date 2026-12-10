@@ -9,6 +9,8 @@ const resources = state.cm.filter((c) => c.module === 'resource').map((c) => Num
 const [R1, R2] = resources;
 const MIN = 60 * 1000;
 const T0 = 1_000_000_000_000;
+// Con «Detectar PDF resubidos» (por defecto, checkCourse no hace ningún HEAD)
+const REV = { revisions: true };
 
 const { text: bundle } = (await esbuild.build({
   stdin: {
@@ -24,15 +26,22 @@ const { text: bundle } = (await esbuild.build({
   alias: { '#platform': './tests/helpers/platform-stub.js' },
 })).outputFiles[0];
 
-// `world` (lado Node) controla lo que devuelve get_state; las revisiones se controlan en la pagina
-// (window.__revs: cmid -> numero | null | 'err' (HTTP 500); por defecto 1). Playwright no enruta el destino de
-// redirecciones, asi que el HEAD de recursos se simula con un wrapper de fetch (como en moodle-api.spec).
+// `world` (lado Node) controla lo que devuelve get_state (`restricted`: cmids con uservisible false); los archivos se
+// controlan en la pagina, por cmid: window.__revs = revision de la URL final de view.php (numero | null: no lleva a un
+// archivo | 'err': HTTP 500; por defecto 1); window.__etags = Etag del archivo (sin clave: ni Etag ni Last-Modified,
+// fingerprint null); window.__names = nombre del archivo (por defecto f<cmid>.pdf). Como resource_pluginfile,
+// pluginfile.php ignora la revision de la URL y da 404 si el nombre ya no es el del archivo.
+// Playwright no enruta el destino de redirecciones, asi que los HEAD se simulan con un wrapper de fetch (como en
+// moodle-api.spec). __calls: head = todos los HEAD, view = a mod/resource/view.php, file = a pluginfile.php,
+// course = peticiones a course/view.php (el fallback HTML).
 async function open(page, world) {
   await routeMoodle(page, {
     ajax: {
       core_courseformat_get_state: () => {
         if (world.fail) return [{ error: false, data: 'not-json' }];
-        const cm = [...state.cm, ...(world.extra || [])].map((c) => (world.rename?.[c.id] ? { ...c, name: world.rename[c.id] } : c));
+        const cm = [...state.cm, ...(world.extra || [])]
+          .map((c) => (world.rename?.[c.id] ? { ...c, name: world.rename[c.id] } : c))
+          .map((c) => (world.restricted?.includes(Number(c.id)) ? { ...c, uservisible: false } : c));
         const filtered = world.hide ? cm.filter((c) => !world.hide.includes(Number(c.id))) : cm;
         return [{ error: false, data: JSON.stringify({ ...state, cm: filtered }) }];
       },
@@ -42,29 +51,44 @@ async function open(page, world) {
   await page.addScriptTag({ content: bundle });
   await page.evaluate(() => {
     window.__revs = {};
-    window.__calls = { service: 0, head: 0, active: 0, maxActive: 0 };
+    window.__etags = {};
+    window.__names = {};
+    window.__calls = { service: 0, course: 0, head: 0, view: 0, file: 0, active: 0, maxActive: 0 };
     const realFetch = window.fetch;
+    const fileName = (cmid) => window.__names[cmid] ?? `f${cmid}.pdf`;
+    const headers = (cmid) => (window.__etags[cmid] != null ? { etag: `"${window.__etags[cmid]}"` } : {});
     window.fetch = async (input, init) => {
       const url = String(input);
-      if (url.includes('/lib/ajax/service.php')) window.__calls.service++;
-      const m = init?.method === 'HEAD' && url.match(/mod\/resource\/view\.php\?id=(\d+)&redirect=1/);
-      if (!m) return realFetch(input, init);
       const c = window.__calls;
-      c.head++; c.active++; c.maxActive = Math.max(c.maxActive, c.active);
+      if (url.includes('/lib/ajax/service.php')) c.service++;
+      if (url.includes('/course/view.php')) c.course++;
+      if (init?.method !== 'HEAD') return realFetch(input, init);
+      c.head++;
+      const view = url.match(/mod\/resource\/view\.php\?id=(\d+)&redirect=1/);
+      const file = url.match(/pluginfile\.php\/(\d+)\/mod_resource\/content\/\d+\/([^?]+)/);
+      if (!view && !file) return realFetch(input, init);
+      c[view ? 'view' : 'file']++; c.active++; c.maxActive = Math.max(c.maxActive, c.active);
       await new Promise((r) => setTimeout(r, 5));
       c.active--;
-      const rev = window.__revs[m[1]] ?? 1;
+      if (file) {
+        if (decodeURIComponent(file[2]) !== fileName(file[1])) return new Response(null, { status: 404 });
+        return new Response(null, { status: 200, headers: headers(file[1]) });
+      }
+      const cmid = view[1];
+      const rev = window.__revs[cmid] ?? 1;
       if (rev === 'err') return new Response(null, { status: 500 });
-      const res = new Response(null, { status: 200 });
-      Object.defineProperty(res, 'url', { value: rev === null ? 'https://moodle.unizar.es/add/x.html' : `https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/${rev}/f${m[1]}.pdf` });
+      const res = new Response(null, { status: 200, headers: headers(cmid) });
+      Object.defineProperty(res, 'url', { value: rev === null ? 'https://moodle.unizar.es/add/x.html' : `https://moodle.unizar.es/add/pluginfile.php/${cmid}/mod_resource/content/${rev}/${encodeURIComponent(fileName(cmid))}` });
       return res;
     };
   });
 }
 
-const check = (page, now) => page.evaluate((n) => Snap.checkCourse(900006, n), now);
+const check = (page, now, opts) => page.evaluate(([n, o]) => Snap.checkCourse(900006, n, o), [now, opts]);
 const stored = (page) => page.evaluate(() => window.__stubStorage['mup:changes:900006'] ?? null);
 const calls = (page) => page.evaluate(() => ({ ...window.__calls }));
+// Todos los recursos con Etag (el hash del contenido que envía Moodle)
+const withEtags = (page) => page.evaluate((ids) => { for (const id of ids) window.__etags[id] = `h${id}`; }, resources);
 const NEW_CM = { id: 99990001, name: 'Nuevo', module: 'resource', url: 'https://moodle.unizar.es/add/mod/resource/view.php?id=99990001', sectionid: state.cm[0].sectionid, sectionnumber: 0 };
 
 test.describe('instantaneas y diff', () => {
@@ -86,7 +110,7 @@ test.describe('instantaneas y diff', () => {
 
   test('primera visita: sin cambios y linea base guardada (con revisiones, maximo 4 en paralelo)', async ({ page }) => {
     await open(page, {});
-    const r = await check(page, T0);
+    const r = await check(page, T0, REV);
     expect(r.firstVisit).toBe(true);
     expect(await page.evaluate((c) => Snap.countChanges(c), r.changes)).toBe(0);
     const s = await stored(page);
@@ -101,11 +125,11 @@ test.describe('instantaneas y diff', () => {
   test('segunda visita tras 11 min: detecta anadido, renombrado y actualizado; markSeen lo limpia', async ({ page }) => {
     const world = {};
     await open(page, world);
-    await check(page, T0);
+    await check(page, T0, REV);
     world.extra = [NEW_CM];
     world.rename = { [R1]: 'Renombrado' };
     await page.evaluate((id) => { window.__revs[id] = 5; }, R2);
-    const r = await check(page, T0 + 11 * MIN);
+    const r = await check(page, T0 + 11 * MIN, REV);
     expect(r.firstVisit).toBe(false);
     expect(r.changes.added.map((i) => i.cmid)).toEqual([99990001]);
     expect(r.changes.renamed.map((x) => [x.item.cmid, x.oldName === 'Renombrado'])).toEqual([[R1, false]]);
@@ -113,7 +137,7 @@ test.describe('instantaneas y diff', () => {
     expect(r.changes.removed).toEqual([]);
 
     await page.evaluate(() => Snap.markSeen(900006));
-    const after = await check(page, T0 + 22 * MIN);
+    const after = await check(page, T0 + 22 * MIN, REV);
     expect(await page.evaluate((c) => Snap.countChanges(c), after.changes)).toBe(0);
   });
 
@@ -129,11 +153,11 @@ test.describe('instantaneas y diff', () => {
   test('a los 5 min no hay red y devuelve el mismo resultado', async ({ page }) => {
     const world = {};
     await open(page, world);
-    await check(page, T0);
+    await check(page, T0, REV);
     world.extra = [NEW_CM];
-    const first = await check(page, T0 + 11 * MIN);
+    const first = await check(page, T0 + 11 * MIN, REV);
     const before = await calls(page);
-    const again = await check(page, T0 + 16 * MIN);
+    const again = await check(page, T0 + 16 * MIN, REV);
     const after = await calls(page);
     expect(again).toEqual(first);
     expect(after.service).toBe(before.service);
@@ -159,7 +183,7 @@ test.describe('instantaneas y diff', () => {
   for (const [label, mode] of [['el HEAD acaba en el login', 'login'], ['la redireccion al SSO falla (TypeError)', 'cors']]) {
     test(`error de sesion al resolver una revision (${label}) deja el storage intacto`, async ({ page }) => {
       await open(page, {});
-      await check(page, T0);
+      await check(page, T0, REV);
       const before = await stored(page);
       await page.evaluate((mode) => {
         const f = window.fetch;
@@ -174,7 +198,7 @@ test.describe('instantaneas y diff', () => {
           return login();
         };
       }, mode);
-      const name = await page.evaluate(() => Snap.checkCourse(900006, 1_000_000_000_000 + 11 * 60000).then(() => 'ok', (e) => e.name));
+      const name = await page.evaluate(() => Snap.checkCourse(900006, 1_000_000_000_000 + 11 * 60000, { revisions: true }).then(() => 'ok', (e) => e.name));
       expect(name).toBe('MoodleSessionError');
       expect(await stored(page)).toBe(before);
     });
@@ -182,9 +206,9 @@ test.describe('instantaneas y diff', () => {
 
   test('revision no resoluble (null o error) conserva la anterior y no cuenta como actualizada', async ({ page }) => {
     await open(page, {});
-    await check(page, T0);
+    await check(page, T0, REV);
     await page.evaluate(([a, b]) => { window.__revs[a] = null; window.__revs[b] = 'err'; }, [R1, R2]);
-    const r = await check(page, T0 + 11 * MIN);
+    const r = await check(page, T0 + 11 * MIN, REV);
     expect(r.changes.updated).toEqual([]);
     const s = JSON.parse(await stored(page));
     expect(s.current.items[R1].revision).toBe(1);
@@ -193,16 +217,16 @@ test.describe('instantaneas y diff', () => {
 
   test('update detectado se conserva si la revision falla despues; tras markSeen no se re-reporta', async ({ page }) => {
     await open(page, {});
-    await check(page, T0);
+    await check(page, T0, REV);
     await page.evaluate((id) => { window.__revs[id] = 5; }, R1);
-    const c2 = await check(page, T0 + 11 * MIN);
+    const c2 = await check(page, T0 + 11 * MIN, REV);
     expect(c2.changes.updated.map((x) => x.item.cmid)).toEqual([R1]);
     await page.evaluate((id) => { window.__revs[id] = 'err'; }, R1);
-    const c3 = await check(page, T0 + 22 * MIN);
+    const c3 = await check(page, T0 + 22 * MIN, REV);
     expect(c3.changes.updated.map((x) => [x.item.cmid, x.oldRevision, x.item.revision])).toEqual([[R1, 1, 5]]);
     await page.evaluate(() => Snap.markSeen(900006));
     await page.evaluate((id) => { window.__revs[id] = 5; }, R1);
-    const c4 = await check(page, T0 + 33 * MIN);
+    const c4 = await check(page, T0 + 33 * MIN, REV);
     expect(await page.evaluate((c) => Snap.countChanges(c), c4.changes)).toBe(0);
   });
 
@@ -223,7 +247,7 @@ test.describe('instantaneas y diff', () => {
       const f = window.fetch;
       window.fetch = (u, i) => (i?.method === 'HEAD' ? new Promise((_, rej) => setTimeout(() => rej(new TypeError('Failed to fetch')), 20)).finally(() => window.__calls.head++) : f(u, i));
     });
-    const name = await page.evaluate(() => Snap.checkCourse(900006, 1_000_000_000_000).then(() => 'ok', (e) => e.name));
+    const name = await page.evaluate(() => Snap.checkCourse(900006, 1_000_000_000_000, { revisions: true }).then(() => 'ok', (e) => e.name));
     expect(name).toBe('MoodleSessionError');
     await page.waitForTimeout(200);
     expect((await calls(page)).head).toBeLessThan(resources.length);
@@ -253,9 +277,9 @@ test.describe('instantaneas y diff', () => {
     test('con linea base: removed vacio y lo no visto se conserva (no hay "anadidos" despues)', async ({ page }) => {
       const world = {};
       await open(page, world);
-      await check(page, T0);
+      await check(page, T0, REV);
       world.fail = true;
-      const partial = await check(page, T0 + 11 * MIN);
+      const partial = await check(page, T0 + 11 * MIN, REV);
       expect(partial.changes.removed).toEqual([]);
       expect(partial.changes.added).toEqual([]);
       const cur = JSON.parse(await stored(page)).current;
@@ -263,8 +287,163 @@ test.describe('instantaneas y diff', () => {
       expect(Object.keys(cur.items)).toHaveLength(state.cm.length);
       await page.evaluate(() => Snap.markSeen(900006));
       world.fail = false;
-      const full = await check(page, T0 + 22 * MIN);
+      const full = await check(page, T0 + 22 * MIN, REV);
       expect(await page.evaluate((c) => Snap.countChanges(c), full.changes)).toBe(0);
     });
+  });
+});
+
+test.describe('sin huella y PDF resubidos', () => {
+  test('sin revisions: 0 HEAD y detecta añadido, renombrado y eliminado', async ({ page }) => {
+    const world = {};
+    await open(page, world);
+    await check(page, T0);
+    world.extra = [NEW_CM];
+    world.rename = { [R1]: 'Renombrado' };
+    world.hide = [R2];
+    const r = await check(page, T0 + 11 * MIN);
+    expect(r.changes.added.map((i) => i.cmid)).toEqual([99990001]);
+    expect(r.changes.renamed.map((x) => x.item.cmid)).toEqual([R1]);
+    expect(r.changes.removed.map((i) => i.cmid)).toEqual([R2]);
+    expect(r.changes.updated).toEqual([]);
+    expect((await calls(page)).head).toBe(0);
+  });
+
+  test('restringido que pasa a disponible cuenta como añadido', async ({ page }) => {
+    const world = { restricted: [R1] };
+    await open(page, world);
+    await check(page, T0);
+    expect(JSON.parse(await stored(page)).baseline.items[R1].uservisible).toBe(false);
+    world.restricted = [];
+    const r = await check(page, T0 + 11 * MIN);
+    expect(r.changes.added.map((i) => i.cmid)).toEqual([R1]);
+    expect(await page.evaluate((c) => Snap.countChanges(c), r.changes)).toBe(1);
+  });
+
+  test('con revisions: la primera vez un HEAD a view.php por recurso; a los 11 min, 0 a view.php y uno a pluginfile por recurso', async ({ page }) => {
+    await open(page, {});
+    await withEtags(page);
+    await check(page, T0, REV);
+    let c = await calls(page);
+    expect([c.view, c.file]).toEqual([resources.length, 0]);
+    expect(JSON.parse(await stored(page)).current.items[R1]).toMatchObject({
+      revision: 1,
+      fileUrl: `https://moodle.unizar.es/add/pluginfile.php/${R1}/mod_resource/content/1/f${R1}.pdf`,
+      fingerprint: `etag:h${R1}`,
+    });
+    await check(page, T0 + 11 * MIN, REV);
+    c = await calls(page);
+    expect([c.view, c.file]).toEqual([resources.length, resources.length]);
+  });
+
+  test('fingerprint distinto → 1 updated; igual → 0', async ({ page }) => {
+    await open(page, {});
+    await withEtags(page);
+    await check(page, T0, REV);
+    const same = await check(page, T0 + 11 * MIN, REV);
+    expect(same.changes.updated).toEqual([]);
+    // Resubido con el mismo nombre: misma URL (y revisión), otro contenido
+    await page.evaluate((id) => { window.__etags[id] = 'otro'; }, R1);
+    const r = await check(page, T0 + 22 * MIN, REV);
+    expect(r.changes.updated.map((x) => [x.item.cmid, x.item.fingerprint])).toEqual([[R1, 'etag:otro']]);
+    expect((await calls(page)).view).toBe(resources.length); // sin volver a abrir view.php
+  });
+
+  test('probeFile 404 → un HEAD a view.php solo para ese recurso', async ({ page }) => {
+    await open(page, {});
+    await withEtags(page);
+    await check(page, T0, REV);
+    // Sustituido por un archivo con otro nombre: la URL guardada ya no existe
+    await page.evaluate((id) => { window.__names[id] = 'Tema 1 v2.pdf'; window.__etags[id] = 'v2'; window.__revs[id] = 2; }, R1);
+    const before = await calls(page);
+    const r = await check(page, T0 + 11 * MIN, REV);
+    const after = await calls(page);
+    expect([after.view - before.view, after.file - before.file]).toEqual([1, resources.length]);
+    expect(JSON.parse(await stored(page)).current.items[R1]).toMatchObject({
+      revision: 2,
+      fileUrl: `https://moodle.unizar.es/add/pluginfile.php/${R1}/mod_resource/content/2/Tema%201%20v2.pdf`,
+      fingerprint: 'etag:v2',
+    });
+    expect(r.changes.updated.map((x) => x.item.cmid)).toEqual([R1]);
+  });
+
+  test('fingerprint null en todas las respuestas → compara revisiones y no da falsos updated', async ({ page }) => {
+    await open(page, {}); // ni Etag ni Last-Modified
+    await check(page, T0, REV);
+    const r = await check(page, T0 + 11 * MIN, REV);
+    expect(r.changes.updated).toEqual([]);
+    const c = await calls(page);
+    expect([c.view, c.file]).toEqual([2 * resources.length, 0]); // sin huella no hay con qué comparar en pluginfile.php
+    await page.evaluate((id) => { window.__revs[id] = 5; }, R2);
+    const r3 = await check(page, T0 + 22 * MIN, REV);
+    expect(r3.changes.updated.map((x) => [x.item.cmid, x.oldRevision, x.item.revision])).toEqual([[R2, 1, 5]]);
+  });
+
+  test('Etag que deja de llegar (proxy): vuelve a view.php y no da falsos updated', async ({ page }) => {
+    await open(page, {});
+    await withEtags(page);
+    await check(page, T0, REV);
+    await page.evaluate(() => { window.__etags = {}; });
+    const before = await calls(page);
+    const r = await check(page, T0 + 11 * MIN, REV);
+    const after = await calls(page);
+    expect(r.changes.updated).toEqual([]);
+    expect([after.view - before.view, after.file - before.file]).toEqual([resources.length, resources.length]);
+  });
+
+  test('throttles separados', async ({ page }) => {
+    await open(page, {});
+    await withEtags(page);
+    await check(page, T0, REV);
+    // Peticiones de una comprobación a los `min` minutos de T0
+    const at = async (min, opts) => {
+      const before = await calls(page);
+      await check(page, T0 + min * MIN, opts);
+      const after = await calls(page);
+      return { service: after.service - before.service, view: after.view - before.view, file: after.file - before.file };
+    };
+    const none = { service: 0, view: 0, file: 0 };
+    // Sin huella a los 2 min de una completa: ni HEAD (ni get_state)
+    expect(await at(2)).toEqual(none);
+    // Sin huella pasados 10 min: get_state y ningún HEAD
+    expect(await at(11)).toEqual({ service: 1, view: 0, file: 0 });
+    // Completa 5 min después de esa sin huella (16 después de la última completa): un HEAD a pluginfile.php por
+    // recurso, con el archivo que la sin huella conservó de la instantánea anterior
+    expect(await at(16, REV)).toEqual({ service: 1, view: 0, file: resources.length });
+    // A los 2 y 4 min de esa completa: nada, ni sin huella ni completa
+    expect(await at(18)).toEqual(none);
+    expect(await at(20, REV)).toEqual(none);
+  });
+
+  test('htmlFallback false con get_state en 500 → rechaza, 0 peticiones a course/view.php y storage igual', async ({ page }) => {
+    await open(page, {});
+    await check(page, T0);
+    const before = await stored(page);
+    await page.evaluate(() => {
+      const f = window.fetch;
+      window.fetch = (u, i) => (String(u).includes('service.php')
+        ? Promise.resolve(new Response('<html>Error</html>', { status: 500, headers: { 'content-type': 'text/html' } }))
+        : f(u, i));
+    });
+    const result = await page.evaluate((now) => Snap.checkCourse(900006, now, { htmlFallback: false }).then(() => 'ok', (e) => `${e.name}: ${e.message}`), T0 + 11 * MIN);
+    expect(result).toBe('Error: core_courseformat_get_state: HTTP 500');
+    expect((await calls(page)).course).toBe(0);
+    expect(await stored(page)).toBe(before);
+  });
+
+  test('sesion caducada en el HEAD a pluginfile.php: MoodleSessionError, sin abrir view.php y storage intacto', async ({ page }) => {
+    await open(page, {});
+    await withEtags(page);
+    await check(page, T0, REV);
+    const before = await stored(page);
+    await page.evaluate(() => {
+      const f = window.fetch;
+      // La redirección al SSO la corta CORS: TypeError
+      window.fetch = (u, i) => (i?.method === 'HEAD' && String(u).includes('/pluginfile.php/') ? Promise.reject(new TypeError('Failed to fetch')) : f(u, i));
+    });
+    const name = await page.evaluate((now) => Snap.checkCourse(900006, now, { revisions: true }).then(() => 'ok', (e) => e.name), T0 + 11 * MIN);
+    expect(name).toBe('MoodleSessionError');
+    expect(await stored(page)).toBe(before);
+    expect((await calls(page)).view).toBe(resources.length);
   });
 });

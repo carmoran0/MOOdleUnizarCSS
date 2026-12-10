@@ -29,7 +29,7 @@ export const DEFAULT_CONFIG = {
         enableCustomParagraph: true,
         enableCustomFont: true,
         enableOneko: true,
-        enableChangeDetector: false,
+        enableChangeDetector: true,
         enableChangeRevisions: false,
         enableNavSearch: true,
         enableSearch: false,
@@ -51,11 +51,13 @@ export const DEFAULT_CONFIG = {
 
 // Configuración guardada sin versión (1.9.x, 2.0.0) o de una versión anterior: las claves de `features` que
 // falten salen de DEFAULT_CONFIG. En la 2.0.0, Novedades abría cada archivo para ver si se había resubido: quien
-// la tenía activada conserva esa comprobación, que ahora es «Detectar PDF resubidos».
+// la tenía activada conserva esa comprobación, que ahora es «Detectar PDF resubidos». Novedades ya no deja rastro
+// y queda activada para todos.
 export function migrateConfig(saved) {
     const features = { ...DEFAULT_CONFIG.features, ...saved?.features };
     if (!(saved?.configVersion >= CONFIG_VERSION)) {
         features.enableChangeRevisions = saved?.features?.enableChangeDetector === true;
+        features.enableChangeDetector = true;
     }
     return { ...saved, features, configVersion: CONFIG_VERSION };
 }
