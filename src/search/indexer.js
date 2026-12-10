@@ -1,6 +1,8 @@
-// Indexado incremental de los PDF de las asignaturas en curso (texto -> store local).
+// Indexado incremental de los PDF de las asignaturas (texto -> store local): los recursos y los PDF dentro de
+// carpetas, de las asignaturas en curso y, si se pide, también de las pasadas.
 import { storage } from '#platform';
-import { fetchInProgressCourses, fetchCourseItems, resolveResourceRevision, isLoginUrl, isSameOrigin, MoodleSessionError } from '../moodle/api.js';
+import { fetchCourses, fetchCourseItems, resolveResourceRevision, probeFile, isLoginUrl, isSameOrigin, MoodleSessionError } from '../moodle/api.js';
+import { fetchFolderFiles } from '../moodle/folder.js';
 import { extractPdfPages } from './pdftext.js';
 import { openStore } from './store.js';
 
@@ -11,7 +13,8 @@ const CONCURRENCY = 2;
 const REFRESH_AFTER = 24 * 60 * 60 * 1000;
 const FAILURE_BACKOFF = 6 * 60 * 60 * 1000;
 
-const isPdf = ({ fileName, mime }) => /\.pdf$/i.test(fileName) || mime === 'application/pdf';
+const PDF_NAME = /\.pdf$/i;
+const isPdf = ({ fileName, mime }) => PDF_NAME.test(fileName) || mime === 'application/pdf';
 const isQuota = (e) => e?.name === 'QuotaExceededError';
 
 /** `true` si hubo una ejecución hace más de 24 h y no hay un fallo total en las últimas 6 h. */
@@ -22,11 +25,35 @@ export async function needsRefresh(now = Date.now()) {
     return typeof last === 'number' && now - last > REFRESH_AFTER;
 }
 
+/** Asignaturas en curso y, con `includePast`, también las pasadas (sin repetir ninguna). */
+async function listCourses(includePast) {
+    const courses = await fetchCourses('inprogress');
+    if (!includePast) return courses;
+    const ids = new Set(courses.map((c) => c.id));
+    return [...courses, ...(await fetchCourses('past')).filter((c) => !ids.has(c.id))];
+}
+
+// Texto por páginas de un PDF de pluginfile.php. Sin la caché del navegador: Moodle deja guardar sus archivos
+// horas, y la misma URL (la de un archivo de carpeta o la guardada de un recurso) sirve ya el contenido nuevo.
+async function downloadPages(url) {
+    const response = await fetch(url, { cache: 'no-cache' });
+    // Sesión caducada: pluginfile redirige al login, o sirve su HTML en vez del archivo
+    if (isLoginUrl(response.url)) throw new MoodleSessionError('pluginfile: redirige al login (sesión caducada)');
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    if (/^text\/html\b/i.test(response.headers.get('content-type') || '')) {
+        throw new MoodleSessionError('pluginfile: HTML en vez del archivo (sesión caducada?)');
+    }
+    return extractPdfPages(await response.arrayBuffer());
+}
+
 /**
- * Indexa los PDF nuevos o con otra revisión. Devuelve el balance; una sesión caducada o la cuota
- * llena paran la ejecución (sin borrar nada) y conservan lo ya indexado.
+ * Indexa los PDF nuevos o cambiados. Con la huella guardada (Etag, o Last-Modified y tamaño) basta un HEAD a
+ * pluginfile.php para saber si un archivo ha cambiado, sin visita ni completado en Moodle; sin ella (la primera
+ * vez, un registro de la 2.0.0 o un servidor que no la envía) el recurso se abre con view.php y se compara su
+ * revisión. Devuelve el balance; una sesión caducada o la cuota llena paran la ejecución (sin borrar nada) y
+ * conservan lo ya indexado.
  */
-export async function runIndex({ onProgress, signal } = {}) {
+export async function runIndex({ onProgress, signal, includePast = false } = {}) {
     const report = { indexed: 0, unchanged: 0, skipped: 0, empty: 0, errors: 0, removed: 0, sessionExpired: false };
     const store = await openStore();
     let stopped = false;
@@ -37,11 +64,32 @@ export async function runIndex({ onProgress, signal } = {}) {
         return false;
     };
 
-    // 1. Qué recursos hay. Solo las asignaturas con lista completa permiten borrar lo que falte.
+    // 1. Qué hay: los recursos y los PDF de cada carpeta (cada uno, una tarea). Solo las asignaturas con la lista
+    // completa permiten borrar lo que falte.
     const tasks = [];
-    const complete = new Map(); // courseId -> Set<cmid> vigentes
+    const complete = new Map(); // courseId -> Set de claves vigentes: cmid del recurso o `${cmid de la carpeta}/${ruta}`
+
+    // Añade los PDF de la carpeta; false si su página no se pudo leer (la sesión caducada se lanza).
+    async function addFolder(course, folder, current) {
+        let found;
+        try {
+            found = await fetchFolderFiles(folder.cmid);
+        } catch (e) {
+            if (e instanceof MoodleSessionError) throw e;
+            console.warn(`Moodle Unizar 2: buscador: no se pudo abrir la carpeta «${folder.name}»:`, e);
+            return false;
+        }
+        for (const { path, url } of found) {
+            const key = `${folder.cmid}/${path}`;
+            if (!PDF_NAME.test(path) || current.has(key)) continue;
+            current.add(key);
+            tasks.push({ course, folder, path, url, key, name: `${folder.name}/${path}` });
+        }
+        return true;
+    }
+
     try {
-        for (const course of await fetchInProgressCourses()) {
+        for (const course of await listCourses(includePast)) {
             if (signal?.aborted) { stopped = true; break; }
             let list;
             try {
@@ -50,58 +98,43 @@ export async function runIndex({ onProgress, signal } = {}) {
                 if (stopOn(e)) break;
                 continue; // esta asignatura falla: no se indexa ni se le borra nada
             }
-            const resources = list.items.filter((i) => i.modname === 'resource');
-            if (list.complete) complete.set(course.id, new Set(resources.map((i) => i.cmid)));
-            for (const item of resources) tasks.push({ course, item });
+            const current = new Set();
+            let listed = list.complete;
+            for (const item of list.items) {
+                if (item.modname === 'resource') {
+                    current.add(item.cmid);
+                    tasks.push({ course, item, name: item.name });
+                } else if (item.modname === 'folder' && item.url && item.uservisible !== false) {
+                    // Las que se muestran en la página del curso (sin url) y las restringidas no se abren:
+                    // Moodle las redirige a la asignatura. Si una falla, no se sabe qué falta en la asignatura.
+                    if (!(await addFolder(course, item, current))) listed = false;
+                }
+            }
+            if (listed) complete.set(course.id, current);
         }
     } catch (e) {
         if (!stopOn(e)) throw e;
     }
 
-    // 2. Procesar cada recurso (concurrencia 2).
+    // 2. Procesar cada tarea (concurrencia 2).
     let done = 0;
     const total = tasks.length;
 
-    async function process({ course, item }) {
-        const resolved = await resolveResourceRevision(item.cmid);
-        if (!resolved) return; // no es un archivo de pluginfile
-        if (!isSameOrigin(resolved.url)) return; // solo se descarga de este mismo Moodle
-        const fileName = resolved.fileName.split('/').pop();
-        if (!isPdf({ fileName, mime: resolved.mime })) return;
-
-        const existing = await store.getFile(item.cmid);
-        if (existing && existing.revision === resolved.revision && existing.status !== 'error') {
-            report.unchanged++;
-            return;
-        }
-        const file = {
-            cmid: item.cmid,
-            courseId: course.id,
-            courseName: course.fullname,
-            fileName,
-            url: resolved.url,
-            revision: resolved.revision,
-            indexedAt: Date.now(),
-        };
-        if (resolved.size > MAX_SIZE) {
+    // Guarda el archivo: si pasa de 25 MB, sin descargarlo; si no, con el texto de sus páginas.
+    async function save(fields, existing, size) {
+        const file = { ...fields, indexedAt: Date.now() };
+        if (size > MAX_SIZE) {
             await store.putFile({ ...file, status: 'skipped' }, []);
             report.skipped++;
             return;
         }
         let pages;
         try {
-            const response = await fetch(resolved.url);
-            // Sesión caducada: pluginfile redirige al login, o sirve su HTML en vez del archivo
-            if (isLoginUrl(response.url)) throw new MoodleSessionError('pluginfile: redirige al login (sesión caducada)');
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            if (/^text\/html\b/i.test(response.headers.get('content-type') || '')) {
-                throw new MoodleSessionError('pluginfile: HTML en vez del archivo (sesión caducada?)');
-            }
-            pages = await extractPdfPages(await response.arrayBuffer());
+            pages = await downloadPages(file.url);
         } catch (e) {
             if (e instanceof MoodleSessionError) throw e;
-            console.warn(`Moodle Unizar 2: buscador: no se pudo leer «${fileName}»:`, e);
-            // Con un registro previo se conserva (su texto sigue buscable y, al diferir la revisión, se reintenta).
+            console.warn(`Moodle Unizar 2: buscador: no se pudo leer «${file.fileName}»:`, e);
+            // Con un registro previo se conserva (su texto sigue buscable y, al diferir la revisión o la huella, se reintenta).
             if (!existing) await store.putFile({ ...file, status: 'error' }, []);
             report.errors++;
             return;
@@ -115,25 +148,72 @@ export async function runIndex({ onProgress, signal } = {}) {
         report.indexed++;
     }
 
+    async function processResource({ course, item }) {
+        const existing = await store.getFile(item.cmid);
+        const base = { cmid: item.cmid, courseId: course.id, courseName: course.fullname };
+        // Con huella, un HEAD a la URL guardada (pluginfile ignora su revisión: sirve el archivo actual)
+        if (existing?.url && existing.fingerprint && existing.status !== 'error') {
+            const probe = await probeFile(existing.url);
+            if (probe.ok && probe.fingerprint) {
+                if (probe.fingerprint === existing.fingerprint) {
+                    report.unchanged++;
+                    return;
+                }
+                const { fileName, url, revision } = existing;
+                await save({ ...base, fileName, url, revision, fingerprint: probe.fingerprint }, existing, probe.size);
+                return;
+            }
+            // Ya no está en esa URL (otro nombre) o no hay huella: por view.php, como la primera vez
+        }
+        const resolved = await resolveResourceRevision(item.cmid);
+        if (!resolved) return; // no es un archivo de pluginfile
+        if (!isSameOrigin(resolved.url)) return; // solo se descarga de este mismo Moodle
+        const fileName = resolved.fileName.split('/').pop();
+        if (!isPdf({ fileName, mime: resolved.mime })) return;
+        if (existing && existing.revision === resolved.revision && existing.status !== 'error') {
+            // Registro sin huella (de la 2.0.0): se guarda la de ahora para no volver a abrir view.php
+            if (!existing.fingerprint && resolved.fingerprint) await store.updateFile(item.cmid, { fingerprint: resolved.fingerprint });
+            report.unchanged++;
+            return;
+        }
+        const { url, revision, fingerprint, size } = resolved;
+        await save({ ...base, fileName, url, revision, fingerprint }, existing, size);
+    }
+
+    // PDF de una carpeta: su URL no lleva revisión, así que solo cuenta la huella del HEAD.
+    async function processFolderFile({ course, folder, path, url, key }) {
+        const existing = await store.getFile(key);
+        const probe = await probeFile(url);
+        if (!probe.ok) throw new Error(`HTTP ${probe.status}`);
+        // Sin huella no se sabe si ha cambiado: con un registro de la misma URL no se descarga en cada ejecución
+        const same = probe.fingerprint ? probe.fingerprint === existing?.fingerprint : existing?.url === url;
+        if (existing && existing.status !== 'error' && same) {
+            report.unchanged++;
+            return;
+        }
+        const file = { cmid: key, courseId: course.id, courseName: course.fullname, fileName: `${folder.name}/${path}`, url, revision: null, fingerprint: probe.fingerprint };
+        await save(file, existing, probe.size);
+    }
+
     let next = 0;
     async function worker() {
         while (!stopped && !signal?.aborted && next < total) {
             const task = tasks[next++];
             try {
-                await process(task);
+                await (task.key ? processFolderFile(task) : processResource(task));
             } catch (e) {
                 if (!stopOn(e)) {
                     report.errors++;
-                    console.warn(`Moodle Unizar 2: buscador: falló «${task.item.name}»:`, e);
+                    console.warn(`Moodle Unizar 2: buscador: falló «${task.name}»:`, e);
                 }
             }
-            onProgress?.({ done: ++done, total, current: task.item.name });
+            onProgress?.({ done: ++done, total, current: task.name });
         }
     }
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
     if (signal?.aborted) stopped = true;
 
-    // 3. Recursos que ya no existen en asignaturas con lista completa.
+    // 3. Recursos y archivos de carpeta que ya no existen en asignaturas con lista completa.
     if (!stopped) {
         for (const file of await store.listFiles()) {
             const current = complete.get(file.courseId);

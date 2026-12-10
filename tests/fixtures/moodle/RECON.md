@@ -17,6 +17,7 @@ Capturado con la sesión de un alumno en `https://moodle.unizar.es/add`. Saneado
 | `course-view.html` | `/add/course/view.php?id=900006` | solo **4** `li.activity` en el HTML servido (el resto se carga por JS) |
 | `course-participants.html` | `/add/user/index.php?id=900006` | tabla de participantes quitada; barra secundaria intacta |
 | `quiz.html` | servir en `/add/mod/quiz/view.php?id=…` | **sintético**: copia de participantes con `body#page-mod-quiz-view.path-mod-quiz` (no había cuestionarios en las asignaturas en curso) |
+| `folder-view.html` | servir en `/add/mod/folder/view.php?id=…` | **sintético**: el árbol de `mod/folder/renderer.php` (`div.foldertree > .filemanager > ul > li`, archivos en `a[href]` con `span.fp-filename`) de «Carpeta de prueba» (cmid `990001`, contexto `17357001`): subcarpeta «Prácticas» con `P1.pdf`, `Tema 1.pdf` y un `.docx`, enlaces `…/pluginfile.php/17357001/mod_folder/content/0/<ruta>?forcedownload=1`; en la descripción, un enlace repetido sin `forcedownload` y otro de otro origen |
 | `ajax/get_state.json` | `core_courseformat_get_state {courseid:900006}` | respuesta completa de `service.php` |
 | `ajax/enrolled_courses.json` | `core_course_get_enrolled_courses_by_timeline_classification` | 10 asignaturas, `summary`/`courseimage` vaciados |
 | `ajax/ajax-login-error.json` | `service.php` con `sesskey` falso | `errorcode: "invalidsesskey"` |
