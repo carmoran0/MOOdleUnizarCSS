@@ -110,7 +110,7 @@ async function takeSnapshot(courseId, prior, now, { revisions, htmlFallback }) {
  * fillBaselineFiles). Cada modo tiene su throttle de 10 min: lastCheckedAt (cualquier comprobación) y
  * lastRevisionCheckAt (las que miran los archivos). `htmlFallback`: ver fetchCourseItems.
  */
-export async function checkCourse(courseId, now = Date.now(), { revisions = false, htmlFallback = true } = {}) {
+export async function checkCourse(courseId, now = Date.now(), { revisions = false, htmlFallback = false } = {}) {
   const stored = await storage.get(key(courseId));
   if (stored && now - stored.lastCheckedAt < THROTTLE_MS && (!revisions || now - stored.lastRevisionCheckAt < THROTTLE_MS)) {
     return { changes: stored.lastResult, firstVisit: !stored.baseline };

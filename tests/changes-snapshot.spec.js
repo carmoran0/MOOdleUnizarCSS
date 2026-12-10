@@ -11,6 +11,8 @@ const MIN = 60 * 1000;
 const T0 = 1_000_000_000_000;
 // Con «Detectar PDF resubidos» (por defecto, checkCourse no hace ningún HEAD)
 const REV = { revisions: true };
+// Con el respaldo HTML (course/view.php), que ningún llamador pide: lo usan los tests de listas incompletas
+const FALLBACK = { htmlFallback: true };
 
 const { text: bundle } = (await esbuild.build({
   stdin: {
@@ -238,7 +240,7 @@ test.describe('instantaneas y diff', () => {
     world.extra = [NEW_CM];
     await check(page, T0 + 11 * MIN);
     world.fail = true;
-    const c3 = await check(page, T0 + 22 * MIN);
+    const c3 = await check(page, T0 + 22 * MIN, FALLBACK);
     expect(c3.changes.added.map((i) => i.cmid)).toEqual([99990001]);
   });
 
@@ -258,14 +260,14 @@ test.describe('instantaneas y diff', () => {
     test('primera visita: no guarda linea base, si lastCheckedAt (throttle)', async ({ page }) => {
       const world = { fail: true };
       await open(page, world);
-      const r = await check(page, T0);
+      const r = await check(page, T0, FALLBACK);
       expect(r.firstVisit).toBe(true);
       expect(await page.evaluate((c) => Snap.countChanges(c), r.changes)).toBe(0);
       const s = JSON.parse(await stored(page));
       expect(s.baseline).toBeNull();
       expect(s.lastCheckedAt).toBe(T0);
       const before = await calls(page);
-      const again = await check(page, T0 + 5 * MIN);
+      const again = await check(page, T0 + 5 * MIN, FALLBACK);
       expect(again.firstVisit).toBe(true);
       expect((await calls(page)).service).toBe(before.service);
       // Una comprobacion completa posterior crea la linea base sin falsos "anadidos".
@@ -280,7 +282,7 @@ test.describe('instantaneas y diff', () => {
       await open(page, world);
       await check(page, T0, REV);
       world.fail = true;
-      const partial = await check(page, T0 + 11 * MIN, REV);
+      const partial = await check(page, T0 + 11 * MIN, { ...REV, ...FALLBACK });
       expect(partial.changes.removed).toEqual([]);
       expect(partial.changes.added).toEqual([]);
       const cur = JSON.parse(await stored(page)).current;

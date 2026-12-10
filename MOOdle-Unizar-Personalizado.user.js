@@ -650,7 +650,7 @@
       };
     });
   }
-  async function fetchCourseItems(courseId, { htmlFallback = true } = {}) {
+  async function fetchCourseItems(courseId, { htmlFallback = false } = {}) {
     try {
       const data = await ajax("core_courseformat_get_state", { courseid: courseId });
       return { items: itemsFromState(typeof data === "string" ? JSON.parse(data) : data), complete: true };
@@ -39504,7 +39504,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
     return { snap, complete };
   }
-  async function checkCourse(courseId, now = Date.now(), { revisions = false, htmlFallback = true } = {}) {
+  async function checkCourse(courseId, now = Date.now(), { revisions = false, htmlFallback = false } = {}) {
     const stored = await storage.get(key(courseId));
     if (stored && now - stored.lastCheckedAt < THROTTLE_MS && (!revisions || now - stored.lastRevisionCheckAt < THROTTLE_MS)) {
       return { changes: stored.lastResult, firstVisit: !stored.baseline };
@@ -39699,7 +39699,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       while (current.status === "checking" && next < courses.length) {
         const course = courses[next++];
         try {
-          const { changes } = await checkCourse(course.id, Date.now(), { revisions: false, htmlFallback: false });
+          const { changes } = await checkCourse(course.id, Date.now(), { revisions: false });
           const count = countChanges(changes);
           if (count > 0) found.push({ order: next, id: course.id, fullname: course.fullname, count });
         } catch (err) {
@@ -39775,7 +39775,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       while (!sessionError && next < courses.length) {
         const i2 = next++;
         try {
-          items[i2] = (await fetchCourseItems(courses[i2].id, { htmlFallback: false })).items;
+          items[i2] = (await fetchCourseItems(courses[i2].id)).items;
         } catch (e2) {
           if (e2 instanceof MoodleSessionError) sessionError = e2;
           else partial = true;

@@ -207,15 +207,13 @@ for (const target of targets) {
       await expect(panel).not.toBeVisible();
     });
 
-    test('fallo de red (HTTP 500): mensaje de error, sin «Comprobando…» ni contador', async ({ page }) => {
+    test('fallo de red (HTTP 500): mensaje de error, sin «Comprobando…» ni contador, y 0 peticiones a course/view.php', async ({ page }) => {
       await routeMoodle(page, { files: { 'lib/ajax/service.php': { status: 500, headers: { 'content-type': 'text/html' }, body: '<html>Error</html>' } } });
       await target.stub(page, ON);
       await fakeHead(page);
-      // Caída total: también falla el respaldo (fetch de course/view.php)
-      await page.addInitScript(() => {
-        const prev = window.fetch;
-        window.fetch = (input, init) => (String(input).includes('/course/view.php') ? Promise.reject(new TypeError('network')) : prev(input, init));
-      });
+      // Sin respaldo HTML: course/view.php registraría una visita a la asignatura
+      const courseViews = [];
+      page.on('request', (r) => { if (['fetch', 'xhr'].includes(r.resourceType()) && r.url().includes('/course/view.php')) courseViews.push(r.url()); });
       await page.goto(COURSE);
       await loadContentScript(page, target.file);
       await page.locator('li[data-mup="changes-tab"] a').click();
@@ -223,6 +221,7 @@ for (const target of targets) {
       await expect(panel).toContainText('No se pudo comprobar las novedades');
       await expect(panel).not.toContainText('Comprobando');
       await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveCount(0);
+      expect(courseViews).toEqual([]);
     });
 
     test('teclado: la pestaña es enfocable y Enter abre el panel', async ({ page }) => {

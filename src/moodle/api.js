@@ -82,11 +82,11 @@ function itemsFromHtml(html) {
 }
 
 /**
- * complete=false: viene del HTML servido, que en Moodle 4.5 trae solo parte de las actividades.
- * htmlFallback=false: si get_state falla se relanza el error. El fallback pide course/view.php, que Moodle
- * registra como una visita a la asignatura: solo vale cuando el usuario ya está en ella.
+ * Por defecto, si get_state falla se relanza el error. `htmlFallback: true` cae a course/view.php, que Moodle
+ * registra como una visita a la asignatura (ningún llamador lo pide); complete=false: viene del HTML servido, que
+ * en Moodle 4.5 trae solo parte de las actividades.
  */
-export async function fetchCourseItems(courseId, { htmlFallback = true } = {}) {
+export async function fetchCourseItems(courseId, { htmlFallback = false } = {}) {
   try {
     const data = await ajax('core_courseformat_get_state', { courseid: courseId });
     return { items: itemsFromState(typeof data === 'string' ? JSON.parse(data) : data), complete: true };

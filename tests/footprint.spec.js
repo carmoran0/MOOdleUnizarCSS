@@ -59,6 +59,20 @@ for (const target of targets) {
       expect(ALLOWED).toContain(s.info);
     }
   });
+
+  // Sin el respaldo HTML: course/view.php es una visita a la asignatura
+  test(`${target.name}: con get_state fallando (500), la pestaña no pide course/view.php`, async ({ page }) => {
+    await routeMoodle(page, { files: { 'lib/ajax/service.php': { status: 500, headers: { 'content-type': 'text/html' }, body: '<html>Error</html>' } } });
+    await target.stub(page);
+    const seen = recordScriptRequests(page);
+    await page.goto(COURSE);
+    await loadContentScript(page, target.file);
+    await expect.poll(() => seen.some((s) => s.info === 'core_courseformat_get_state')).toBe(true);
+    await page.locator('li[data-mup="changes-tab"] a').click();
+    const panel = page.locator('dialog[data-mup="changes-panel"]');
+    await expect(panel).toContainText('No se pudo comprobar las novedades');
+    expect(seen.filter((s) => s.path.endsWith('/course/view.php'))).toEqual([]);
+  });
 }
 
 test('con el buscador de apuntes y asignaturas pasadas, «Indexar mis asignaturas» pide las pasadas', async ({ page }) => {

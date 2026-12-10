@@ -30,7 +30,7 @@ async function buildEntries() {
         while (!sessionError && next < courses.length) {
             const i = next++;
             try {
-                items[i] = (await fetchCourseItems(courses[i].id, { htmlFallback: false })).items;
+                items[i] = (await fetchCourseItems(courses[i].id)).items;
             } catch (e) {
                 if (e instanceof MoodleSessionError) sessionError = e;
                 else partial = true;

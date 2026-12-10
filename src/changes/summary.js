@@ -31,7 +31,7 @@ async function run(current) {
         while (current.status === 'checking' && next < courses.length) {
             const course = courses[next++];
             try {
-                const { changes } = await checkCourse(course.id, Date.now(), { revisions: false, htmlFallback: false });
+                const { changes } = await checkCourse(course.id, Date.now(), { revisions: false });
                 const count = countChanges(changes);
                 if (count > 0) found.push({ order: next, id: course.id, fullname: course.fullname, count });
             } catch (err) {
