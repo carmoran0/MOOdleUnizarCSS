@@ -65,7 +65,7 @@ export async function runIndex({ onProgress, signal, includePast = false } = {})
     };
 
     // 1. Qué hay: los recursos y los PDF de cada carpeta (cada uno, una tarea). Solo las asignaturas con la lista
-    // completa permiten borrar lo que falte.
+    // completa (todas sus carpetas leídas) permiten borrar lo que falte.
     const tasks = [];
     const complete = new Map(); // courseId -> Set de claves vigentes: cmid del recurso o `${cmid de la carpeta}/${ruta}`
 
@@ -111,7 +111,7 @@ export async function runIndex({ onProgress, signal, includePast = false } = {})
                 continue; // esta asignatura falla: no se indexa ni se le borra nada
             }
             const current = new Set();
-            let listed = list.complete;
+            let listed = true;
             for (const item of list.items) {
                 if (item.modname === 'resource') {
                     current.add(item.cmid);
@@ -180,11 +180,12 @@ export async function runIndex({ onProgress, signal, includePast = false } = {})
         if (other && !(existing.url && existing.fingerprint)) return;
         const base = { cmid: item.cmid, courseId: course.id, courseName: course.fullname };
         // Con huella, un HEAD a la URL guardada (pluginfile ignora su revisión: sirve el archivo actual). Un PDF que no
-        // se pudo leer ('error') solo se vuelve a descargar si su huella cambia.
+        // se pudo leer ('error') se vuelve a descargar en cada ejecución, aunque su huella no cambie: el fallo puede
+        // ser pasajero (red, HTTP 500, pdf.js), y así sigue contando como error y no como «sin cambios».
         if (existing?.url && existing.fingerprint) {
             const probe = await probeFile(existing.url);
             if (probe.ok && probe.fingerprint) {
-                if (probe.fingerprint === existing.fingerprint) {
+                if (probe.fingerprint === existing.fingerprint && existing.status !== 'error') {
                     if (!other) report.unchanged++;
                     return;
                 }

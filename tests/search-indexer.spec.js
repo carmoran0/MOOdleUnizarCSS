@@ -342,21 +342,26 @@ test.describe('indexador incremental', () => {
     expect(await calls(page)).toMatchObject({ head: 1, probe: 0, get: 0 });
   });
 
-  test('PDF que no se pudo leer: la siguiente ejecución solo hace HEAD a pluginfile y no lo descarga si no cambia', async ({ page }) => {
+  test('PDF que no se pudo leer: se reintenta desde pluginfile (sin view.php) aunque su huella no cambie', async ({ page }) => {
     await open(page, { ids: [R1] });
     await page.evaluate((id) => { window.__etags[id] = 'e1'; window.__corrupt.push(id); }, R1);
     expect(await run(page)).toEqual({ ...REPORT, errors: 1 });
     expect((await files(page))[0]).toMatchObject({ status: 'error', fingerprint: 'etag:e1' });
     expect(await calls(page)).toMatchObject({ head: 1, probe: 0, get: 1 });
 
-    expect(await run(page)).toEqual({ ...REPORT, unchanged: 1 });
-    expect(await calls(page)).toMatchObject({ head: 1, probe: 1, get: 1 });
+    // Mismo Etag y sigue fallando: cuenta como error, no como «sin cambios»
+    expect(await run(page)).toEqual({ ...REPORT, errors: 1 });
+    expect(await calls(page)).toMatchObject({ head: 1, probe: 1, get: 2 });
 
-    // Archivo nuevo (otro Etag): se descarga, sin view.php
-    await page.evaluate((id) => { window.__etags[id] = 'e2'; window.__corrupt.length = 0; }, R1);
+    // Fallo pasajero que se arregla (mismo archivo, mismo Etag): se indexa, sin view.php
+    await page.evaluate(() => { window.__corrupt.length = 0; });
     expect(await run(page)).toEqual({ ...REPORT, indexed: 1 });
-    expect(await calls(page)).toMatchObject({ head: 1, probe: 2, get: 2 });
-    expect((await files(page))[0]).toMatchObject({ status: 'ok', fingerprint: 'etag:e2' });
+    expect(await calls(page)).toMatchObject({ head: 1, probe: 2, get: 3 });
+    expect((await files(page))[0]).toMatchObject({ status: 'ok', fingerprint: 'etag:e1' });
+
+    // Ya indexado y sin cambios: solo el HEAD
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 1 });
+    expect(await calls(page)).toMatchObject({ head: 1, probe: 3, get: 3 });
   });
 
   test('el stub no sale en la búsqueda ni en el recuento', async ({ page }) => {
