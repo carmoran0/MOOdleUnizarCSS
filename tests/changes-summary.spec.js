@@ -145,3 +145,20 @@ test('tras la primera carga (línea base), un ítem nuevo en una asignatura → 
   await expect(page.locator(`${CARD} li span.badge`)).toHaveText('1');
   await expect(link).toHaveAttribute('href', 'https://moodle.unizar.es/add/course/view.php?id=900005#mup-novedades');
 });
+
+test('cambio de tema (solo extensión: usa el listener de mensajes) → una sola tarjeta y ninguna consulta repetida', async ({ page }) => {
+  const requests = await open(page, targets[0]);
+  await expect(page.locator(`${CARD} li`)).toHaveCount(3);
+  const calls = () => requests.filter((u) => u.includes('/lib/ajax/service.php')).length;
+  const before = calls();
+  expect(await page.evaluate(() => window.__extMessageListeners.length)).toBeGreaterThan(0);
+  for (const theme of ['dark', 'default']) {
+    await page.evaluate((theme) => {
+      for (const fn of window.__extMessageListeners) fn({ action: 'updateConfig', config: { selectedTheme: theme, features: { enableChangeDetector: true } } }, {}, () => {});
+    }, theme);
+    await page.waitForTimeout(300);
+  }
+  await expect(page.locator(CARD)).toHaveCount(1);
+  await expect(page.locator(`${CARD} li`)).toHaveCount(3);
+  expect(calls()).toBe(before);
+});
