@@ -86,7 +86,9 @@ async function takeSnapshot(courseId, prior, now, { revisions, htmlFallback }) {
     for (const k of FILE_KEYS) if (prev?.[k] != null) rest[k] = prev[k];
   }
   if (revisions) {
-    const resources = items.filter((i) => i.modname === 'resource');
+    // Restringidos, ningún HEAD: Moodle responde a view.php y a pluginfile.php redirigiendo a course/view.php, que
+    // registra una visita a la asignatura. Conservan lo anterior hasta que se puedan abrir.
+    const resources = items.filter((i) => i.modname === 'resource' && i.uservisible !== false);
     await mapLimit(resources, CONCURRENCY, async ({ cmid }) => {
       try {
         await checkFile(cmid, snap.items[cmid]);

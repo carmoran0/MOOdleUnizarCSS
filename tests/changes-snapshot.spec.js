@@ -33,7 +33,7 @@ const { text: bundle } = (await esbuild.build({
 // pluginfile.php ignora la revision de la URL y da 404 si el nombre ya no es el del archivo.
 // Playwright no enruta el destino de redirecciones, asi que los HEAD se simulan con un wrapper de fetch (como en
 // moodle-api.spec). __calls: head = todos los HEAD, view = a mod/resource/view.php, file = a pluginfile.php,
-// course = peticiones a course/view.php (el fallback HTML).
+// byCmid = HEAD a view.php o pluginfile.php por cmid, course = peticiones a course/view.php (el fallback HTML).
 async function open(page, world) {
   await routeMoodle(page, {
     ajax: {
@@ -53,7 +53,7 @@ async function open(page, world) {
     window.__revs = {};
     window.__etags = {};
     window.__names = {};
-    window.__calls = { service: 0, course: 0, head: 0, view: 0, file: 0, active: 0, maxActive: 0 };
+    window.__calls = { service: 0, course: 0, head: 0, view: 0, file: 0, byCmid: {}, active: 0, maxActive: 0 };
     const realFetch = window.fetch;
     const fileName = (cmid) => window.__names[cmid] ?? `f${cmid}.pdf`;
     const headers = (cmid) => (window.__etags[cmid] != null ? { etag: `"${window.__etags[cmid]}"` } : {});
@@ -67,14 +67,15 @@ async function open(page, world) {
       const view = url.match(/mod\/resource\/view\.php\?id=(\d+)&redirect=1/);
       const file = url.match(/pluginfile\.php\/(\d+)\/mod_resource\/content\/\d+\/([^?]+)/);
       if (!view && !file) return realFetch(input, init);
-      c[view ? 'view' : 'file']++; c.active++; c.maxActive = Math.max(c.maxActive, c.active);
+      const cmid = (view ?? file)[1];
+      c[view ? 'view' : 'file']++; c.byCmid[cmid] = (c.byCmid[cmid] ?? 0) + 1;
+      c.active++; c.maxActive = Math.max(c.maxActive, c.active);
       await new Promise((r) => setTimeout(r, 5));
       c.active--;
       if (file) {
-        if (decodeURIComponent(file[2]) !== fileName(file[1])) return new Response(null, { status: 404 });
-        return new Response(null, { status: 200, headers: headers(file[1]) });
+        if (decodeURIComponent(file[2]) !== fileName(cmid)) return new Response(null, { status: 404 });
+        return new Response(null, { status: 200, headers: headers(cmid) });
       }
-      const cmid = view[1];
       const rev = window.__revs[cmid] ?? 1;
       if (rev === 'err') return new Response(null, { status: 500 });
       const res = new Response(null, { status: 200, headers: headers(cmid) });
@@ -389,6 +390,39 @@ test.describe('sin huella y PDF resubidos', () => {
     const after = await calls(page);
     expect(r.changes.updated).toEqual([]);
     expect([after.view - before.view, after.file - before.file]).toEqual([resources.length, resources.length]);
+  });
+
+  // Moodle responde a view.php y a pluginfile.php de un recurso restringido redirigiendo a course/view.php, que
+  // registra una visita a la asignatura
+  test('restringido con revisions: 0 HEAD y conserva lo anterior', async ({ page }) => {
+    const world = { restricted: [R2] }; // R2, restringido desde el principio: no se sabe nada de su archivo
+    await open(page, world);
+    await withEtags(page);
+    await check(page, T0, REV);
+    const known = JSON.parse(await stored(page)).current.items[R1];
+    expect(known).toMatchObject({ revision: 1, fileUrl: expect.any(String), fingerprint: `etag:h${R1}` });
+    world.restricted = [R1, R2]; // R1 pasa a restringido con su archivo ya conocido
+    const before = (await calls(page)).byCmid;
+    const r = await check(page, T0 + 11 * MIN, REV);
+    const after = (await calls(page)).byCmid;
+    const delta = (id) => (after[id] ?? 0) - (before[id] ?? 0);
+    expect([delta(R1), delta(R2)]).toEqual([0, 0]);
+    const s = JSON.parse(await stored(page));
+    expect(s.current.items[R1]).toEqual({ ...known, uservisible: false });
+    for (const k of ['revision', 'fileUrl', 'fingerprint']) {
+      expect(s.current.items[R2]).not.toHaveProperty(k);
+      expect(s.baseline.items[R2]).not.toHaveProperty(k); // ni se completa la línea base
+    }
+    expect(await page.evaluate((c) => Snap.countChanges(c), r.changes)).toBe(0);
+
+    // Disponibles otra vez, las reglas de siempre: R1 (archivo conocido) a pluginfile.php, R2 (desconocido) a view.php
+    world.restricted = [];
+    const c2 = await calls(page);
+    const r3 = await check(page, T0 + 22 * MIN, REV);
+    const c3 = await calls(page);
+    expect([c3.byCmid[R1] - (c2.byCmid[R1] ?? 0), (c3.byCmid[R2] ?? 0) - (c2.byCmid[R2] ?? 0)]).toEqual([1, 1]);
+    expect([c3.view - c2.view, c3.file - c2.file]).toEqual([1, resources.length - 1]);
+    expect(r3.changes.added.map((i) => i.cmid)).toEqual([R2]);
   });
 
   test('baseline sin huella digital: la primera comprobación con resubidos la completa y un Etag nuevo después da 1 updated', async ({ page }) => {
