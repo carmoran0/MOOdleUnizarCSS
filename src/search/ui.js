@@ -176,9 +176,18 @@ function loadNav() {
         });
 }
 
-// pdf.js abre el PDF en la página y resalta la palabra encontrada, tal como sale en el PDF (con sus tildes).
-const pdfHref = ({ url, page, snippet }) =>
-    `${url}#page=${page}` + (snippet.match ? `&search=${encodeURIComponent(snippet.match)}&phrase=true` : '');
+// pdf.js abre el PDF en la página y resalta la palabra encontrada, tal como sale en el PDF (con sus tildes). Sin
+// ?forcedownload: con él el navegador descarga el archivo en vez de abrirlo en el visor, y se pierden página y resaltado.
+function pdfHref({ url, page, snippet }) {
+    let base = url;
+    try {
+        const u = new URL(url);
+        u.searchParams.delete('forcedownload');
+        u.hash = '';
+        base = u.href;
+    } catch { /* URL no válida: tal cual */ }
+    return `${base}#page=${page}` + (snippet.match ? `&search=${encodeURIComponent(snippet.match)}&phrase=true` : '');
+}
 
 function renderResults(box, places, hits) {
     const list = box.querySelector('[data-mup-results]');

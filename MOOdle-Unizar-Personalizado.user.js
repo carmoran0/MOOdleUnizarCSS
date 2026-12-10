@@ -39992,7 +39992,17 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       runSearch(box.querySelector("input"));
     });
   }
-  var pdfHref = ({ url, page, snippet: snippet2 }) => `${url}#page=${page}` + (snippet2.match ? `&search=${encodeURIComponent(snippet2.match)}&phrase=true` : "");
+  function pdfHref({ url, page, snippet: snippet2 }) {
+    let base = url;
+    try {
+      const u2 = new URL(url);
+      u2.searchParams.delete("forcedownload");
+      u2.hash = "";
+      base = u2.href;
+    } catch {
+    }
+    return `${base}#page=${page}` + (snippet2.match ? `&search=${encodeURIComponent(snippet2.match)}&phrase=true` : "");
+  }
   function renderResults(box, places, hits) {
     const list = box.querySelector("[data-mup-results]");
     list.replaceChildren();

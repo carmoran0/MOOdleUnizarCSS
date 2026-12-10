@@ -306,6 +306,23 @@ for (const target of targets) {
       expect(await links.first().getAttribute('href')).toMatch(/#page=1&search=transformaci%C3%B3n&phrase=true$/);
     });
 
+    test('un PDF de descarga forzada (?forcedownload=1): el enlace va sin forcedownload y con #page y search', async ({ page }) => {
+      await open(page, target);
+      await index(page);
+      await page.addScriptTag({ content: storeBundle });
+      await page.evaluate(async () => {
+        const store = await Store.openStore();
+        await store.putFile({
+          cmid: 424242, courseId: 900001, courseName: 'Asignatura 1', fileName: 'apuntes.pdf',
+          url: 'https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/1/apuntes.pdf?forcedownload=1', revision: 1, status: 'ok', indexedAt: Date.now(),
+        }, ['Series de Fourier']);
+      });
+      await page.locator(`${BOX} input`).fill('fourier');
+      const links = page.locator(`${BOX} [data-mup-results] a`).filter({ hasText: 'apuntes.pdf' });
+      await expect(links).toHaveCount(1);
+      expect(await links.first().getAttribute('href')).toBe('https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/1/apuntes.pdf#page=1&search=Fourier&phrase=true');
+    });
+
     test('con un archivo de cmid "77/Tema 1.pdf" en el store, los ids de opción son únicos y sin espacios', async ({ page }) => {
       await open(page, target);
       await index(page);
