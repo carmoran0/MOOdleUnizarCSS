@@ -42,7 +42,15 @@ const targets = [
 // get_state: la asignatura 900006 trae las actividades del fixture (o `cm`); las demás, ninguna.
 const getState = (cm = STATE.cm) => (args) => [{ error: false, data: JSON.stringify({ ...STATE, cm: args.courseid === COURSE_ID ? cm : [] }) }];
 
-async function open(page, target, { url = COURSES, config, index, ajax } = {}) {
+// HTTP 500 en get_state de `courseId` (un fallo del servidor, no de la sesión); lo demás sigue a routeMoodle.
+const serverErrorFor = (courseId) => (page) => page.route((url) => url.pathname.endsWith('/lib/ajax/service.php'), (route) => {
+  const args = JSON.parse(route.request().postData() || '[]')[0]?.args;
+  if (args?.courseid !== courseId) return route.fallback();
+  return route.fulfill({ status: 500, contentType: 'text/html', body: '<html>Error</html>' });
+});
+
+// `setup(page)`: rutas propias, por encima de routeMoodle
+async function open(page, target, { url = COURSES, config, index, ajax, setup } = {}) {
   await page.setViewportSize({ width: 1400, height: 900 });
   // page.route no vale para las pestañas nuevas: si alguna se abriera, sin red (nunca el Moodle real)
   await page.context().route('**/*', (route) => route.abort());
@@ -51,6 +59,7 @@ async function open(page, target, { url = COURSES, config, index, ajax } = {}) {
     if (!r.isNavigationRequest()) page.requests.push({ method: r.method(), type: r.resourceType(), url: r.url() });
   });
   await routeMoodle(page, { ajax: { core_courseformat_get_state: getState(), ...ajax } });
+  await setup?.(page);
   await target.stub(page, { config, index });
   await page.goto(url);
   await loadContentScript(page, target.file);
@@ -173,6 +182,50 @@ for (const target of targets) {
       await expect(page.locator(RESULTS)).toHaveCount(1);
       expect(scripted(page)).toHaveLength(11);
       expect((await target.saved(page)).builtAt).toBeGreaterThan(Date.now() - HOUR);
+    });
+
+    test('asignatura cuyas actividades fallan: sale la asignatura sin sus actividades', async ({ page }) => {
+      // Las asignaturas 5 y 6 tienen las actividades del fixture; get_state de la 6 da HTTP 500
+      const twoCourses = (args) => [{ error: false, data: JSON.stringify({ ...STATE, cm: [900005, COURSE_ID].includes(args.courseid) ? STATE.cm : [] }) }];
+      await open(page, target, { ajax: { core_courseformat_get_state: twoCourses }, setup: serverErrorFor(COURSE_ID) });
+      const input = page.locator(`${BOX} input`);
+      const links = page.locator(RESULTS);
+      await input.fill('asignatura 6');
+      await expect(links.first()).toHaveAttribute('href', 'https://moodle.unizar.es/add/course/view.php?id=900006');
+      await expect(links).toHaveCount(1);
+      // Las actividades de la 5 siguen; las de la 6, no
+      await input.fill('caso practico rsc');
+      await expect(links.first().locator('.mup-meta')).toHaveText('Asignatura 5');
+      await expect(links).toHaveCount(1);
+      // No es un error: no hay aviso, y el índice queda parcial
+      await expect(page.locator(`${BOX} [data-mup-status]`)).toBeHidden();
+      const saved = await target.saved(page);
+      expect(saved.partial).toBe(true);
+      expect(saved.entries.filter((e) => e.kind === 'course')).toHaveLength(10);
+      expect(saved.entries.filter((e) => e.kind === 'item' && e.courseName === 'Asignatura 6')).toEqual([]);
+    });
+
+    test('índice parcial: se reconstruye a los 10 min y el completo dura 6 h', async ({ context }) => {
+      const MIN = 60 * 1000;
+      const OLD = { kind: 'course', name: 'Asignatura guardada', courseName: 'Asignatura guardada', modname: null, url: 'https://moodle.unizar.es/add/course/view.php?id=900001' };
+      const stored = (age, partial) => ({ builtAt: Date.now() - age, entries: [OLD], ...(partial ? { partial: true } : {}) });
+      // Una carga de página con ese índice guardado: qué sale al buscar «asignatura» y cuántas peticiones hace
+      const visit = async (index) => {
+        const p = await context.newPage();
+        await open(p, target, { index });
+        await p.locator(`${BOX} input`).fill('asignatura');
+        await expect(p.locator(RESULTS).first()).toBeVisible();
+        const result = { names: await p.locator(`${RESULTS} .mup-file`).allTextContents(), requests: scripted(p).length, saved: await target.saved(p) };
+        await p.close();
+        return result;
+      };
+      const reused = { names: ['Asignatura guardada'], requests: 0 };
+      expect(await visit(stored(9 * MIN, true))).toMatchObject(reused);
+      const rebuilt = await visit(stored(11 * MIN, true));
+      expect(rebuilt.requests).toBe(11);
+      expect(rebuilt.names).toContain('Asignatura 6');
+      expect(rebuilt.saved.partial).toBeUndefined(); // reconstruido entero
+      expect(await visit(stored(11 * MIN, false))).toMatchObject(reused);
     });
 
     test('sesión caducada al construir → «Sesión caducada, recarga Moodle» y nada guardado', async ({ page }) => {
