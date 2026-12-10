@@ -3,6 +3,7 @@
 // pdf.js solo se cargan con el buscador de PDF.
 import { isQuizPage, MoodleSessionError } from '../moodle/api.js';
 import { safeUrl } from '../core/sanitize.js';
+import { el } from '../core/dom.js';
 import { loadNavIndex, searchNav } from './navindex.js';
 
 const NAV = '.primary-navigation ul[role=menubar]';
@@ -35,16 +36,6 @@ const getIndexer = () => import('./indexer.js');
 export const shouldRunSearch = (loc) => !isQuizPage(loc);
 
 const modeKey = () => [mode.nav && 'nav', mode.pdf && 'pdf'].filter(Boolean).join(' ');
-
-function el(tag, props = {}, ...children) {
-    const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(props)) {
-        if (k === 'class') node.className = v;
-        else node.setAttribute(k, v);
-    }
-    node.append(...children);
-    return node;
-}
 
 const css = (navbarImage) => `
 [data-mup="search"] { position: relative; display: flex; align-items: center; flex: 0 1 auto; min-width: 0; }

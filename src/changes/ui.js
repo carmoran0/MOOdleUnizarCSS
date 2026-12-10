@@ -2,6 +2,7 @@
 import { checkCourse, markSeen, countChanges } from './snapshot.js';
 import { getSession } from '../moodle/session.js';
 import { isQuizPage, MoodleSessionError } from '../moodle/api.js';
+import { el } from '../core/dom.js';
 
 const SECTIONS = [
     ['added', 'Nuevos'],
@@ -22,16 +23,6 @@ const states = new Map();
 let openedFromHash = false;
 
 export const shouldRunChanges = (loc) => !isQuizPage(loc) && getSession().courseId != null && getSession().courseId !== 1;
-
-function el(tag, props = {}, ...children) {
-    const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(props)) {
-        if (k === 'class') node.className = v;
-        else node.setAttribute(k, v);
-    }
-    node.append(...children);
-    return node;
-}
 
 const RETRY_MS = 60 * 1000;
 

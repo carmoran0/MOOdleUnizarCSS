@@ -3,6 +3,8 @@
 import { checkCourse, countChanges } from './snapshot.js';
 import { getSession } from '../moodle/session.js';
 import { fetchInProgressCourses, MoodleSessionError } from '../moodle/api.js';
+import { el } from '../core/dom.js';
+import { mapLimit } from '../core/pool.js';
 
 const CARD = 'section[data-mup="changes-summary"]';
 const CONCURRENCY = 2;
@@ -14,40 +16,24 @@ let card = null;
 
 export const shouldRunChangesSummary = (loc) => /\/my\/(index\.php)?$/.test(loc.pathname);
 
-function el(tag, props = {}, ...children) {
-    const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(props)) {
-        if (k === 'class') node.className = v;
-        else node.setAttribute(k, v);
-    }
-    node.append(...children);
-    return node;
-}
-
 async function run(current) {
     const courses = await fetchInProgressCourses();
     const found = [];
-    let next = 0;
     let checked = 0;
-    const worker = async () => {
-        while (current.status === 'checking' && next < courses.length) {
-            // La posición se toma antes de esperar: después, `next` ya depende de qué asignatura acabó antes
-            const order = next++;
-            const course = courses[order];
-            try {
-                const { changes } = await checkCourse(course.id, Date.now(), { revisions: false });
-                checked++;
-                const count = countChanges(changes);
-                if (count > 0) found.push({ order, id: course.id, fullname: course.fullname, count });
-            } catch (err) {
-                if (err instanceof MoodleSessionError) current.status = 'session';
-            }
+    // Una asignatura que falla se salta; la sesión caducada para la cola (start() la muestra)
+    await mapLimit(courses, CONCURRENCY, async (course, order) => {
+        try {
+            const { changes } = await checkCourse(course.id, Date.now(), { revisions: false });
+            checked++;
+            const count = countChanges(changes);
+            if (count > 0) found.push({ order, id: course.id, fullname: course.fullname, count });
+        } catch (err) {
+            if (err instanceof MoodleSessionError) throw err;
         }
-    };
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, courses.length) }, worker));
+    });
     // Estable: a igualdad de número, el orden de Moodle
     current.rows = found.sort((a, b) => b.count - a.count || a.order - b.order);
-    if (current.status === 'checking') current.status = checked > 0 || !courses.length ? 'done' : 'failed';
+    current.status = checked > 0 || !courses.length ? 'done' : 'failed';
 }
 
 function start() {

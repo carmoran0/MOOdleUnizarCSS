@@ -5,6 +5,7 @@
 import { storage } from '#platform';
 import { fetchCourses, fetchCourseItems, MoodleSessionError } from '../moodle/api.js';
 import { getSession } from '../moodle/session.js';
+import { mapLimit } from '../core/pool.js';
 
 const KEY = 'mup:nav:index';
 const MAX_AGE = 6 * 60 * 60 * 1000;
@@ -23,22 +24,15 @@ async function buildEntries() {
     const courses = await fetchCourses('inprogress');
     const { wwwroot } = getSession();
     const items = []; // posición de la asignatura -> sus actividades (sin entrada si han fallado)
-    let next = 0;
-    let sessionError = null;
     let partial = false;
-    async function worker() {
-        while (!sessionError && next < courses.length) {
-            const i = next++;
-            try {
-                items[i] = (await fetchCourseItems(courses[i].id)).items;
-            } catch (e) {
-                if (e instanceof MoodleSessionError) sessionError = e;
-                else partial = true;
-            }
+    await mapLimit(courses, CONCURRENCY, async (course, i) => {
+        try {
+            items[i] = (await fetchCourseItems(course.id)).items;
+        } catch (e) {
+            if (e instanceof MoodleSessionError) throw e;
+            partial = true;
         }
-    }
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-    if (sessionError) throw sessionError;
+    });
 
     const entries = courses.flatMap((course, i) => {
         const courseName = course.fullname;
