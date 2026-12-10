@@ -25,6 +25,12 @@ const { text: themeBundle } = (await esbuild.build({
 })).outputFiles[0];
 const { PREDEFINED_THEMES, withTheme, DEFAULT_CONFIG } = await import('data:text/javascript;base64,' + Buffer.from(themeBundle).toString('base64'));
 
+// El store tal cual (con pdf.js), para meter un archivo directamente sin pasar por el indexador.
+const { text: storeBundle } = (await esbuild.build({
+  stdin: { contents: "export { openStore } from './src/search/store.js';", resolveDir: process.cwd() },
+  bundle: true, format: 'iife', globalName: 'Store', target: ['firefox115', 'chrome120'], write: false, outdir: 'out', logLevel: 'silent',
+})).outputFiles[0];
+
 const targets = [
   { name: 'extension', file: 'dist/extension/content.js', stub: (page, config) => stubExtension(page, { config }) },
   { name: 'userscript', file: 'MOOdle-Unizar-Personalizado.user.js',
@@ -63,9 +69,16 @@ async function fakeFiles(page) {
   }, PDF_PATH);
 }
 
-// `ids`: recursos de la primera asignatura; `csp`: cabecera CSP para my.html.
-async function open(page, { stub, file }, { url = MY, config = ON, ids = [R1], csp } = {}) {
+// Los PDF se abren en otra pestaña y page.route no vale para las pestañas nuevas: estas reciben una página local,
+// sin red (nunca el Moodle real). Las peticiones de la propia página siguen yendo a routeMoodle, que tiene prioridad.
+const OFFLINE_TITLE = 'Pestaña de prueba sin red';
+const offlinePopups = (context) => context.route('**/*', (route) =>
+  route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: `<!doctype html><title>${OFFLINE_TITLE}</title>` }));
+
+// `ids`: recursos de la primera asignatura; `names`: cmid -> otro nombre; `csp`: cabecera CSP para my.html.
+async function open(page, { stub, file }, { url = MY, config = ON, ids = [R1], names = {}, csp } = {}) {
   await page.setViewportSize({ width: 1400, height: 900 });
+  await offlinePopups(page.context());
   let firstCourse;
   const files = { [PDF_PATH]: { headers: { 'content-type': 'application/pdf' }, body: PDF } };
   if (csp) files['my/'] = { headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': csp }, body: readFileSync('tests/fixtures/moodle/my.html') };
@@ -74,7 +87,9 @@ async function open(page, { stub, file }, { url = MY, config = ON, ids = [R1], c
     ajax: {
       core_courseformat_get_state: (args) => {
         firstCourse ??= args.courseid;
-        const cm = args.courseid === firstCourse ? state.cm.filter((c) => ids.includes(Number(c.id))) : [];
+        const cm = args.courseid === firstCourse
+          ? state.cm.filter((c) => ids.includes(Number(c.id))).map((c) => ({ ...c, name: names[c.id] ?? c.name }))
+          : [];
         return [{ error: false, data: JSON.stringify({ ...state, cm }) }];
       },
     },
@@ -115,7 +130,8 @@ for (const target of targets) {
       await page.locator(`${BOX} input`).fill('laplace');
       const links = page.locator(`${BOX} [data-mup-results] a`);
       await expect(links).toHaveCount(1);
-      await expect(links.first()).toHaveAttribute('href', /laplace\.pdf#page=1$/);
+      // pdf.js resalta la palabra tal como sale en el PDF
+      await expect(links.first()).toHaveAttribute('href', /laplace\.pdf#page=1&search=Laplace&phrase=true$/);
       await expect(links.first()).toHaveAttribute('target', '_blank');
       await expect(links.first()).toHaveAttribute('rel', 'noopener');
       await expect(links.first()).toContainText('pág. 1');
@@ -143,11 +159,12 @@ for (const target of targets) {
       await expect(page.locator(`#${listId}`)).toHaveAttribute('role', 'listbox');
       await expect(input).toHaveAttribute('aria-controls', listId);
       const activeId = await page.locator(`${BOX} [data-mup-results] a[aria-selected=true]`).getAttribute('id');
-      expect(activeId).toBeTruthy();
+      expect(activeId).toBe('mup-search-opt-0');
       await expect(input).toHaveAttribute('aria-activedescendant', activeId);
       const popup = page.waitForEvent('popup');
       await input.press('Enter');
-      expect((await popup).url()).toMatch(/laplace\.pdf#page=1$/);
+      expect((await popup).url()).toMatch(/laplace\.pdf#page=1&search=Laplace&phrase=true$/);
+      await expect(await popup).toHaveTitle(OFFLINE_TITLE); // servida en local, no desde el Moodle real
       await page.bringToFront();
       await input.press('Escape');
       await expect(panel).toBeHidden();
@@ -248,10 +265,73 @@ for (const target of targets) {
       await expect(page.locator(BOX)).toHaveCount(0);
     });
 
-    test('enableSearch:false -> sin caja', async ({ page }) => {
+    test('enableSearch:false -> la caja solo busca asignaturas: «Buscar asignaturas…», sin pie y sin pdf.js', async ({ page }) => {
       await open(page, target, { config: { features: { enableSearch: false } } });
-      await page.waitForTimeout(800);
-      await expect(page.locator(BOX)).toHaveCount(0);
+      const input = page.locator(`${BOX} input`);
+      await expect(input).toHaveAttribute('placeholder', 'Buscar asignaturas…');
+      await input.focus();
+      await page.waitForTimeout(500);
+      await expect(page.locator(`${BOX} [data-mup-footer]`)).toHaveCount(0);
+      expect(await page.evaluate(() => typeof globalThis.pdfjsLib)).toBe('undefined');
+    });
+
+    test('con los dos buscadores: dos grupos, navegación primero, y las flechas pasan de uno a otro', async ({ page }) => {
+      await open(page, target, { names: { [R1]: 'Apuntes de Laplace' } });
+      await index(page);
+      const input = page.locator(`${BOX} input`);
+      await input.fill('laplace');
+      const links = page.locator(`${BOX} [data-mup-results] a`);
+      await expect(links).toHaveCount(2);
+      await expect(page.locator(`${BOX} [data-mup-results] .mup-group[role=presentation]`)).toHaveText(['Asignaturas y actividades', 'En los PDF']);
+      const order = await page.locator(`${BOX} [data-mup-results] > *`).evaluateAll((els) => els.map((e) => (e.matches('.mup-group') ? e.textContent : e.querySelector('.mup-file').textContent)));
+      expect(order).toEqual(['Asignaturas y actividades', 'Apuntes de Laplace', 'En los PDF', 'laplace.pdf']);
+      // La actividad se abre en la misma pestaña; el PDF, en otra
+      await expect(links.nth(0)).toHaveAttribute('href', `https://moodle.unizar.es/add/mod/resource/view.php?id=${R1}`);
+      expect(await links.nth(0).getAttribute('target')).toBeNull();
+      await expect(links.nth(1)).toHaveAttribute('target', '_blank');
+      for (const [key, active] of [['ArrowDown', 0], ['ArrowDown', 1], ['ArrowDown', 0], ['ArrowUp', 1]]) {
+        await input.press(key);
+        await expect(input).toHaveAttribute('aria-activedescendant', `mup-search-opt-${active}`);
+        await expect(links.nth(active)).toHaveAttribute('aria-selected', 'true');
+        await expect(links.nth(1 - active)).toHaveAttribute('aria-selected', 'false');
+      }
+    });
+
+    test('«transformacion» → el href acaba en #page=1&search=transformaci%C3%B3n&phrase=true', async ({ page }) => {
+      await open(page, target);
+      await index(page);
+      await page.locator(`${BOX} input`).fill('transformacion');
+      const links = page.locator(`${BOX} [data-mup-results] a`);
+      await expect(links).toHaveCount(1);
+      expect(await links.first().getAttribute('href')).toMatch(/#page=1&search=transformaci%C3%B3n&phrase=true$/);
+    });
+
+    test('con un archivo de cmid "77/Tema 1.pdf" en el store, los ids de opción son únicos y sin espacios', async ({ page }) => {
+      await open(page, target);
+      await index(page);
+      await page.addScriptTag({ content: storeBundle });
+      await page.evaluate(async () => {
+        const store = await Store.openStore();
+        await store.putFile({
+          cmid: '77/Tema 1.pdf', courseId: 900001, courseName: 'Asignatura 1', fileName: 'Tema 1.pdf',
+          url: 'https://moodle.unizar.es/add/pluginfile.php/9/mod_folder/content/1/Tema%201.pdf', revision: 1, status: 'ok', indexedAt: Date.now(),
+        }, ['Laplace, otra vez']);
+      });
+      const input = page.locator(`${BOX} input`);
+      await input.fill('laplace');
+      const links = page.locator(`${BOX} [data-mup-results] a`);
+      await expect(links).toHaveCount(2);
+      const ids = await links.evaluateAll((as) => as.map((a) => a.id));
+      expect(ids).toEqual(['mup-search-opt-0', 'mup-search-opt-1']);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const id of ids) expect(id).toMatch(/^\S+$/);
+      // aria-activedescendant apunta a una opción que existe
+      for (const n of [0, 1]) {
+        await input.press('ArrowDown');
+        const active = await input.getAttribute('aria-activedescendant');
+        expect(await page.evaluate((id) => document.getElementById(id)?.getAttribute('aria-selected'), active)).toBe('true');
+        expect(active).toBe(ids[n]);
+      }
     });
   });
 }
@@ -269,6 +349,23 @@ test('cambio de tema (solo extensión: usa el listener de mensajes) mantiene una
   }
   await expect(page.locator(BOX)).toHaveCount(1);
   expect(await page.evaluate(() => window.__heads)).toBe(0);
+});
+
+test('activar y desactivar el buscador de PDF desde las opciones (solo extensión) cambia la caja: etiqueta y pie', async ({ page }) => {
+  await open(page, targets[0], { config: { features: { enableSearch: false } } });
+  const input = page.locator(`${BOX} input`);
+  await expect(input).toHaveAttribute('aria-label', 'Buscar asignaturas y actividades');
+  const update = (features) => page.evaluate((features) => {
+    for (const fn of window.__extMessageListeners) fn({ action: 'updateConfig', config: { features } }, {}, () => {});
+  }, features);
+  await update({ enableSearch: true });
+  await expect(input).toHaveAttribute('aria-label', 'Buscar en apuntes…');
+  await input.focus();
+  await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('Indexar mis asignaturas');
+  await update({ enableSearch: false });
+  await expect(input).toHaveAttribute('aria-label', 'Buscar asignaturas y actividades');
+  await expect(page.locator(`${BOX} [data-mup-footer]`)).toHaveCount(0);
+  await expect(page.locator(BOX)).toHaveCount(1);
 });
 
 test('indexado con el último pasado hace más de 24 h: al enfocar se actualiza solo', async ({ page }) => {
