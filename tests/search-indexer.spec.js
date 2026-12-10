@@ -550,8 +550,28 @@ test.describe('menos huella: Etag, carpetas y asignaturas pasadas', () => {
     expect(before).toHaveLength(1);
   });
 
-  test('carpetas que se muestran en la página del curso (sin url) o restringidas: no se abre su página', async ({ page }) => {
-    await open(page, { ids: [FOLDER, INLINE_FOLDER, HIDDEN_FOLDER] });
+  test('carpeta con uservisible false: 0 peticiones y sus archivos se conservan', async ({ page }) => {
+    // FOLDER se indexa y después se restringe; HIDDEN_FOLDER está restringida desde el principio (nunca indexada).
+    // Moodle redirige la página y los archivos de una carpeta restringida a la asignatura, y registra la visita.
+    const world = { ids: [FOLDER, HIDDEN_FOLDER] };
+    await open(page, world);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 2 });
+    expect(page.folderRequests.filter((r) => r.includes('/mod/folder/view.php'))).toEqual([`GET https://moodle.unizar.es/add/mod/folder/view.php?id=${FOLDER}`]);
+    const kept = await files(page);
+    expect(kept.map((f) => f.cmid)).toEqual([P1, T1]); // nada de HIDDEN_FOLDER
+    const before = await search(page, 'laplace');
+
+    world.restricted = [FOLDER];
+    page.folderRequests.length = 0;
+    expect(await run(page)).toEqual({ ...REPORT, unchanged: 2 });
+    expect(page.folderRequests).toEqual([]); // ni su página, ni HEAD, ni GET
+    expect(await files(page)).toEqual(kept);
+    expect(await search(page, 'laplace')).toEqual(before);
+    expect(before).toHaveLength(2);
+  });
+
+  test('carpeta que se muestra en la página del curso (sin url): no se abre su página', async ({ page }) => {
+    await open(page, { ids: [FOLDER, INLINE_FOLDER] });
     expect(await run(page)).toEqual({ ...REPORT, indexed: 2 });
     expect(page.folderRequests.filter((r) => r.includes('/mod/folder/view.php'))).toEqual([`GET https://moodle.unizar.es/add/mod/folder/view.php?id=${FOLDER}`]);
   });

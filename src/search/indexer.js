@@ -88,6 +88,18 @@ export async function runIndex({ onProgress, signal, includePast = false } = {})
         return true;
     }
 
+    // Carpeta restringida: Moodle redirige su página y sus archivos a la asignatura (y registra la visita). Ninguna
+    // petición: sus archivos ya indexados siguen en la lista de la asignatura, tal como están.
+    let storedFiles = null; // registros del store, leídos una sola vez
+    async function keepFolder(folder, current) {
+        storedFiles ??= await store.listFiles();
+        for (const { cmid } of storedFiles) {
+            if (typeof cmid !== 'string' || !cmid.startsWith(`${folder.cmid}/`)) continue;
+            current.add(cmid);
+            report.unchanged++;
+        }
+    }
+
     try {
         for (const course of await listCourses(includePast)) {
             if (signal?.aborted) { stopped = true; break; }
@@ -104,9 +116,11 @@ export async function runIndex({ onProgress, signal, includePast = false } = {})
                 if (item.modname === 'resource') {
                     current.add(item.cmid);
                     tasks.push({ course, item, name: item.name });
-                } else if (item.modname === 'folder' && item.url && item.uservisible !== false) {
-                    // Las que se muestran en la página del curso (sin url) y las restringidas no se abren:
-                    // Moodle las redirige a la asignatura. Si una falla, no se sabe qué falta en la asignatura.
+                } else if (item.modname === 'folder' && item.uservisible === false) {
+                    await keepFolder(item, current);
+                } else if (item.modname === 'folder' && item.url) {
+                    // Las que se muestran en la página del curso (sin url) no se abren: Moodle las redirige a la
+                    // asignatura. Si una falla, no se sabe qué falta en la asignatura.
                     if (!(await addFolder(course, item, current))) listed = false;
                 }
             }
