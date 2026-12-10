@@ -139,12 +139,13 @@ const mimeOf = (response) => response.headers.get('content-type')?.split(';')[0]
 
 /**
  * Abre el recurso (Moodle lo registra como visita y puede marcarlo como completado) para saber a qué archivo
- * de pluginfile.php redirige. null si no redirige a un archivo.
+ * de pluginfile.php redirige. null si no redirige a un archivo. Una respuesta de error (500...) lanza un Error
+ * (no de sesión): es transitoria, y quien llama no debe darlo por un recurso sin archivo.
  */
 export async function resolveResourceRevision(cmid) {
   const { wwwroot } = moodleRoot('mod/resource/view.php');
   const response = await head(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, 'mod/resource/view.php');
-  if (!response.ok) return null;
+  if (!response.ok) throw new Error(`mod/resource/view.php: HTTP ${response.status}`);
   const match = response.url.match(/mod_resource\/content\/(\d+)\/(.+)$/);
   if (!match) return null;
   return {

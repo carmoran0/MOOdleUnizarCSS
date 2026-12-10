@@ -69,7 +69,8 @@ const { text: bundle } = (await esbuild.build({
 // carpeta y a sus archivos (se sirven por la red de prueba: routeMoodle).
 // En la página: window.__revs (cmid -> revisión, por defecto 1), __sizes, __etags (cmid -> Etag del archivo, en el
 // HEAD a view.php y en el HEAD al pluginfile), __docs (cmids cuyo archivo es f<id>.docx, no un PDF), __mimes (cmid ->
-// content-type del archivo), __nofile (cmids cuyo view.php no lleva a un archivo: resolve null), __gone (URL de
+// content-type del archivo), __nofile (cmids cuyo view.php no lleva a un archivo: resolve null), __viewErr (cmids cuyo view.php
+// responde 500), __gone (URL de
 // pluginfile que da 404), __corrupt, __sessionDown
 // (cmid -> 'login': el HEAD acaba en la página de login; 'cors': la redirección al SSO de otro host
 // hace fallar fetch con TypeError), __getLogin (cmid -> 'login' | 'html': el GET del PDF acaba en el
@@ -111,7 +112,7 @@ async function open(page, world) {
   await page.addScriptTag({ content: bundle });
   await page.evaluate(([path, emptyPdf]) => {
     Object.assign(window, {
-      __revs: {}, __sizes: {}, __etags: {}, __docs: [], __mimes: {}, __nofile: [], __gone: [], __corrupt: [], __empty: [], __sessionDown: {}, __getLogin: {}, __foreign: [], __folderLogin: false,
+      __revs: {}, __sizes: {}, __etags: {}, __docs: [], __mimes: {}, __nofile: [], __viewErr: [], __gone: [], __corrupt: [], __empty: [], __sessionDown: {}, __getLogin: {}, __foreign: [], __folderLogin: false,
       __calls: { head: 0, probe: 0, get: 0, viewIds: [], getUrls: [], getCache: [] },
     });
     const LOGIN = 'https://moodle.unizar.es/add/login/index.php';
@@ -140,6 +141,7 @@ async function open(page, world) {
         if (window.__sessionDown[id] === 'cors') throw new TypeError('Failed to fetch');
         if (window.__sessionDown[id] === 'login') return html(LOGIN);
         if (window.__nofile.includes(id)) return html(url);
+        if (window.__viewErr.includes(id)) return new Response('boom', { status: 500 });
         const res = new Response(null, { status: 200, headers: fileHeaders(id) });
         const host = window.__foreign.includes(id) ? 'evil.example' : 'moodle.unizar.es';
         Object.defineProperty(res, 'url', { value: `https://${host}/add/pluginfile.php/9/mod_resource/content/${window.__revs[id] ?? 1}/${fileName(id)}` });
@@ -305,6 +307,28 @@ test.describe('indexador incremental', () => {
     expect(await calls(page)).toMatchObject({ head: 2, probe: 1, get: 1 });
     expect(await run(page)).toEqual({ ...REPORT, unchanged: 1 });
     expect((await calls(page)).head).toBe(2);
+  });
+
+  test('view.php que responde 500: no se guarda stub, el registro existente se conserva y se reintenta', async ({ page }) => {
+    await open(page, { ids: [R1, R2] });
+    await page.evaluate((id) => { window.__etags[id] = 'p1'; }, R1);
+    await page.evaluate((id) => { window.__viewErr.push(id); }, R2);
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1, errors: 1 });
+    expect((await files(page)).map((f) => f.cmid)).toEqual([R1]); // R2 sin stub
+    const before = (await files(page))[0];
+    // R1 cambia de nombre (404 en pluginfile) y su view.php también falla: se conserva tal cual
+    await page.evaluate((id) => {
+      window.__gone.push(`https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/1/f${id}.pdf`);
+      window.__viewErr.push(id);
+    }, R1);
+    expect(await run(page)).toEqual({ ...REPORT, errors: 2 });
+    expect(await files(page)).toEqual([before]);
+    expect((await search(page, 'laplace')).map((h) => h.cmid)).toEqual([R1]);
+    expect((await calls(page)).viewIds.filter((id) => id === R2)).toHaveLength(2); // R2 se reintenta
+    // view.php vuelve: R2 se indexa
+    await page.evaluate(() => { window.__viewErr.length = 0; });
+    expect(await run(page)).toEqual({ ...REPORT, indexed: 1, unchanged: 1 });
+    expect((await files(page)).find((f) => f.cmid === R2)).toMatchObject({ status: 'ok' });
   });
 
   test('recurso sin archivo (resolve null): no se vuelve a abrir view.php', async ({ page }) => {

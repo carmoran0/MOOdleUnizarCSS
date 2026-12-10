@@ -279,9 +279,13 @@ test.describe('cliente de Moodle', () => {
     expect(await resolveWith(page, 'cors')).toBe('MoodleSessionError:true');
   });
 
-  test('resolveResourceRevision: HTTP 500 o un /login/ de otro origen devuelven null', async ({ page }) => {
+  test('resolveResourceRevision: HTTP 500 lanza un Error (transitorio, no de sesión)', async ({ page }) => {
     await open(page);
-    expect(await resolveWith(page, '500')).toBeNull();
+    expect(await resolveWith(page, '500')).toBe('Error:false');
+  });
+
+  test('resolveResourceRevision: un /login/ de otro origen (no es un archivo) devuelve null', async ({ page }) => {
+    await open(page);
     expect(await resolveWith(page, 'foreign')).toBeNull();
   });
 

@@ -297,6 +297,22 @@ test.describe('instantaneas y diff', () => {
 });
 
 test.describe('sin huella y PDF resubidos', () => {
+  test('view.php que responde 500: sin marca y se reintenta', async ({ page }) => {
+    await open(page, {});
+    await withEtags(page);
+    await page.evaluate((id) => { window.__revs[id] = 'err'; }, R1);
+    await check(page, T0, REV);
+    expect((await calls(page)).byCmid[R1]).toBe(1);
+    expect(JSON.parse(await stored(page)).current.items[R1].fileUrl).toBeUndefined();
+    await check(page, T0 + 11 * MIN, REV);
+    expect((await calls(page)).byCmid[R1]).toBe(2); // se reintenta
+    expect(JSON.parse(await stored(page)).current.items[R1].fileUrl).toBeUndefined();
+    await page.evaluate((id) => { delete window.__revs[id]; }, R1);
+    await check(page, T0 + 22 * MIN, REV);
+    expect((await calls(page)).byCmid[R1]).toBe(3);
+    expect(JSON.parse(await stored(page)).current.items[R1].fileUrl).toContain(`/pluginfile.php/${R1}/`);
+  });
+
   test('resubidos: recurso sin archivo no vuelve a abrir view.php', async ({ page }) => {
     await open(page, {});
     await withEtags(page);

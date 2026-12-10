@@ -686,7 +686,7 @@
   async function resolveResourceRevision(cmid) {
     const { wwwroot } = moodleRoot("mod/resource/view.php");
     const response = await head(`${wwwroot}/mod/resource/view.php?id=${cmid}&redirect=1`, "mod/resource/view.php");
-    if (!response.ok) return null;
+    if (!response.ok) throw new Error(`mod/resource/view.php: HTTP ${response.status}`);
     const match = response.url.match(/mod_resource\/content\/(\d+)\/(.+)$/);
     if (!match) return null;
     return {
