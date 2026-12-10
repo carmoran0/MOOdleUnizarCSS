@@ -39472,6 +39472,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   }
   var FILE_KEYS = ["revision", "fileUrl", "fingerprint"];
   async function checkFile(cmid, item) {
+    if (item.fileUrl === false) return;
     if (item.fileUrl && item.fingerprint) {
       const probe = await probeFile(item.fileUrl);
       if (probe.ok && probe.fingerprint != null) {
@@ -39480,7 +39481,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       }
     }
     const res = await resolveResourceRevision(cmid);
-    if (!res) return;
+    if (!res) {
+      item.fileUrl = false;
+      return;
+    }
     item.fileUrl = res.url;
     item.revision = res.revision;
     item.fingerprint = res.fingerprint;

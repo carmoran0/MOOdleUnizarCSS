@@ -78,7 +78,7 @@ async function open(page, world) {
         if (decodeURIComponent(file[2]) !== fileName(cmid)) return new Response(null, { status: 404 });
         return new Response(null, { status: 200, headers: headers(cmid) });
       }
-      const rev = window.__revs[cmid] ?? 1;
+      const rev = cmid in window.__revs ? window.__revs[cmid] : 1;
       if (rev === 'err') return new Response(null, { status: 500 });
       const res = new Response(null, { status: 200, headers: headers(cmid) });
       Object.defineProperty(res, 'url', { value: rev === null ? 'https://moodle.unizar.es/add/x.html' : `https://moodle.unizar.es/add/pluginfile.php/${cmid}/mod_resource/content/${rev}/${encodeURIComponent(fileName(cmid))}` });
@@ -297,6 +297,25 @@ test.describe('instantaneas y diff', () => {
 });
 
 test.describe('sin huella y PDF resubidos', () => {
+  test('resubidos: recurso sin archivo no vuelve a abrir view.php', async ({ page }) => {
+    await open(page, {});
+    await withEtags(page);
+    await page.evaluate((id) => { window.__revs[id] = null; }, R1); // view.php no lleva a un archivo
+    await check(page, T0, REV);
+    expect((await calls(page)).byCmid[R1]).toBe(1);
+    const first = JSON.parse(await stored(page));
+    expect(first.current.items[R1].fileUrl).toBe(false);
+    expect(first.baseline.items[R1].fileUrl).toBe(false);
+    for (const n of [1, 2]) {
+      const r = await check(page, T0 + n * 11 * MIN, REV);
+      expect(await page.evaluate((c) => Snap.countChanges(c), r.changes)).toBe(0);
+    }
+    expect((await calls(page)).byCmid[R1]).toBe(1);
+    expect(JSON.parse(await stored(page)).current.items[R1].fileUrl).toBe(false);
+    // Los demás recursos siguen con su archivo
+    expect(JSON.parse(await stored(page)).current.items[R2].fileUrl).toContain(`/pluginfile.php/${R2}/`);
+  });
+
   test('sin revisions: 0 HEAD y detecta añadido, renombrado y eliminado', async ({ page }) => {
     const world = {};
     await open(page, world);

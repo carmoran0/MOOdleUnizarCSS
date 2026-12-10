@@ -44,12 +44,15 @@ async function mapLimit(list, limit, fn) {
 }
 
 // Lo que se sabe del archivo de un recurso. Solo lo actualiza una comprobación con resubidos; las demás lo conservan.
+// fileUrl false: el recurso no lleva a un archivo, y no se vuelve a abrir.
 const FILE_KEYS = ['revision', 'fileUrl', 'fingerprint'];
 
 // Resubidos: si ya se conoce el archivo, HEAD a pluginfile.php, que no cuenta como visita (solo actualiza el último
 // acceso a la asignatura) y sirve el archivo actual sea cual sea la revisión de la URL. Si no se conoce, ya no está o
-// no da huella, se abre el recurso (mod/resource/view.php: Moodle lo registra como visita) para saber cuál es.
+// no da huella, se abre el recurso (mod/resource/view.php: Moodle lo registra como visita) para saber cuál es. Si
+// no lleva a un archivo, fileUrl queda en false y no se vuelve a abrir.
 async function checkFile(cmid, item) {
+  if (item.fileUrl === false) return;
   if (item.fileUrl && item.fingerprint) {
     const probe = await probeFile(item.fileUrl);
     if (probe.ok && probe.fingerprint != null) {
@@ -58,7 +61,10 @@ async function checkFile(cmid, item) {
     }
   }
   const res = await resolveResourceRevision(cmid);
-  if (!res) return;
+  if (!res) {
+    item.fileUrl = false;
+    return;
+  }
   item.fileUrl = res.url;
   item.revision = res.revision;
   item.fingerprint = res.fingerprint;
