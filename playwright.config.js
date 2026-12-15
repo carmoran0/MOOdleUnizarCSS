@@ -10,6 +10,7 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { browserName: 'chromium' } },
     // En Windows, el Firefox instalado (WebDriver BiDi): el Firefox de Playwright puede no arrancar ahí. FIREFOX_CHANNEL lo cambia.
-    { name: 'firefox', use: { browserName: 'firefox', channel: process.env.FIREFOX_CHANNEL ?? (process.platform === 'win32' ? 'moz-firefox' : undefined) } },
+    // retries: con muchos workers, Firefox por BiDi a veces tarda más de 30 s en arrancar una página; Playwright los marca como flaky
+    { name: 'firefox', retries: 1, use: { browserName: 'firefox', channel: process.env.FIREFOX_CHANNEL ?? (process.platform === 'win32' ? 'moz-firefox' : undefined) } },
   ],
 });
