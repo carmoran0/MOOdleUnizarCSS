@@ -102,7 +102,11 @@ async function open(page, { stub, file }, { url = MY, config = ON, ids = [R1], n
 
 async function index(page) {
   await page.locator(`${BOX} input`).focus();
-  await page.getByRole('button', { name: 'Indexar mis asignaturas' }).click();
+  // Al enfocar, el pie se vuelve a pintar: en Firefox con carga el clic puede caer en el botón viejo y perderse
+  await expect(async () => {
+    await page.getByRole('button', { name: 'Indexar mis asignaturas' }).click({ timeout: 1000 }).catch(() => {});
+    await expect(page.locator(`${BOX} [data-mup-footer]`)).not.toContainText('Indexar mis asignaturas', { timeout: 2000 });
+  }).toPass({ timeout: 15000 });
   await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('1 PDFs indexados', { timeout: 15000 });
 }
 
@@ -231,8 +235,10 @@ for (const target of targets) {
       await open(page, target);
       await page.evaluate(() => { window.__headMode = 'cors'; });
       await page.locator(`${BOX} input`).focus();
-      await page.getByRole('button', { name: 'Indexar mis asignaturas' }).click();
-      await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('Sesión caducada, recarga Moodle', { timeout: 15000 });
+      await expect(async () => {
+        await page.getByRole('button', { name: 'Indexar mis asignaturas' }).click({ timeout: 1000 }).catch(() => {});
+        await expect(page.locator(`${BOX} [data-mup-footer]`)).toContainText('Sesión caducada, recarga Moodle', { timeout: 3000 });
+      }).toPass({ timeout: 15000 });
     });
 
     test('PDFs ilegibles: «N PDFs no se pudieron leer» junto al recuento', async ({ page }) => {
