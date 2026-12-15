@@ -177,6 +177,14 @@ test('tras la primera carga (línea base), un ítem nuevo en una asignatura → 
   await expect(link).toHaveAttribute('href', 'https://moodle.unizar.es/add/course/view.php?id=900005#mup-novedades');
 });
 
+test('una asignatura solo con un foro con hilos nuevos sale con 1', async ({ page }) => {
+  const updates = (args) => [{ error: false, data: { instances: args.courseid === 900004 ? [{ contextlevel: 'module', id: 1, updates: [{ name: 'discussions', itemids: [5, 6] }] }] : [], warnings: [] } }];
+  await open(page, targets[0], { ajax: { core_course_get_updates_since: updates } });
+  const row = page.locator(`${CARD} li`, { hasText: 'Asignatura 4' });
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('span.badge')).toHaveText('1');
+});
+
 test('cambio de tema (solo extensión: usa el listener de mensajes) → una sola tarjeta y ninguna consulta repetida', async ({ page }) => {
   const requests = await open(page, targets[0]);
   await expect(page.locator(`${CARD} li`)).toHaveCount(3);

@@ -73,11 +73,16 @@ El color del texto de la barra superior se ajusta solo para que se lea con cualq
 
 ### Novedades por asignatura
 
-Una pestaña «Novedades» en cada asignatura muestra lo nuevo, lo renombrado, lo eliminado y lo que ya no está restringido desde la última vez que pulsaste «Marcar como visto». La primera visita a una asignatura sirve de punto de partida.
+Una pestaña «Novedades» en cada asignatura muestra, desde la última vez que pulsaste «Marcar como visto»:
+
+- lo nuevo, lo renombrado, lo eliminado y lo que ya no está restringido;
+- los archivos que se han vuelto a subir (recursos y carpetas);
+- las actividades con nota o entrega nueva. En las tareas, tu propia entrega no cuenta; en otras actividades, como los cuestionarios, Moodle no distingue tu intento de la nota;
+- los foros con hilos nuevos, con cuántos.
+
+La primera visita a una asignatura sirve de punto de partida.
 
 En el Área personal, la tarjeta «Novedades en tus asignaturas» dice cuántas novedades tiene cada asignatura en curso y lleva a ella con el panel abierto. Cada asignatura se comprueba como mucho una vez cada 10 minutos.
-
-Con «Detectar PDF resubidos» avisa también de los PDF que se vuelven a subir. Viene desactivada: lee [qué ve Moodle](#qué-ve-moodle).
 
 ### Buscador
 
@@ -103,7 +108,7 @@ Un gato que persigue el cursor. Viene activado; se quita con «Habilitar gato (o
 
 Además del tema puedes cambiar cada imagen (fondo, barra de navegación, calendario, tarjetas, iconos PDF, logo y foto de perfil), el color de la barra y la fuente. En «Configuración avanzada» están los textos y URL que ocultar en la barra y los interruptores de cada función.
 
-**Userscript.** Desde el icono de Tampermonkey, en «MOOdle Unizar Personalizado», puedes elegir el tema, activar el tema aleatorio, restaurar la configuración, activar o desactivar oneko y cambiar su velocidad, y activar o desactivar cada función (Novedades, PDF resubidos, buscador, buscador en apuntes y asignaturas pasadas).
+**Userscript.** Desde el icono de Tampermonkey, en «MOOdle Unizar Personalizado», puedes elegir el tema, activar el tema aleatorio, restaurar la configuración, activar o desactivar oneko y cambiar su velocidad, y activar o desactivar cada función (Novedades, buscador, buscador en apuntes y asignaturas pasadas).
 
 ---
 
@@ -117,15 +122,15 @@ Además del tema puedes cambiar cada imagen (fondo, barra de navegación, calend
 
 Novedades y el buscador de asignaturas y actividades solo usan llamadas de la API de Moodle que no cuentan como visita ni como último acceso.
 
-«Detectar PDF resubidos» y «Buscador en apuntes» sí dejan rastro, y por eso vienen desactivadas. Al activarlas sale este aviso:
+«Buscador en apuntes» sí deja rastro, y por eso viene desactivado. Al activarlo sale este aviso:
 
 > Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.
 
-- Cada recurso se abre una vez, la primera vez que la opción lo ve. Con las dos opciones activadas, se abre una vez por cada una. Después solo se piden las cabeceras del archivo, que no cuentan como visita ni completan nada. Si el archivo cambia de nombre, el recurso se vuelve a abrir; si no lleva a ningún archivo, no.
+- Cada recurso se abre una vez, la primera vez que el buscador lo ve. Después solo se piden las cabeceras del archivo, que no cuentan como visita ni completan nada. Si el archivo cambia de nombre, el recurso se vuelve a abrir; si no lleva a ningún archivo, no.
 - El buscador en apuntes abre la página de cada carpeta en cada actualización, como mucho una vez al día.
 - Pedir un archivo actualiza tu último acceso a esa asignatura.
 
-Es así porque el Moodle de Unizar no ofrece otra forma de saber qué archivo hay detrás de un recurso ni si ha cambiado.
+Es así porque la API del Moodle de Unizar que usa la extensión no da la dirección del archivo que hay detrás de un recurso, y el buscador necesita descargarlo.
 
 ---
 
@@ -136,7 +141,7 @@ Es así porque el Moodle de Unizar no ofrece otra forma de saber qué archivo ha
 | Un cambio de opciones no se ve | Recarga la página de Moodle. |
 | Al guardar sale «Recarga Moodle para ver los cambios» | Alguna pestaña de Moodle no recibió la configuración nueva. Recárgala. |
 | No aparecen la pestaña Novedades o la caja de búsqueda | Actívalas en «Configuración avanzada» o en el menú de Tampermonkey. La caja no se muestra en pantallas de menos de 768 px de ancho. |
-| Novedades no avisa de un PDF que se ha vuelto a subir | Activa «Detectar PDF resubidos» (lee [qué ve Moodle](#qué-ve-moodle)). |
+| Novedades no avisa de un archivo, una nota o un hilo | Solo ve las actividades que puedes abrir, y lo que ha cambiado desde tu último «Marcar como visto». Cada asignatura se comprueba como mucho una vez cada 10 minutos. |
 | Novedades o el buscador dicen «Sesión caducada, recarga Moodle» | Recarga Moodle e inicia sesión si te lo pide. |
 | Un PDF no sale en el buscador | Puede que sea escaneado o pese más de 25 MB. Si es de una asignatura terminada, activa «Incluir asignaturas pasadas en el buscador de apuntes». |
 | El userscript no hace nada | Comprueba que Tampermonkey y el script están activados y recarga con Ctrl+F5. En Chrome y Edge, Tampermonkey puede necesitar que actives «Permitir scripts de usuario» en los detalles de la extensión (o el modo de desarrollador). |

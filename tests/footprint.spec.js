@@ -7,7 +7,7 @@ import { routeMoodle, stubExtension, stubUserscript, loadContentScript } from '.
 const COURSE = 'https://moodle.unizar.es/add/course/view.php?id=900006';
 const DASHBOARD = 'https://moodle.unizar.es/add/my/';
 const USERSCRIPT = 'MOOdle-Unizar-Personalizado.user.js';
-const ALLOWED = ['core_courseformat_get_state', 'core_course_get_enrolled_courses_by_timeline_classification'];
+const ALLOWED = ['core_courseformat_get_state', 'core_course_get_enrolled_courses_by_timeline_classification', 'core_course_get_updates_since'];
 const FORBIDDEN = /\/mod\/[a-z]+\/view\.php|\/course\/view\.php|\/pluginfile\.php/;
 
 const targets = [

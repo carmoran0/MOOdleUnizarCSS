@@ -580,7 +580,7 @@ header p {
     color: var(--color-text-secondary);
 }
 
-/* Aviso junto a las funciones que abren archivos en Moodle (Detectar PDF resubidos, Buscador en apuntes) */
+/* Aviso junto a las funciones que abren archivos en Moodle (Buscador en apuntes) */
 .feature-warning {
     display: flex;
     align-items: flex-start;

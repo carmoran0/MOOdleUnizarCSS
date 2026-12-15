@@ -67,7 +67,6 @@ function setupConfigMenu() {
     // `warn`: abren archivos en Moodle; al activarlas se avisa. Las demás solo consultan la API.
     for (const [key, label, warn] of [
         ['enableChangeDetector', 'Novedades por asignatura', false],
-        ['enableChangeRevisions', 'Detectar PDF resubidos', true],
         ['enableNavSearch', 'Buscador de asignaturas y actividades', false],
         ['enableSearch', 'Buscador en apuntes', true],
         ['enableSearchPast', 'Asignaturas pasadas en el buscador', false],

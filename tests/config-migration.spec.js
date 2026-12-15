@@ -36,28 +36,28 @@ test.describe('migrateConfig', () => {
   test('DEFAULT_CONFIG trae la versión 2 y las claves nuevas', () => {
     expect(CONFIG_VERSION).toBe(2);
     expect(DEFAULT_CONFIG.configVersion).toBe(2);
-    expect(DEFAULT_CONFIG.features).toMatchObject({ enableChangeDetector: true, enableChangeRevisions: false, enableNavSearch: true, enableSearchPast: false });
+    expect(DEFAULT_CONFIG.features).toMatchObject({ enableChangeDetector: true, enableNavSearch: true, enableSearchPast: false });
+    expect(DEFAULT_CONFIG.features).not.toHaveProperty('enableChangeRevisions');
   });
 
-  test('config 2.0.0 con Novedades activada: conserva resubidos y el resto', () => {
+  test('config 2.0.0 con Novedades activada: conserva el resto, sin enableChangeRevisions', () => {
     const out = migrateConfig({ selectedTheme: 'vaca', features: { enableChangeDetector: true, enableOneko: false } });
-    expect(out.features.enableChangeRevisions).toBe(true);
+    expect(out.features).not.toHaveProperty('enableChangeRevisions');
     expect(out.features.enableOneko).toBe(false);
     expect(out.features.enableNavSearch).toBe(true);
     expect(out.selectedTheme).toBe('vaca');
     expect(out.configVersion).toBe(2);
   });
 
-  test('config 2.0.0 sin Novedades: resubidos desactivado', () => {
+  test('config 2.0.0 sin Novedades: conserva el buscador en apuntes', () => {
     const out = migrateConfig({ features: { enableChangeDetector: false, enableSearch: true } });
-    expect(out.features.enableChangeRevisions).toBe(false);
+    expect(out.features).not.toHaveProperty('enableChangeRevisions');
     expect(out.features.enableSearch).toBe(true);
   });
 
-  test('config 2.0.0 sin Novedades: Novedades (ya sin rastro) queda activada y resubidos desactivado', () => {
+  test('config 2.0.0 sin Novedades: Novedades (ya sin rastro) queda activada', () => {
     const out = migrateConfig({ features: { enableChangeDetector: false } });
     expect(out.features.enableChangeDetector).toBe(true);
-    expect(out.features.enableChangeRevisions).toBe(false);
   });
 
   test('config ya migrada con Novedades desactivada: sigue desactivada', () => {
@@ -68,20 +68,19 @@ test.describe('migrateConfig', () => {
   test('config 1.9.5: aparecen todas las claves de DEFAULT_CONFIG.features', () => {
     const out = migrateConfig(LEGACY);
     expect(Object.keys(out.features).sort()).toEqual(Object.keys(DEFAULT_CONFIG.features).sort());
-    expect(out.features.enableChangeRevisions).toBe(false);
     expect(out.textsToHide).toEqual(['ADD']);
     expect(out.images).toEqual(LEGACY.images);
   });
 
-  test('config ya migrada: no se vuelve a copiar Novedades en resubidos', () => {
-    const out = migrateConfig({ configVersion: 2, features: { enableChangeDetector: true, enableChangeRevisions: false } });
-    expect(out.features.enableChangeRevisions).toBe(false);
+  test('config ya migrada con «Detectar PDF resubidos» activada: la clave desaparece', () => {
+    const out = migrateConfig({ configVersion: 2, features: { enableChangeDetector: true, enableChangeRevisions: true } });
+    expect(out.features).not.toHaveProperty('enableChangeRevisions');
     expect(out.configVersion).toBe(2);
   });
 
   test('sin features: las de DEFAULT_CONFIG', () => {
     const out = migrateConfig({});
-    expect(out.features).toEqual({ ...DEFAULT_CONFIG.features, enableChangeRevisions: false });
+    expect(out.features).toEqual(DEFAULT_CONFIG.features);
   });
 
   test('no muta la entrada', () => {

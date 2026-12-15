@@ -9,19 +9,20 @@ const KEY = 'mup:changes:900006';
 const state = JSON.parse(JSON.parse(readFileSync('tests/fixtures/moodle/ajax/get_state.json', 'utf8'))[0].data);
 const resources = state.cm.filter((c) => c.module === 'resource');
 const MISSING = resources[0]; // falta en la línea base -> nuevo
-const STALE = resources[1]; // otra revisión en la línea base -> actualizado (solo con «Detectar PDF resubidos»)
-// Novedades con «Detectar PDF resubidos», que viene desactivada: el HEAD a view.php da la revisión 1 y STALE sale
-// como actualizado. Sin ella (configuración por defecto) solo cuenta MISSING.
-const ON = { configVersion: 2, features: { enableChangeDetector: true, enableChangeRevisions: true } };
-const HINT = 'Los PDF que se vuelven a subir no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones o en el menú de Tampermonkey.';
+const STALE = resources[1]; // get_updates_since dice que su archivo ha cambiado -> actualizado
+const FORUM = state.cm.find((c) => c.module === 'forum');
+const ASSIGN = state.cm.find((c) => c.module === 'assign');
+const ON = { configVersion: 2, features: { enableChangeDetector: true } };
+// Respuesta por defecto de get_updates_since: el PDF de STALE resubido
+const updatesFor = (byCmid) => [{ error: false, data: { instances: Object.entries(byCmid).map(([id, u]) => ({ contextlevel: 'module', id: Number(id), updates: Object.entries(u).map(([name, itemids]) => ({ name, itemids })) })), warnings: [] } }];
+const STALE_UPDATED = updatesFor({ [STALE.id]: { contentfiles: [1] } });
 
-// Línea base: todo lo del fixture con revisión 1 (la que devuelve el HEAD simulado), salvo
-// un ítem ausente y un PDF con otra revisión.
+// Línea base: todo lo del fixture salvo un ítem ausente.
 function baseline() {
   const items = {};
   for (const c of state.cm) {
     if (c.id === MISSING.id) continue;
-    items[c.id] = { name: c.name, modname: c.module, url: c.url, section: 'S', ...(c.module === 'resource' ? { revision: c.id === STALE.id ? 7 : 1 } : {}) };
+    items[c.id] = { name: c.name, modname: c.module, url: c.url, section: 'S' };
   }
   const snap = { takenAt: 1, items };
   return { baseline: snap, current: snap, lastCheckedAt: 0, lastResult: { added: [], removed: [], renamed: [], updated: [] } };
@@ -34,9 +35,8 @@ const targets = [
     stub: (page, config) => stubUserscript(page, { values: { [KEY]: JSON.stringify(baseline()), ...(config ? { moodleConfig: JSON.stringify(config) } : {}) } }) },
 ];
 
-// Playwright no enruta el destino de redirecciones: el HEAD de recursos se simula con un wrapper de fetch.
-// __views: peticiones a mod/resource/view.php (abrir un recurso: Moodle lo registra como visita).
-async function fakeHead(page) {
+// __service: peticiones a service.php; __views: a mod/resource/view.php (abrir un recurso: Moodle lo registra como visita).
+async function countRequests(page) {
   await page.addInitScript(() => {
     const realFetch = window.fetch;
     window.__service = 0;
@@ -45,19 +45,15 @@ async function fakeHead(page) {
       const url = String(input);
       if (url.includes('/lib/ajax/service.php')) window.__service++;
       if (url.includes('/mod/resource/view.php')) window.__views++;
-      const m = init?.method === 'HEAD' && url.match(/mod\/resource\/view\.php\?id=(\d+)&redirect=1/);
-      if (!m) return realFetch(input, init);
-      const res = new Response(null, { status: 200 });
-      Object.defineProperty(res, 'url', { value: `https://moodle.unizar.es/add/pluginfile.php/9/mod_resource/content/1/f${m[1]}.pdf` });
-      return res;
+      return realFetch(input, init);
     };
   });
 }
 
 async function open(page, { stub, file }, { url = COURSE, pages, ajax, config = ON } = {}) {
-  await routeMoodle(page, { pages, ajax });
+  await routeMoodle(page, { pages, ajax: { core_course_get_updates_since: STALE_UPDATED, ...ajax } });
   await stub(page, config);
-  await fakeHead(page);
+  await countRequests(page);
   await page.goto(url);
   await loadContentScript(page, file);
 }
@@ -89,6 +85,22 @@ for (const target of targets) {
       await expect(page.locator('li[data-mup="changes-tab"]')).toHaveCount(1);
     });
 
+    test('el panel muestra notas y foros con hilos nuevos; el contador los suma', async ({ page }) => {
+      await open(page, target, { ajax: { core_course_get_updates_since: updatesFor({ [STALE.id]: { contentfiles: [1] }, [ASSIGN.id]: { grades: [2] }, [FORUM.id]: { discussions: [3, 4] } }) } });
+      await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveText('4');
+      await page.locator('li[data-mup="changes-tab"] a').click();
+      const panel = page.locator('dialog[data-mup="changes-panel"]');
+      await expect(panel.locator('h3')).toHaveText(['Nuevos', 'Actualizados', 'Nota o entrega nueva', 'Foros con hilos nuevos']);
+      await expect(panel.locator(`a[href="${ASSIGN.url}"]`)).toHaveText(ASSIGN.name);
+      await expect(panel.locator(`a[href="${FORUM.url}"]`)).toHaveText(`${FORUM.name} (2 hilos nuevos)`);
+    });
+
+    test('un foro con un hilo nuevo dice «1 hilo nuevo»', async ({ page }) => {
+      await open(page, target, { ajax: { core_course_get_updates_since: updatesFor({ [FORUM.id]: { discussions: [3] } }) } });
+      await page.locator('li[data-mup="changes-tab"] a').click();
+      await expect(page.locator(`dialog[data-mup="changes-panel"] a[href="${FORUM.url}"]`)).toHaveText(`${FORUM.name} (1 hilo nuevo)`);
+    });
+
     test('un nombre con HTML se muestra como texto', async ({ page }) => {
       const evil = '<img src=x onerror=window.__xss=1>';
       const cm = state.cm.map((c) => (c.id === STALE.id ? { ...c, name: evil } : c));
@@ -114,7 +126,7 @@ for (const target of targets) {
       }
       await page.waitForTimeout(300);
       await expect(page.locator('li[data-mup="changes-tab"]')).toHaveCount(1);
-      expect(await page.evaluate(() => window.__service)).toBe(1);
+      expect(await page.evaluate(() => window.__service)).toBe(2); // get_state y get_updates_since
     });
 
     test('con 500 px de ancho la pestaña sigue en el DOM', async ({ page }) => {
@@ -143,7 +155,7 @@ for (const target of targets) {
       await open(page, target, { config: null });
       const tab = page.locator('li[data-mup="changes-tab"]');
       await expect(tab).toHaveCount(1);
-      await expect(tab.locator('.badge')).toHaveText('1'); // comprobación terminada: MISSING
+      await expect(tab.locator('.badge')).toHaveText('2'); // comprobación terminada: MISSING y STALE
       expect(await page.evaluate(() => window.__views)).toBe(0);
       expect(views).toEqual([]);
     });
@@ -152,24 +164,17 @@ for (const target of targets) {
       await open(page, target, { config: { features: { enableChangeDetector: false } } });
       const tab = page.locator('li[data-mup="changes-tab"]');
       await expect(tab).toBeVisible();
-      await expect(tab.locator('.badge')).toHaveText('1');
-      expect(await page.evaluate(() => window.__views)).toBe(0); // y sin «Detectar PDF resubidos»
+      await expect(tab.locator('.badge')).toHaveText('2');
+      expect(await page.evaluate(() => window.__views)).toBe(0);
     });
 
-    test('sin resubidos se ve data-mup=changes-hint; con resubidos, no', async ({ page, context }) => {
+    test('el panel no tiene el aviso de «Detectar PDF resubidos»', async ({ page }) => {
       await open(page, target, { config: null });
-      await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveText('1');
+      await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveText('2');
       await page.locator('li[data-mup="changes-tab"] a').click();
-      const hint = page.locator('dialog[data-mup="changes-panel"] p[data-mup="changes-hint"]');
-      await expect(hint).toBeVisible();
-      await expect(hint).toHaveText(HINT);
-
-      const other = await context.newPage();
-      await open(other, target, { config: ON });
-      await expect(other.locator('li[data-mup="changes-tab"] .badge')).toHaveText('2');
-      await other.locator('li[data-mup="changes-tab"] a').click();
-      await expect(other.locator('dialog[data-mup="changes-panel"] h3')).toHaveText(['Nuevos', 'Actualizados']);
-      await expect(other.locator('[data-mup="changes-hint"]')).toHaveCount(0);
+      await expect(page.locator('dialog[data-mup="changes-panel"] h3')).toHaveText(['Nuevos', 'Actualizados']);
+      await expect(page.locator('[data-mup="changes-hint"]')).toHaveCount(0);
+      await expect(page.locator('dialog[data-mup="changes-panel"]')).not.toContainText('resubidos');
     });
 
     test('#mup-novedades abre el panel al cargar', async ({ page }) => {
@@ -177,8 +182,8 @@ for (const target of targets) {
       await page.addInitScript(() => {
         const realFetch = window.fetch;
         const held = [];
-        window.__release = () => held.splice(0).forEach((go) => go());
-        window.fetch = (input, init) => (String(input).includes('/lib/ajax/service.php')
+        window.__release = () => { window.__released = true; held.splice(0).forEach((go) => go()); };
+        window.fetch = (input, init) => (!window.__released && String(input).includes('/lib/ajax/service.php')
           ? new Promise((go) => held.push(go)).then(() => realFetch(input, init))
           : realFetch(input, init));
       });
@@ -188,7 +193,7 @@ for (const target of targets) {
       await expect(panel).toContainText('Comprobando…');
       await expect.poll(() => page.evaluate(() => window.__service)).toBe(1);
       await page.evaluate(() => window.__release());
-      await expect(panel.locator('h3')).toHaveText(['Nuevos']);
+      await expect(panel.locator('h3')).toHaveText(['Nuevos', 'Actualizados']);
       await expect(panel.locator(`a[href="${MISSING.url}"]`)).toHaveText(MISSING.name);
       await expect(panel).not.toContainText('Comprobando');
 
@@ -210,7 +215,7 @@ for (const target of targets) {
     test('fallo de red (HTTP 500): mensaje de error, sin «Comprobando…» ni contador, y 0 peticiones a course/view.php', async ({ page }) => {
       await routeMoodle(page, { files: { 'lib/ajax/service.php': { status: 500, headers: { 'content-type': 'text/html' }, body: '<html>Error</html>' } } });
       await target.stub(page, ON);
-      await fakeHead(page);
+      await countRequests(page);
       // Sin respaldo HTML: course/view.php registraría una visita a la asignatura
       const courseViews = [];
       page.on('request', (r) => { if (['fetch', 'xhr'].includes(r.resourceType()) && r.url().includes('/course/view.php')) courseViews.push(r.url()); });
@@ -240,32 +245,19 @@ for (const target of targets) {
       await expect(page.locator('dialog[data-mup="changes-panel"]')).toContainText('Sesión caducada, recarga Moodle');
     });
 
-    // Sesión caducada de verdad: get_state aún responde, pero view.php redirige al login (y de ahí al SSO).
-    for (const [label, mode] of [['el HEAD acaba en el login', 'login'], ['la redirección al SSO falla (TypeError)', 'cors']]) {
-      test(`sesión caducada real (${label}): mensaje en el panel y la instantánea no cambia`, async ({ page }) => {
-        await routeMoodle(page);
-        await target.stub(page, ON);
-        await fakeHead(page);
-        await page.addInitScript((mode) => {
-          const prev = window.fetch;
-          window.fetch = async (input, init) => {
-            if (init?.method !== 'HEAD') return prev(input, init);
-            if (mode === 'cors') throw new TypeError('Failed to fetch');
-            const res = new Response('<html>login</html>', { headers: { 'content-type': 'text/html' } });
-            Object.defineProperty(res, 'url', { value: 'https://moodle.unizar.es/add/login/index.php' });
-            return res;
-          };
-        }, mode);
-        await page.goto(COURSE);
-        const before = await page.evaluate((key) => (window.__extStorage ? JSON.stringify(window.__extStorage[key]) : window.__gmStore[key]), KEY);
-        await loadContentScript(page, target.file);
-        await page.locator('li[data-mup="changes-tab"] a').click();
-        await expect(page.locator('dialog[data-mup="changes-panel"]')).toContainText('Sesión caducada, recarga Moodle');
-        await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveCount(0);
-        const after = await page.evaluate((key) => (window.__extStorage ? JSON.stringify(window.__extStorage[key]) : window.__gmStore[key]), KEY);
-        expect(after).toBe(before);
-      });
-    }
+    test('sesión caducada en get_updates_since: mensaje en el panel y la instantánea no cambia', async ({ page }) => {
+      await routeMoodle(page, { ajax: { core_course_get_updates_since: JSON.parse(readFileSync('tests/fixtures/moodle/ajax/ajax-login-error.json', 'utf8')) } });
+      await target.stub(page, ON);
+      await countRequests(page);
+      await page.goto(COURSE);
+      const before = await page.evaluate((key) => (window.__extStorage ? JSON.stringify(window.__extStorage[key]) : window.__gmStore[key]), KEY);
+      await loadContentScript(page, target.file);
+      await page.locator('li[data-mup="changes-tab"] a').click();
+      await expect(page.locator('dialog[data-mup="changes-panel"]')).toContainText('Sesión caducada, recarga Moodle');
+      await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveCount(0);
+      const after = await page.evaluate((key) => (window.__extStorage ? JSON.stringify(window.__extStorage[key]) : window.__gmStore[key]), KEY);
+      expect(after).toBe(before);
+    });
   });
 }
 
@@ -280,5 +272,5 @@ test('reaplicar la configuración (cambio de tema) no duplica la pestaña ni rep
   }
   await expect(page.locator('li[data-mup="changes-tab"]')).toHaveCount(1);
   await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveText('2');
-  expect(await page.evaluate(() => window.__service)).toBe(1);
+  expect(await page.evaluate(() => window.__service)).toBe(2); // get_state y get_updates_since, una vez
 });

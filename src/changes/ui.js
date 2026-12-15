@@ -1,5 +1,5 @@
 // Pestaña «Novedades» en la navegación de la asignatura y panel con los cambios detectados.
-import { checkCourse, markSeen, countChanges } from './snapshot.js';
+import { checkCourse, markSeen, countChanges, emptyChanges } from './snapshot.js';
 import { getSession } from '../moodle/session.js';
 import { isQuizPage, MoodleSessionError } from '../moodle/api.js';
 import { el } from '../core/dom.js';
@@ -9,15 +9,16 @@ const SECTIONS = [
     ['updated', 'Actualizados'],
     ['renamed', 'Renombrados'],
     ['removed', 'Eliminados'],
+    ['graded', 'Nota o entrega nueva'],
+    ['forums', 'Foros con hilos nuevos'],
 ];
 const NAV = '.secondary-navigation ul.nav-tabs[role=menubar]';
 const TAB = 'li[data-mup="changes-tab"]';
 const PANEL = 'dialog[data-mup="changes-panel"]';
 // Enlace a la asignatura que abre el panel al cargar (lo usa el resumen de Área personal)
 const OPEN_HASH = '#mup-novedades';
-const REVISIONS_HINT = 'Los PDF que se vuelven a subir no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones o en el menú de Tampermonkey.';
 
-// Una consulta por asignatura y página: { promise, changes, sessionError, failedAt, revisions }
+// Una consulta por asignatura y página: { promise, changes, sessionError, failedAt }
 const states = new Map();
 // OPEN_HASH abre el panel una sola vez por carga (applyChanges se repite con cada cambio del DOM)
 let openedFromHash = false;
@@ -26,13 +27,12 @@ export const shouldRunChanges = (loc) => !isQuizPage(loc) && getSession().course
 
 const RETRY_MS = 60 * 1000;
 
-// `revisions`: con «Detectar PDF resubidos»
-function startCheck(courseId, revisions) {
+function startCheck(courseId) {
     let state = states.get(courseId);
     // Un fallo que no es de sesión puede reintentarse, como mucho una vez por minuto
     if (state && !(state.failedAt != null && Date.now() - state.failedAt >= RETRY_MS)) return state;
-    state = { changes: null, sessionError: false, failedAt: null, revisions };
-    state.promise = checkCourse(courseId, Date.now(), { revisions })
+    state = { changes: null, sessionError: false, failedAt: null };
+    state.promise = checkCourse(courseId, Date.now())
         .then(({ changes }) => { state.changes = changes; })
         .catch((err) => {
             if (err instanceof MoodleSessionError) state.sessionError = true;
@@ -79,8 +79,10 @@ function renderPanel(courseId, dialog) {
             if (!entries.length) continue;
             const list = el('ul', { class: 'list-unstyled' });
             for (const entry of entries) {
-                const item = kind === 'renamed' || kind === 'updated' ? entry.item : entry;
-                const label = kind === 'renamed' ? `${item.name} (antes: ${entry.oldName})` : item.name;
+                const item = entry.item ?? entry;
+                const label = kind === 'renamed' ? `${item.name} (antes: ${entry.oldName})`
+                    : kind === 'forums' ? `${item.name} (${entry.count} ${entry.count === 1 ? 'hilo nuevo' : 'hilos nuevos'})`
+                    : item.name;
                 const li = el('li', {});
                 if (kind !== 'removed' && item.url) li.append(el('a', { href: item.url }, label));
                 else li.append(label);
@@ -89,11 +91,10 @@ function renderPanel(courseId, dialog) {
             dialog.append(el('h3', { class: 'h5 mt-3' }, title), list);
         }
     }
-    if (!state.revisions) dialog.append(el('p', { class: 'small text-muted mt-3', 'data-mup': 'changes-hint' }, REVISIONS_HINT));
     const markBtn = el('button', { type: 'button', class: 'btn btn-primary me-2' }, 'Marcar como visto');
     markBtn.addEventListener('click', async () => {
         await markSeen(courseId);
-        state.changes = { added: [], removed: [], renamed: [], updated: [] };
+        state.changes = emptyChanges();
         renderBadge(courseId);
         dialog.close();
     });
@@ -138,7 +139,7 @@ export function applyChanges(config) {
     }
     const { courseId } = getSession();
     if (courseId == null || courseId === 1) return;
-    startCheck(courseId, config.features.enableChangeRevisions === true);
+    startCheck(courseId);
     ensureTab(courseId);
     renderBadge(courseId);
     // Antes de que acabe la comprobación, el panel dice «Comprobando…» y se actualiza al terminar

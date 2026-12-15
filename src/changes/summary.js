@@ -1,5 +1,5 @@
 // Tarjeta «Novedades en tus asignaturas» en Área personal: las asignaturas en curso con cambios.
-// Usa la misma comprobación sin huella que la pestaña de la asignatura (solo get_state).
+// Usa la misma comprobación sin rastro que la pestaña de la asignatura (get_state y get_updates_since).
 import { checkCourse, countChanges } from './snapshot.js';
 import { getSession } from '../moodle/session.js';
 import { fetchInProgressCourses, MoodleSessionError } from '../moodle/api.js';
@@ -23,7 +23,7 @@ async function run(current) {
     // Una asignatura que falla se salta; la sesión caducada para la cola (start() la muestra)
     await mapLimit(courses, CONCURRENCY, async (course, order) => {
         try {
-            const { changes } = await checkCourse(course.id, Date.now(), { revisions: false });
+            const { changes } = await checkCourse(course.id, Date.now());
             checked++;
             const count = countChanges(changes);
             if (count > 0) found.push({ order, id: course.id, fullname: course.fullname, count });

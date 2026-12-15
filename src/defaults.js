@@ -30,7 +30,6 @@ export const DEFAULT_CONFIG = {
         enableCustomFont: true,
         enableOneko: true,
         enableChangeDetector: true,
-        enableChangeRevisions: false,
         enableNavSearch: true,
         enableSearch: false,
         enableSearchPast: false
@@ -50,21 +49,18 @@ export const DEFAULT_CONFIG = {
 };
 
 // Configuración guardada sin versión (1.9.x, 2.0.0) o de una versión anterior: las claves de `features` que
-// falten salen de DEFAULT_CONFIG. En la 2.0.0, Novedades abría cada archivo para ver si se había resubido: quien
-// la tenía activada conserva esa comprobación, que ahora es «Detectar PDF resubidos». Novedades ya no deja rastro
-// y queda activada para todos.
+// falten salen de DEFAULT_CONFIG. Novedades ya no deja rastro y queda activada para todos. «Detectar PDF resubidos»
+// (enableChangeRevisions) ya no existe: Novedades detecta los resubidos sin abrir nada.
 export function migrateConfig(saved) {
     const features = { ...DEFAULT_CONFIG.features, ...saved?.features };
-    if (!(saved?.configVersion >= CONFIG_VERSION)) {
-        features.enableChangeRevisions = saved?.features?.enableChangeDetector === true;
-        features.enableChangeDetector = true;
-    }
+    delete features.enableChangeRevisions;
+    if (!(saved?.configVersion >= CONFIG_VERSION)) features.enableChangeDetector = true;
     return { ...saved, features, configVersion: CONFIG_VERSION };
 }
 
-// «Detectar PDF resubidos» y «Buscador en apuntes» vienen desactivados: abren archivos de Moodle
-// (mod/resource/view.php la primera vez que ven un recurso, mod/folder/view.php en cada actualización), y no hay
-// alternativa de solo lectura en la API de Unizar. Mismo texto en fextension/options.html.
+// «Buscador en apuntes» viene desactivado: abre archivos de Moodle (mod/resource/view.php la primera vez que ve un
+// recurso, mod/folder/view.php en cada actualización), y la API AJAX de Unizar no da las URL de los archivos. Mismo
+// texto en fextension/options.html.
 export const OPT_IN_WARNING = 'Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.';
 
 // Velocidad de oneko (px por tick). 10 es la de fextension/oneko.js; sin clave o no válida -> 10.

@@ -136,7 +136,7 @@ function fillForm(config) {
         if (checkbox) checkbox.checked = config.features[key];
     });
     // Abren archivos en Moodle (registra visitas): solo marcadas si la clave es true
-    for (const id of ['enableChangeRevisions', 'enableSearch']) {
+    for (const id of ['enableSearch']) {
         const checkbox = document.getElementById(id);
         if (checkbox) checkbox.checked = config.features[id] === true;
     }

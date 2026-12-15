@@ -33,7 +33,6 @@ const LEGACY = {
 const V200_ON = { ...LEGACY, features: { ...LEGACY.features, enableChangeDetector: true, enableSearch: false } };
 
 const WARNED = [
-  ['Detectar PDF resubidos', 'enableChangeRevisions'],
   ['Buscador en apuntes', 'enableSearch'],
 ];
 const QUIET = [
@@ -141,7 +140,7 @@ test.describe('página de opciones', () => {
       const errors = await openOptions(page, config);
 
       // Con aviso: desmarcadas, con el texto de OPT_IN_WARNING junto a la casilla
-      for (const id of ['enableChangeRevisions', 'enableSearch']) {
+      for (const id of ['enableSearch']) {
         const box = page.locator(`#${id}`);
         await expect(box).not.toBeChecked();
         const warning = page.locator(`#${id}Warning`);
@@ -168,34 +167,19 @@ test.describe('página de opciones', () => {
       await expect(page.locator('#enableSearchPast')).not.toBeChecked();
 
       // Orden de las casillas
-      const order = await page.locator('#enableChangeDetector, #enableChangeRevisions, #enableNavSearch, #enableSearch, #enableSearchPast')
+      const order = await page.locator('#enableChangeDetector, #enableNavSearch, #enableSearch, #enableSearchPast')
         .evaluateAll((els) => els.map((e) => e.id));
-      expect(order).toEqual(['enableChangeDetector', 'enableChangeRevisions', 'enableNavSearch', 'enableSearch', 'enableSearchPast']);
+      expect(order).toEqual(['enableChangeDetector', 'enableNavSearch', 'enableSearch', 'enableSearchPast']);
+      await expect(page.locator('#enableChangeRevisions')).toHaveCount(0);
       expect(errors).toEqual([]);
     });
   }
 
-  test('configuración de la 2.0.0 con Novedades activada: Novedades y Detectar PDF resubidos marcadas', async ({ page }) => {
+  test('configuración de la 2.0.0 con Novedades activada: Novedades marcada y sin casilla de resubidos', async ({ page }) => {
     await openOptions(page, V200_ON);
     await expect(page.locator('#enableChangeDetector')).toBeChecked();
-    await expect(page.locator('#enableChangeRevisions')).toBeChecked();
+    await expect(page.locator('#enableChangeRevisions')).toHaveCount(0);
     await expect(page.locator('#enableSearch')).not.toBeChecked();
-  });
-
-  test('desmarcar Detectar PDF resubidos y guardar: lo guardado lleva configVersion 2 y no se vuelve a migrar', async ({ page, context }) => {
-    await openOptions(page, V200_ON);
-    await page.locator('#enableChangeRevisions').uncheck();
-    await page.locator('#saveConfig').click();
-    await expect.poll(() => page.evaluate(() => window.__extSyncStorage.moodleConfig?.features?.enableChangeRevisions)).toBe(false);
-    const saved = await page.evaluate(() => window.__extSyncStorage.moodleConfig);
-    expect(saved.configVersion).toBe(2);
-    expect(saved.features.enableChangeDetector).toBe(true);
-
-    // Volver a abrir las opciones con lo guardado
-    const again = await context.newPage();
-    await openOptions(again, saved);
-    await expect(again.locator('#enableChangeRevisions')).not.toBeChecked();
-    await expect(again.locator('#enableChangeDetector')).toBeChecked();
   });
 
   test('importar una configuración de la 2.0.0 la migra', async ({ page }) => {
@@ -203,8 +187,7 @@ test.describe('página de opciones', () => {
     await page.locator('#importFile').setInputFiles({ name: 'moodle-config.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(V200_ON)) });
     await expect.poll(() => page.evaluate(() => window.__extSyncStorage.moodleConfig?.configVersion)).toBe(2);
     const saved = await page.evaluate(() => window.__extSyncStorage.moodleConfig);
-    expect(saved.features.enableChangeRevisions).toBe(true);
+    expect(saved.features).not.toHaveProperty('enableChangeRevisions');
     expect(saved.features.enableNavSearch).toBe(true);
-    await expect(page.locator('#enableChangeRevisions')).toBeChecked();
   });
 });

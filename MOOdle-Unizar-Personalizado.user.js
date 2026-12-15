@@ -492,10 +492,8 @@
   // src/defaults.js
   function migrateConfig(saved) {
     const features2 = { ...DEFAULT_CONFIG.features, ...saved?.features };
-    if (!(saved?.configVersion >= CONFIG_VERSION)) {
-      features2.enableChangeRevisions = saved?.features?.enableChangeDetector === true;
-      features2.enableChangeDetector = true;
-    }
+    delete features2.enableChangeRevisions;
+    if (!(saved?.configVersion >= CONFIG_VERSION)) features2.enableChangeDetector = true;
     return { ...saved, features: features2, configVersion: CONFIG_VERSION };
   }
   function onekoSpeed(config) {
@@ -532,7 +530,6 @@
           enableCustomFont: true,
           enableOneko: true,
           enableChangeDetector: true,
-          enableChangeRevisions: false,
           enableNavSearch: true,
           enableSearch: false,
           enableSearchPast: false
@@ -597,7 +594,7 @@
     if (!isSameOrigin(session.wwwroot)) throw new Error(`${what}: wwwroot de otro origen (${session.wwwroot || "vacío"})`);
     return session;
   }
-  async function ajax(method, args = {}) {
+  async function ajaxCall(method, args) {
     const { wwwroot, sesskey } = moodleRoot(method);
     const url = `${wwwroot}/lib/ajax/service.php?sesskey=${encodeURIComponent(sesskey ?? "")}&info=${encodeURIComponent(method)}`;
     const response = await fetch(url, {
@@ -620,7 +617,10 @@
       throw SESSION_ERRORCODES.includes(code) ? new MoodleSessionError(message) : new Error(message);
     }
     if (!response.ok || !first) throw new Error(`${method}: HTTP ${response.status}`);
-    return first.data;
+    return { data: first.data, date: response.headers.get("date") };
+  }
+  async function ajax(method, args = {}) {
+    return (await ajaxCall(method, args)).data;
   }
   function itemsFromState(state3) {
     const sections = new Map(state3.section.map((s2) => [String(s2.id), s2.title]));
@@ -635,8 +635,17 @@
     }));
   }
   async function fetchCourseItems(courseId) {
-    const data = await ajax("core_courseformat_get_state", { courseid: courseId });
-    return { items: itemsFromState(typeof data === "string" ? JSON.parse(data) : data) };
+    const { data, date } = await ajaxCall("core_courseformat_get_state", { courseid: courseId });
+    const serverTime = Date.parse(date ?? "");
+    return { items: itemsFromState(typeof data === "string" ? JSON.parse(data) : data), serverTime: Number.isNaN(serverTime) ? null : serverTime };
+  }
+  async function fetchCourseUpdates(courseId, since) {
+    const { instances } = await ajax("core_course_get_updates_since", { courseid: courseId, since, filter: ["fileareas", "gradeitems"] });
+    const out = {};
+    for (const { contextlevel, id, updates } of instances) {
+      if (contextlevel === "module") out[id] = Object.fromEntries(updates.map((u2) => [u2.name, u2.itemids ?? []]));
+    }
+    return out;
   }
   function isLoginUrl(url) {
     return isSameOrigin(url) && new URL(url).pathname.includes("/login/");
@@ -38327,7 +38336,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         onProgress?.({ done: ++done2, total, current: task.name });
       }
     }
-    await Promise.all(Array.from({ length: CONCURRENCY4 }, worker));
+    await Promise.all(Array.from({ length: CONCURRENCY3 }, worker));
     if (signal?.aborted) stopped = true;
     if (!stopped) {
       for (const file of await store.listFiles()) {
@@ -38348,7 +38357,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
     return report;
   }
-  var LAST_RUN_KEY, FAILED_KEY, MAX_SIZE, CONCURRENCY4, REFRESH_AFTER, FAILURE_BACKOFF, PDF_NAME, isPdf, isQuota;
+  var LAST_RUN_KEY, FAILED_KEY, MAX_SIZE, CONCURRENCY3, REFRESH_AFTER, FAILURE_BACKOFF, PDF_NAME, isPdf, isQuota;
   var init_indexer = __esm({
     "src/search/indexer.js"() {
       init_userscript();
@@ -38359,7 +38368,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       LAST_RUN_KEY = "mup:search:lastRun";
       FAILED_KEY = "mup:search:failedAt";
       MAX_SIZE = 25 * 1024 * 1024;
-      CONCURRENCY4 = 2;
+      CONCURRENCY3 = 2;
       REFRESH_AFTER = 24 * 60 * 60 * 1e3;
       FAILURE_BACKOFF = 6 * 60 * 60 * 1e3;
       PDF_NAME = /\.pdf$/i;
@@ -39408,32 +39417,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   // src/changes/snapshot.js
   init_userscript();
   init_api();
-
-  // src/core/pool.js
-  async function mapLimit(list, limit, fn2) {
-    let next = 0;
-    let failed = false;
-    const worker = async () => {
-      while (!failed && next < list.length) {
-        const i2 = next++;
-        try {
-          await fn2(list[i2], i2);
-        } catch (err) {
-          failed = true;
-          throw err;
-        }
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
-  }
-
-  // src/changes/snapshot.js
   var THROTTLE_MS = 10 * 60 * 1e3;
-  var CONCURRENCY = 4;
   var key = (courseId) => `mup:changes:${courseId}`;
-  var emptyChanges = () => ({ added: [], removed: [], renamed: [], updated: [] });
+  var emptyChanges = () => ({ added: [], removed: [], renamed: [], updated: [], graded: [], forums: [] });
   var toItem = (cmid, it2) => ({ cmid: Number(cmid), ...it2 });
-  var fileChanged = (b2, c2) => b2.fingerprint && c2.fingerprint ? b2.fingerprint !== c2.fingerprint : b2.revision != null && c2.revision != null && b2.revision !== c2.revision;
   function diffSnapshots(base, current) {
     const changes = emptyChanges();
     for (const [cmid, cur] of Object.entries(current.items)) {
@@ -39443,76 +39430,39 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         continue;
       }
       if (old.name !== cur.name) changes.renamed.push({ item: toItem(cmid, cur), oldName: old.name });
-      if (fileChanged(old, cur)) changes.updated.push({ item: toItem(cmid, cur), oldRevision: old.revision });
     }
     for (const [cmid, old] of Object.entries(base.items)) {
       if (!current.items[cmid]) changes.removed.push(toItem(cmid, old));
     }
     return changes;
   }
-  var countChanges = (c2) => c2.added.length + c2.removed.length + c2.renamed.length + c2.updated.length;
-  var FILE_KEYS = ["revision", "fileUrl", "fingerprint"];
-  async function checkFile(cmid, item) {
-    if (item.fileUrl === false) return;
-    if (item.fileUrl && item.fingerprint) {
-      const probe = await probeFile(item.fileUrl);
-      if (probe.ok && probe.fingerprint != null) {
-        item.fingerprint = probe.fingerprint;
-        return;
-      }
-    }
-    const res = await resolveResourceRevision(cmid);
-    if (!res) {
-      item.fileUrl = false;
-      return;
-    }
-    item.fileUrl = res.url;
-    item.revision = res.revision;
-    item.fingerprint = res.fingerprint;
-  }
-  function fillBaselineFiles(baseline, snap) {
-    for (const [cmid, b2] of Object.entries(baseline.items)) {
-      const c2 = snap.items[cmid];
-      if (!c2 || b2.fingerprint || c2.fingerprint == null) continue;
-      if (b2.revision != null && b2.revision !== c2.revision) continue;
-      for (const k2 of FILE_KEYS) b2[k2] = c2[k2];
+  function addUpdates(changes, updates, snap) {
+    const added = new Set(changes.added.map((i2) => i2.cmid));
+    for (const [cmid, u2] of Object.entries(updates)) {
+      const cur = snap.items[cmid];
+      if (!cur || added.has(Number(cmid))) continue;
+      const item = toItem(cmid, cur);
+      if (u2.contentfiles) changes.updated.push({ item });
+      if (u2.grades || u2.gradeitems && !u2.submissions) changes.graded.push(item);
+      if (u2.discussions?.length) changes.forums.push({ item, count: u2.discussions.length });
     }
   }
-  async function takeSnapshot(courseId, prior, now, { revisions }) {
-    const { items } = await fetchCourseItems(courseId);
-    const snap = { takenAt: now, items: {} };
-    for (const { cmid, ...rest } of items) {
-      const prev = prior?.items[cmid];
-      snap.items[cmid] = rest;
-      for (const k2 of FILE_KEYS) if (prev?.[k2] != null) rest[k2] = prev[k2];
-    }
-    if (revisions) {
-      const resources = items.filter((i2) => i2.modname === "resource" && i2.uservisible !== false);
-      await mapLimit(resources, CONCURRENCY, async ({ cmid }) => {
-        try {
-          await checkFile(cmid, snap.items[cmid]);
-        } catch (err) {
-          if (err instanceof MoodleSessionError) throw err;
-        }
-      });
-    }
-    return snap;
-  }
-  async function checkCourse(courseId, now = Date.now(), { revisions = false } = {}) {
+  var countChanges = (c2) => Object.values(c2).reduce((n2, list) => n2 + list.length, 0);
+  async function checkCourse(courseId, now = Date.now()) {
     const stored = await storage.get(key(courseId));
-    if (stored && now - stored.lastCheckedAt < THROTTLE_MS && (!revisions || now - stored.lastRevisionCheckAt < THROTTLE_MS)) {
-      return { changes: stored.lastResult, firstVisit: !stored.baseline };
+    if (stored && now - stored.lastCheckedAt < THROTTLE_MS) {
+      return { changes: { ...emptyChanges(), ...stored.lastResult }, firstVisit: !stored.baseline };
     }
     const baseline = stored?.baseline ?? null;
-    const snap = await takeSnapshot(courseId, stored?.current ?? baseline, now, { revisions });
-    const checkedAt = { lastCheckedAt: now, lastRevisionCheckAt: revisions ? now : stored?.lastRevisionCheckAt };
+    const { items, serverTime } = await fetchCourseItems(courseId);
+    const snap = { takenAt: serverTime ?? now, items: Object.fromEntries(items.map(({ cmid, ...rest }) => [cmid, rest])) };
     if (!baseline) {
-      await storage.set(key(courseId), { baseline: snap, current: snap, ...checkedAt, lastResult: emptyChanges() });
+      await storage.set(key(courseId), { baseline: snap, current: snap, lastCheckedAt: now, lastResult: emptyChanges() });
       return { changes: emptyChanges(), firstVisit: true };
     }
-    if (revisions) fillBaselineFiles(baseline, snap);
     const changes = diffSnapshots(baseline, snap);
-    await storage.set(key(courseId), { baseline, current: snap, ...checkedAt, lastResult: changes });
+    addUpdates(changes, await fetchCourseUpdates(courseId, Math.floor(baseline.takenAt / 1e3)), snap);
+    await storage.set(key(courseId), { baseline, current: snap, lastCheckedAt: now, lastResult: changes });
     return { changes, firstVisit: false };
   }
   async function markSeen(courseId) {
@@ -39541,22 +39491,23 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     ["added", "Nuevos"],
     ["updated", "Actualizados"],
     ["renamed", "Renombrados"],
-    ["removed", "Eliminados"]
+    ["removed", "Eliminados"],
+    ["graded", "Nota o entrega nueva"],
+    ["forums", "Foros con hilos nuevos"]
   ];
   var NAV = ".secondary-navigation ul.nav-tabs[role=menubar]";
   var TAB = 'li[data-mup="changes-tab"]';
   var PANEL = 'dialog[data-mup="changes-panel"]';
   var OPEN_HASH = "#mup-novedades";
-  var REVISIONS_HINT = "Los PDF que se vuelven a subir no salen aquí. Para verlos, activa «Detectar PDF resubidos» en las opciones o en el menú de Tampermonkey.";
   var states = /* @__PURE__ */ new Map();
   var openedFromHash = false;
   var shouldRunChanges = (loc) => !isQuizPage(loc) && getSession().courseId != null && getSession().courseId !== 1;
   var RETRY_MS = 60 * 1e3;
-  function startCheck(courseId, revisions) {
+  function startCheck(courseId) {
     let state3 = states.get(courseId);
     if (state3 && !(state3.failedAt != null && Date.now() - state3.failedAt >= RETRY_MS)) return state3;
-    state3 = { changes: null, sessionError: false, failedAt: null, revisions };
-    state3.promise = checkCourse(courseId, Date.now(), { revisions }).then(({ changes }) => {
+    state3 = { changes: null, sessionError: false, failedAt: null };
+    state3.promise = checkCourse(courseId, Date.now()).then(({ changes }) => {
       state3.changes = changes;
     }).catch((err) => {
       if (err instanceof MoodleSessionError) state3.sessionError = true;
@@ -39600,8 +39551,8 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         if (!entries.length) continue;
         const list = el("ul", { class: "list-unstyled" });
         for (const entry of entries) {
-          const item = kind === "renamed" || kind === "updated" ? entry.item : entry;
-          const label = kind === "renamed" ? `${item.name} (antes: ${entry.oldName})` : item.name;
+          const item = entry.item ?? entry;
+          const label = kind === "renamed" ? `${item.name} (antes: ${entry.oldName})` : kind === "forums" ? `${item.name} (${entry.count} ${entry.count === 1 ? "hilo nuevo" : "hilos nuevos"})` : item.name;
           const li2 = el("li", {});
           if (kind !== "removed" && item.url) li2.append(el("a", { href: item.url }, label));
           else li2.append(label);
@@ -39610,11 +39561,10 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         dialog.append(el("h3", { class: "h5 mt-3" }, title), list);
       }
     }
-    if (!state3.revisions) dialog.append(el("p", { class: "small text-muted mt-3", "data-mup": "changes-hint" }, REVISIONS_HINT));
     const markBtn = el("button", { type: "button", class: "btn btn-primary me-2" }, "Marcar como visto");
     markBtn.addEventListener("click", async () => {
       await markSeen(courseId);
-      state3.changes = { added: [], removed: [], renamed: [], updated: [] };
+      state3.changes = emptyChanges();
       renderBadge(courseId);
       dialog.close();
     });
@@ -39658,7 +39608,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     }
     const { courseId } = getSession();
     if (courseId == null || courseId === 1) return;
-    startCheck(courseId, config.features.enableChangeRevisions === true);
+    startCheck(courseId);
     ensureTab(courseId);
     renderBadge(courseId);
     if (!openedFromHash && location.hash === OPEN_HASH) {
@@ -39670,8 +39620,28 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   // src/changes/summary.js
   init_session();
   init_api();
+
+  // src/core/pool.js
+  async function mapLimit(list, limit, fn2) {
+    let next = 0;
+    let failed = false;
+    const worker = async () => {
+      while (!failed && next < list.length) {
+        const i2 = next++;
+        try {
+          await fn2(list[i2], i2);
+        } catch (err) {
+          failed = true;
+          throw err;
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
+  }
+
+  // src/changes/summary.js
   var CARD = 'section[data-mup="changes-summary"]';
-  var CONCURRENCY2 = 2;
+  var CONCURRENCY = 2;
   var state = null;
   var card = null;
   var shouldRunChangesSummary = (loc) => /\/my\/(index\.php)?$/.test(loc.pathname);
@@ -39679,9 +39649,9 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     const courses = await fetchInProgressCourses();
     const found = [];
     let checked = 0;
-    await mapLimit(courses, CONCURRENCY2, async (course, order) => {
+    await mapLimit(courses, CONCURRENCY, async (course, order) => {
       try {
-        const { changes } = await checkCourse(course.id, Date.now(), { revisions: false });
+        const { changes } = await checkCourse(course.id, Date.now());
         checked++;
         const count = countChanges(changes);
         if (count > 0) found.push({ order, id: course.id, fullname: course.fullname, count });
@@ -39745,14 +39715,14 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   var KEY = "mup:nav:index";
   var MAX_AGE = 6 * 60 * 60 * 1e3;
   var PARTIAL_MAX_AGE = 10 * 60 * 1e3;
-  var CONCURRENCY3 = 2;
+  var CONCURRENCY2 = 2;
   var fold = (s2) => s2.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase().replace(/\s+/g, " ").trim();
   async function buildEntries() {
     const courses = await fetchCourses("inprogress");
     const { wwwroot } = getSession();
     const items = [];
     let partial = false;
-    await mapLimit(courses, CONCURRENCY3, async (course, i2) => {
+    await mapLimit(courses, CONCURRENCY2, async (course, i2) => {
       try {
         items[i2] = (await fetchCourseItems(course.id)).items;
       } catch (e2) {
@@ -40210,7 +40180,6 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     });
     for (const [key2, label, warn2] of [
       ["enableChangeDetector", "Novedades por asignatura", false],
-      ["enableChangeRevisions", "Detectar PDF resubidos", true],
       ["enableNavSearch", "Buscador de asignaturas y actividades", false],
       ["enableSearch", "Buscador en apuntes", true],
       ["enableSearchPast", "Asignaturas pasadas en el buscador", false]
