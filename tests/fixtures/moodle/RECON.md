@@ -32,6 +32,7 @@ Capturado con la sesión de un alumno en `https://moodle.unizar.es/add`. Saneado
   - Asignatura del fixture: 32 cm, 25 `resource`.
 - El fallback HTML (`li.activity[data-id]`) **no es completo** en Moodle 4.5: el HTML servido solo trae 4 actividades. Desde la 2.1.1 no se usa: además, `course/view.php` registra una visita a la asignatura.
 - `HEAD /add/mod/resource/view.php?id=<cmid>&redirect=1` → 200, `response.url` = `…/pluginfile.php/<ctx>/mod_resource/content/<revisión>/<archivo>`, con `content-length` y `content-type: application/pdf`. Confirmado.
+- `core_course_get_updates_since {courseid, since, filter: ['fileareas', 'gradeitems']}` **funciona** para un alumno (comprobado el 2026-12-15 en 10 asignaturas en curso; la respuesta trae cabecera `Date`). `data` es un objeto (no string): `{instances: [{contextlevel: 'module', id: <cmid número>, updates: [{name, itemids?, timeupdated?}]}], warnings: [{warningcode: 'missingcallback'…}]}`. Nombres vistos: `contentfiles` (resource, folder), `discussions` (forum, aunque no esté en el filtro), `gradeitems`, `grades` y `submissions` (assign: `grades` = registro de calificación tuyo modificado, `submissions` = tu entrega), `introfiles`, `introattachmentfiles`, `answers` (choice). Solo incluye actividades visibles para el usuario. No registra visitas.
 - Error de sesión: `[{error:true, exception:{errorcode:"invalidsesskey", …}}]`.
 
 ## Selectores
