@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import * as esbuild from 'esbuild';
 import { readFileSync } from 'node:fs';
-import { routeMoodle, stubExtension, stubUserscript, loadContentScript } from './helpers/moodle.js';
+import { routeMoodle, stubExtension, stubUserscript, loadContentScript, requestBody } from './helpers/moodle.js';
 
 // Buscador de asignaturas y actividades (activado por defecto): solo la API AJAX de Moodle, que en la 4.5 no
 // registra nada ni actualiza el último acceso. Los tests que cuentan peticiones abren courses.html en
@@ -44,7 +44,7 @@ const getState = (cm = STATE.cm) => (args) => [{ error: false, data: JSON.string
 
 // HTTP 500 en get_state de `courseId` (un fallo del servidor, no de la sesión); lo demás sigue a routeMoodle.
 const serverErrorFor = (courseId) => (page) => page.route((url) => url.pathname.endsWith('/lib/ajax/service.php'), (route) => {
-  const args = JSON.parse(route.request().postData() || '[]')[0]?.args;
+  const args = JSON.parse(requestBody(route.request()) || '[]')[0]?.args;
   if (args?.courseid !== courseId) return route.fallback();
   return route.fulfill({ status: 500, contentType: 'text/html', body: '<html>Error</html>' });
 });

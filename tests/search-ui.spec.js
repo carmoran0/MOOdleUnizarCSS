@@ -163,7 +163,7 @@ for (const target of targets) {
       await expect(input).toHaveAttribute('aria-activedescendant', activeId);
       const popup = page.waitForEvent('popup');
       await input.press('Enter');
-      expect((await popup).url()).toMatch(/laplace\.pdf#page=1&search=Laplace&phrase=true$/);
+      await (await popup).waitForURL(/laplace\.pdf#page=1&search=Laplace&phrase=true$/); // Firefox abre la ventana en about:blank
       await expect(await popup).toHaveTitle(OFFLINE_TITLE); // servida en local, no desde el Moodle real
       await page.bringToFront();
       await input.press('Escape');

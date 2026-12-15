@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { routeMoodle, routeExtension, stubExtension, connectTab, loadContentScript } from './helpers/moodle.js';
 
+// dist/chrome es para Chromium: en el proyecto firefox no se ejecuta
+test.skip(({ browserName }) => browserName !== 'chromium', 'dist/chrome es para Chromium');
+
 // dist/chrome tal como lo ve Chrome, en el headless shell: solo `chrome.*` (sin `browser`), options.html
 // servido en el origen de runtime.getURL y el content script en el fixture de Moodle. El Chromium completo
 // con la extensión real solo arranca en CI (tests/chrome-extension.spec.js).

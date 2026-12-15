@@ -25,6 +25,9 @@ const DEFAULT_AJAX = {
 const fixture = (rel) => readFileSync(path.join(FIXTURES, rel));
 const json = (body) => ({ status: 200, contentType: 'application/json', body: typeof body === 'string' ? body : JSON.stringify(body) });
 
+/** Cuerpo de una petición a service.php; en Firefox por BiDi sale de la cabecera que pone routeMoodle. */
+export const requestBody = (request) => request.postData() ?? (request.headers()['x-test-body'] ? decodeURIComponent(request.headers()['x-test-body']) : null);
+
 /**
  * Sirve https://moodle.unizar.es/add/** desde tests/fixtures/moodle/.
  * Otras rutas de moodle.unizar.es -> 404. Cualquier otro host -> abortado y
@@ -33,6 +36,13 @@ const json = (body) => ({ status: 200, contentType: 'application/json', body: ty
 export async function routeMoodle(page, { pages = {}, ajax = {}, files = {} } = {}) {
   const pageMap = { ...DEFAULT_PAGES, ...pages };
   page.externalRequests = [];
+  // Firefox por WebDriver BiDi (canal moz-firefox) no da el cuerpo de la petición en page.route: se copia en una cabecera
+  await page.addInitScript(() => {
+    const realFetch = window.fetch;
+    window.fetch = (input, init) => (typeof init?.body === 'string' && String(input).includes('/lib/ajax/service.php')
+      ? realFetch(input, { ...init, headers: { ...init.headers, 'x-test-body': encodeURIComponent(init.body) } })
+      : realFetch(input, init));
+  });
 
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
@@ -55,7 +65,7 @@ export async function routeMoodle(page, { pages = {}, ajax = {}, files = {} } = 
       const info = url.searchParams.get('info');
       const custom = ajax[info];
       if (custom !== undefined) {
-        const args = (() => { try { return JSON.parse(route.request().postData() || '[]')[0]?.args; } catch { return undefined; } })();
+        const args = (() => { try { return JSON.parse(requestBody(route.request()) || '[]')[0]?.args; } catch { return undefined; } })();
         return route.fulfill(json(typeof custom === 'function' ? custom(args, { url, sesskey: url.searchParams.get('sesskey') }) : custom));
       }
       if (DEFAULT_AJAX[info]) return route.fulfill(json(fixture(DEFAULT_AJAX[info]).toString('utf8')));

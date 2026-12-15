@@ -19,7 +19,7 @@ jobs:
         run: npm run build
       - name: Committed userscript is up to date
         run: git diff --exit-code MOOdle-Unizar-Personalizado.user.js
-      - name: Install Chromium for Playwright
-        run: npx playwright install --with-deps chromium
+      - name: Install Chromium and Firefox for Playwright
+        run: npx playwright install --with-deps chromium firefox
       - name: Test
         run: npm test

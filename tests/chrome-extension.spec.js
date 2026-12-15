@@ -4,6 +4,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { routeMoodle } from './helpers/moodle.js';
 
+// dist/chrome es para Chromium: en el proyecto firefox no se ejecuta
+test.skip(({ browserName }) => browserName !== 'chromium', 'dist/chrome es para Chromium');
+
 // Carga dist/chrome como extensión real (tests/global-setup.js ejecuta el build antes).
 // Devuelve el contexto y el id de la extensión, o salta el test si no hay un Chromium completo (solo en local).
 async function launchExtension() {
@@ -12,7 +15,8 @@ async function launchExtension() {
   let context;
   try {
     context = await chromium.launchPersistentContext(userDataDir, {
-      channel: 'chromium', // nuevo headless: único que admite extensiones
+      // nuevo headless: único que admite extensiones. CHROMIUM_PATH: otro Chromium (el de Playwright puede estar bloqueado en Windows)
+      ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium' }),
       headless: true,
       args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`],
     });

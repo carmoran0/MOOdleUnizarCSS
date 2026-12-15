@@ -44,8 +44,10 @@ async function open(page, { headers, firefoxContentScript } = {}) {
   await routeMoodle(page, { files });
   page.consoleMessages = [];
   // Los recursos de my.html que no están en las fixtures dan 404: no son de pdf.js.
-  page.on('console', (m) => { if (!m.text().startsWith('Failed to load resource')) page.consoleMessages.push(`${m.type()}: ${m.text()}`); });
-  page.on('pageerror', (e) => page.consoleMessages.push(`pageerror: ${e}`));
+  // Ruido del navegador con el fixture: recursos 404 (Chromium) y fuentes del tema que no se sirven (Firefox)
+  const noise = (text) => text.startsWith('Failed to load resource') || text.startsWith('downloadable font:');
+  page.on('console', (m) => { if (!noise(m.text())) page.consoleMessages.push(`${m.type()}: ${m.text()}`); });
+  page.on('pageerror', (e) => { if (!noise(String(e))) page.consoleMessages.push(`pageerror: ${e}`); });
   await page.goto(MY);
   if (firefoxContentScript) {
     // Como en un content script de Firefox: ReadableStream es el de la página (Xray) y no puede leer
@@ -148,7 +150,7 @@ test.describe('extractPdfPages', () => {
     expect(pages[1]).toContain('Series de Fourier');
     expect(await page.evaluate(() => typeof globalThis.pdfjsWorker?.WorkerMessageHandler)).toBe('function');
     // Solo el aviso de la propia CSP; pdf.js no escribe nada (verbosity: errores).
-    expect(page.consoleMessages.filter((m) => !m.includes('Content Security Policy'))).toEqual([]);
+    expect(page.consoleMessages.filter((m) => !/Content.Security.Policy/.test(m))).toEqual([]); // Chromium: «Content Security Policy»; Firefox: «Content-Security-Policy»
     expect(page.externalRequests).toEqual([]);
   });
 

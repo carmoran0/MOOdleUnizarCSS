@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { routeMoodle, stubExtension, stubUserscript, loadContentScript } from './helpers/moodle.js';
+import { routeMoodle, stubExtension, stubUserscript, loadContentScript, requestBody } from './helpers/moodle.js';
 
 // «Sin huella»: con la configuración por defecto, lo único que la extensión pide a Moodle son llamadas AJAX que
 // no registran nada ni cambian el último acceso. Nada de mod/*/view.php (visita y completado), course/view.php
@@ -22,7 +22,7 @@ function recordScriptRequests(page) {
     if (!['fetch', 'xhr'].includes(r.resourceType())) return;
     const url = new URL(r.url());
     if (url.host !== 'moodle.unizar.es') return;
-    seen.push({ method: r.method(), path: url.pathname, info: url.searchParams.get('info'), body: r.postData() });
+    seen.push({ method: r.method(), path: url.pathname, info: url.searchParams.get('info'), body: requestBody(r) });
   });
   return seen;
 }

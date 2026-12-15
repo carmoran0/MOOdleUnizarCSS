@@ -154,7 +154,7 @@ Los fallos y las ideas van en [GitHub Issues](https://github.com/carmoran0/MOOdl
 
 ```bash
 npm install
-npx playwright install chromium   # la primera vez
+npx playwright install chromium firefox   # la primera vez
 npm run build
 npm test
 ```
