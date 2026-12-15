@@ -295,3 +295,34 @@ test.describe('cliente de Moodle', () => {
     expect(await page.evaluate(() => MoodleClient.isQuizPage({ pathname: '/add/course/view.php' }))).toBe(false);
   });
 });
+
+test.describe('get_updates_since y hora del servidor', () => {
+  test('fetchCourseUpdates manda courseid, since y filter y agrupa por cmid', async ({ page }) => {
+    let args;
+    await open(page, { ajax: { core_course_get_updates_since: (a) => {
+      args = a;
+      return [{ error: false, data: { instances: [
+        { contextlevel: 'module', id: 5, updates: [{ name: 'contentfiles', itemids: [9] }, { name: 'configuration', timeupdated: 1 }] },
+        { contextlevel: 'course', id: 1, updates: [{ name: 'x' }] },
+      ], warnings: [] } }];
+    } } });
+    const updates = await page.evaluate(() => MoodleClient.fetchCourseUpdates(900006, 1700000000));
+    expect(args).toEqual({ courseid: 900006, since: 1700000000, filter: ['fileareas', 'gradeitems'] });
+    expect(updates).toEqual({ 5: { contentfiles: [9], configuration: [] } });
+  });
+
+  test('fetchCourseUpdates: error de sesión → MoodleSessionError', async ({ page }) => {
+    await open(page, { ajax: { core_course_get_updates_since: JSON.parse(readFileSync('tests/fixtures/moodle/ajax/ajax-login-error.json', 'utf8')) } });
+    const name = await page.evaluate(() => MoodleClient.fetchCourseUpdates(900006, 1).then(() => 'ok', (e) => `${e.name}:${e instanceof MoodleClient.MoodleSessionError}`));
+    expect(name).toBe('MoodleSessionError:true');
+  });
+
+  test('fetchCourseItems: serverTime de la cabecera Date; sin cabecera, null', async ({ page }) => {
+    const body = readFileSync('tests/fixtures/moodle/ajax/get_state.json', 'utf8');
+    await open(page, { files: { 'lib/ajax/service.php': { headers: { 'content-type': 'application/json', date: 'Tue, 15 Dec 2026 10:00:00 GMT' }, body } } });
+    expect((await page.evaluate(() => MoodleClient.fetchCourseItems(900006))).serverTime).toBe(Date.UTC(2026, 11, 15, 10));
+    await page.unrouteAll();
+    await open(page);
+    expect((await page.evaluate(() => MoodleClient.fetchCourseItems(900006))).serverTime).toBeNull();
+  });
+});

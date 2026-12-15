@@ -26,7 +26,8 @@ function moodleRoot(what) {
   return session;
 }
 
-export async function ajax(method, args = {}) {
+// Llamada a service.php: data y la cabecera Date (reloj de Moodle).
+async function ajaxCall(method, args) {
   const { wwwroot, sesskey } = moodleRoot(method);
   const url = `${wwwroot}/lib/ajax/service.php?sesskey=${encodeURIComponent(sesskey ?? '')}&info=${encodeURIComponent(method)}`;
   const response = await fetch(url, {
@@ -49,7 +50,11 @@ export async function ajax(method, args = {}) {
     throw SESSION_ERRORCODES.includes(code) ? new MoodleSessionError(message) : new Error(message);
   }
   if (!response.ok || !first) throw new Error(`${method}: HTTP ${response.status}`);
-  return first.data;
+  return { data: first.data, date: response.headers.get('date') };
+}
+
+export async function ajax(method, args = {}) {
+  return (await ajaxCall(method, args)).data;
 }
 
 function itemsFromState(state) {
@@ -69,8 +74,22 @@ function itemsFromState(state) {
  * que Moodle registraría como una visita a la asignatura.
  */
 export async function fetchCourseItems(courseId) {
-  const data = await ajax('core_courseformat_get_state', { courseid: courseId });
-  return { items: itemsFromState(typeof data === 'string' ? JSON.parse(data) : data) };
+  const { data, date } = await ajaxCall('core_courseformat_get_state', { courseid: courseId });
+  const serverTime = Date.parse(date ?? '');
+  return { items: itemsFromState(typeof data === 'string' ? JSON.parse(data) : data), serverTime: Number.isNaN(serverTime) ? null : serverTime };
+}
+
+/**
+ * Qué ha cambiado desde `since` (segundos) en las actividades visibles: cmid -> nombre (contentfiles, gradeitems,
+ * grades, submissions, discussions…) -> itemids. Solo lectura: no registra visitas ni cambia el último acceso.
+ */
+export async function fetchCourseUpdates(courseId, since) {
+  const { instances } = await ajax('core_course_get_updates_since', { courseid: courseId, since, filter: ['fileareas', 'gradeitems'] });
+  const out = {};
+  for (const { contextlevel, id, updates } of instances) {
+    if (contextlevel === 'module') out[id] = Object.fromEntries(updates.map((u) => [u.name, u.itemids ?? []]));
+  }
+  return out;
 }
 
 export function isLoginUrl(url) {

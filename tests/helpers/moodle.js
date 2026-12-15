@@ -19,6 +19,7 @@ const DEFAULT_PAGES = {
 const DEFAULT_AJAX = {
   core_courseformat_get_state: 'ajax/get_state.json',
   core_course_get_enrolled_courses_by_timeline_classification: 'ajax/enrolled_courses.json',
+  core_course_get_updates_since: 'ajax/get_updates_since.json',
 };
 
 const fixture = (rel) => readFileSync(path.join(FIXTURES, rel));
