@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "playwright test"
+    "test": "playwright test --project=chromium && playwright test --project=firefox --workers=3"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
