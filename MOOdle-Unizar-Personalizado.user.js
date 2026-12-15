@@ -39493,7 +39493,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     ["renamed", "Renombrados"],
     ["removed", "Eliminados"],
     ["graded", "Nota o entrega nueva"],
-    ["forums", "Foros con hilos nuevos"]
+    ["forums", "Foros con mensajes nuevos"]
   ];
   var NAV = ".secondary-navigation ul.nav-tabs[role=menubar]";
   var TAB = 'li[data-mup="changes-tab"]';
@@ -39552,7 +39552,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         const list = el("ul", { class: "list-unstyled" });
         for (const entry of entries) {
           const item = entry.item ?? entry;
-          const label = kind === "renamed" ? `${item.name} (antes: ${entry.oldName})` : kind === "forums" ? `${item.name} (${entry.count} ${entry.count === 1 ? "hilo nuevo" : "hilos nuevos"})` : item.name;
+          const label = kind === "renamed" ? `${item.name} (antes: ${entry.oldName})` : kind === "forums" ? `${item.name} (${entry.count} ${entry.count === 1 ? "hilo" : "hilos"} con mensajes nuevos)` : item.name;
           const li2 = el("li", {});
           if (kind !== "removed" && item.url) li2.append(el("a", { href: item.url }, label));
           else li2.append(label);

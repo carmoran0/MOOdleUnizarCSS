@@ -32,6 +32,7 @@ function addUpdates(changes, updates, snap) {
     const item = toItem(cmid, cur);
     if (u.contentfiles) changes.updated.push({ item });
     if (u.grades || (u.gradeitems && !u.submissions)) changes.graded.push(item);
+    // discussions: hilos con algún mensaje nuevo (Moodle mira forum_discussions.timemodified), no solo hilos nuevos
     if (u.discussions?.length) changes.forums.push({ item, count: u.discussions.length });
   }
 }

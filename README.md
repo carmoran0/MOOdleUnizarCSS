@@ -78,7 +78,7 @@ Una pestaña «Novedades» en cada asignatura muestra, desde la última vez que 
 - lo nuevo, lo renombrado, lo eliminado y lo que ya no está restringido;
 - los archivos que se han vuelto a subir (recursos y carpetas);
 - las actividades con nota o entrega nueva. En las tareas, tu propia entrega no cuenta; en otras actividades, como los cuestionarios, Moodle no distingue tu intento de la nota;
-- los foros con hilos nuevos, con cuántos.
+- los foros con mensajes nuevos (hilos nuevos o respuestas, también las tuyas), con cuántos hilos.
 
 La primera visita a una asignatura sirve de punto de partida.
 

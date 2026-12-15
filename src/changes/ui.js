@@ -10,7 +10,7 @@ const SECTIONS = [
     ['renamed', 'Renombrados'],
     ['removed', 'Eliminados'],
     ['graded', 'Nota o entrega nueva'],
-    ['forums', 'Foros con hilos nuevos'],
+    ['forums', 'Foros con mensajes nuevos'],
 ];
 const NAV = '.secondary-navigation ul.nav-tabs[role=menubar]';
 const TAB = 'li[data-mup="changes-tab"]';
@@ -81,7 +81,7 @@ function renderPanel(courseId, dialog) {
             for (const entry of entries) {
                 const item = entry.item ?? entry;
                 const label = kind === 'renamed' ? `${item.name} (antes: ${entry.oldName})`
-                    : kind === 'forums' ? `${item.name} (${entry.count} ${entry.count === 1 ? 'hilo nuevo' : 'hilos nuevos'})`
+                    : kind === 'forums' ? `${item.name} (${entry.count} ${entry.count === 1 ? 'hilo' : 'hilos'} con mensajes nuevos)`
                     : item.name;
                 const li = el('li', {});
                 if (kind !== 'removed' && item.url) li.append(el('a', { href: item.url }, label));

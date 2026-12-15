@@ -90,15 +90,15 @@ for (const target of targets) {
       await expect(page.locator('li[data-mup="changes-tab"] .badge')).toHaveText('4');
       await page.locator('li[data-mup="changes-tab"] a').click();
       const panel = page.locator('dialog[data-mup="changes-panel"]');
-      await expect(panel.locator('h3')).toHaveText(['Nuevos', 'Actualizados', 'Nota o entrega nueva', 'Foros con hilos nuevos']);
+      await expect(panel.locator('h3')).toHaveText(['Nuevos', 'Actualizados', 'Nota o entrega nueva', 'Foros con mensajes nuevos']);
       await expect(panel.locator(`a[href="${ASSIGN.url}"]`)).toHaveText(ASSIGN.name);
-      await expect(panel.locator(`a[href="${FORUM.url}"]`)).toHaveText(`${FORUM.name} (2 hilos nuevos)`);
+      await expect(panel.locator(`a[href="${FORUM.url}"]`)).toHaveText(`${FORUM.name} (2 hilos con mensajes nuevos)`);
     });
 
-    test('un foro con un hilo nuevo dice «1 hilo nuevo»', async ({ page }) => {
+    test('un foro con un hilo con mensajes nuevos dice «1 hilo con mensajes nuevos»', async ({ page }) => {
       await open(page, target, { ajax: { core_course_get_updates_since: updatesFor({ [FORUM.id]: { discussions: [3] } }) } });
       await page.locator('li[data-mup="changes-tab"] a').click();
-      await expect(page.locator(`dialog[data-mup="changes-panel"] a[href="${FORUM.url}"]`)).toHaveText(`${FORUM.name} (1 hilo nuevo)`);
+      await expect(page.locator(`dialog[data-mup="changes-panel"] a[href="${FORUM.url}"]`)).toHaveText(`${FORUM.name} (1 hilo con mensajes nuevos)`);
     });
 
     test('un nombre con HTML se muestra como texto', async ({ page }) => {
