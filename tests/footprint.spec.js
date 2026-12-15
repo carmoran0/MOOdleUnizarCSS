@@ -86,6 +86,6 @@ test('con el buscador de apuntes y asignaturas pasadas, «Indexar mis asignatura
   const classifications = () => seen
     .filter((s) => s.info === 'core_course_get_enrolled_courses_by_timeline_classification')
     .map((s) => JSON.parse(s.body)[0].args.classification);
-  await expect.poll(classifications).toContain('past');
+  await expect.poll(classifications, { timeout: 15000 }).toContain('past'); // las pasadas van después de cargar pdf.js, más lento en Firefox
   expect(classifications()).toContain('inprogress');
 });
