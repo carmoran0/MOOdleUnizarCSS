@@ -1,20 +1,12 @@
 // Instantáneas por asignatura y diff para detectar novedades (sin UI).
 import { storage } from '#platform';
-import { fetchCourseItems, resolveResourceRevision, probeFile, MoodleSessionError } from '../moodle/api.js';
-import { mapLimit } from '../core/pool.js';
+import { fetchCourseItems, fetchCourseUpdates } from '../moodle/api.js';
 
 const THROTTLE_MS = 10 * 60 * 1000;
-const CONCURRENCY = 4;
 const key = (courseId) => `mup:changes:${courseId}`;
-const emptyChanges = () => ({ added: [], removed: [], renamed: [], updated: [] });
+export const emptyChanges = () => ({ added: [], removed: [], renamed: [], updated: [], graded: [], forums: [] });
 
 const toItem = (cmid, it) => ({ cmid: Number(cmid), ...it });
-
-// El archivo de un recurso ha cambiado si cambia su huella (el Etag es el hash del contenido); si falta en alguna
-// de las dos instantáneas, si cambia la revisión de su URL.
-const fileChanged = (b, c) => (b.fingerprint && c.fingerprint
-  ? b.fingerprint !== c.fingerprint
-  : b.revision != null && c.revision != null && b.revision !== c.revision);
 
 export function diffSnapshots(base, current) {
   const changes = emptyChanges();
@@ -23,7 +15,6 @@ export function diffSnapshots(base, current) {
     // Nuevo, o restringido que ya se puede abrir
     if (!old || (old.uservisible === false && cur.uservisible !== false)) { changes.added.push(toItem(cmid, cur)); continue; }
     if (old.name !== cur.name) changes.renamed.push({ item: toItem(cmid, cur), oldName: old.name });
-    if (fileChanged(old, cur)) changes.updated.push({ item: toItem(cmid, cur), oldRevision: old.revision });
   }
   for (const [cmid, old] of Object.entries(base.items)) {
     if (!current.items[cmid]) changes.removed.push(toItem(cmid, old));
@@ -31,95 +22,46 @@ export function diffSnapshots(base, current) {
   return changes;
 }
 
-export const countChanges = (c) => c.added.length + c.removed.length + c.renamed.length + c.updated.length;
-
-// Lo que se sabe del archivo de un recurso. Solo lo actualiza una comprobación con resubidos; las demás lo conservan.
-// fileUrl false: el recurso no lleva a un archivo, y no se vuelve a abrir.
-const FILE_KEYS = ['revision', 'fileUrl', 'fingerprint'];
-
-// Resubidos: si ya se conoce el archivo, HEAD a pluginfile.php, que no cuenta como visita (solo actualiza el último
-// acceso a la asignatura) y sirve el archivo actual sea cual sea la revisión de la URL. Si no se conoce, ya no está o
-// no da huella, se abre el recurso (mod/resource/view.php: Moodle lo registra como visita) para saber cuál es. Si
-// no lleva a un archivo, fileUrl queda en false y no se vuelve a abrir.
-async function checkFile(cmid, item) {
-  if (item.fileUrl === false) return;
-  if (item.fileUrl && item.fingerprint) {
-    const probe = await probeFile(item.fileUrl);
-    if (probe.ok && probe.fingerprint != null) {
-      item.fingerprint = probe.fingerprint;
-      return;
-    }
-  }
-  const res = await resolveResourceRevision(cmid);
-  if (!res) {
-    item.fileUrl = false;
-    return;
-  }
-  item.fileUrl = res.url;
-  item.revision = res.revision;
-  item.fingerprint = res.fingerprint;
-}
-
-// Línea base sin huella (guardada por la 2.0.0 o tomada sin resubidos): una comprobación con resubidos la completa
-// con el archivo actual si sigue en la misma revisión. Si no, un archivo resubido que solo delata su Etag (misma URL
-// y revisión) no saldría como actualizado hasta «Marcar como visto».
-function fillBaselineFiles(baseline, snap) {
-  for (const [cmid, b] of Object.entries(baseline.items)) {
-    const c = snap.items[cmid];
-    if (!c || b.fingerprint || c.fingerprint == null) continue;
-    if (b.revision != null && b.revision !== c.revision) continue;
-    for (const k of FILE_KEYS) b[k] = c[k];
+// Lo que Moodle dice que ha cambiado desde la línea base (ver fetchCourseUpdates). Lo nuevo ya sale en «Nuevos».
+// En tareas, `grades` es tu calificación y `submissions` tu entrega: gradeitems con solo tu entrega no es una nota.
+function addUpdates(changes, updates, snap) {
+  const added = new Set(changes.added.map((i) => i.cmid));
+  for (const [cmid, u] of Object.entries(updates)) {
+    const cur = snap.items[cmid];
+    if (!cur || added.has(Number(cmid))) continue;
+    const item = toItem(cmid, cur);
+    if (u.contentfiles) changes.updated.push({ item });
+    if (u.grades || (u.gradeitems && !u.submissions)) changes.graded.push(item);
+    if (u.discussions?.length) changes.forums.push({ item, count: u.discussions.length });
   }
 }
 
-// `prior`: ultima instantanea conocida (current ?? baseline); de ella salen los archivos.
-async function takeSnapshot(courseId, prior, now, { revisions }) {
-  const { items } = await fetchCourseItems(courseId);
-  const snap = { takenAt: now, items: {} };
-  for (const { cmid, ...rest } of items) {
-    const prev = prior?.items[cmid];
-    snap.items[cmid] = rest;
-    for (const k of FILE_KEYS) if (prev?.[k] != null) rest[k] = prev[k];
-  }
-  if (revisions) {
-    // Restringidos, ningún HEAD: Moodle responde a view.php y a pluginfile.php redirigiendo a course/view.php, que
-    // registra una visita a la asignatura. Conservan lo anterior hasta que se puedan abrir.
-    const resources = items.filter((i) => i.modname === 'resource' && i.uservisible !== false);
-    await mapLimit(resources, CONCURRENCY, async ({ cmid }) => {
-      try {
-        await checkFile(cmid, snap.items[cmid]);
-      } catch (err) {
-        if (err instanceof MoodleSessionError) throw err;
-      }
-    });
-  }
-  return snap;
-}
+export const countChanges = (c) => Object.values(c).reduce((n, list) => n + list.length, 0);
 
 /**
- * Sin `revisions`, solo get_state: ni visitas ni último acceso, y la línea base no se toca. Con `revisions`
- * («Detectar PDF resubidos»), además un HEAD por recurso (ver checkFile) y se completa la línea base sin huella (ver
- * fillBaselineFiles). Cada modo tiene su throttle de 10 min: lastCheckedAt (cualquier comprobación) y
- * lastRevisionCheckAt (las que miran los archivos).
+ * Solo AJAX de lectura (get_state y get_updates_since): ni visitas ni último acceso. Como mucho una comprobación
+ * cada 10 min por asignatura. La hora de la instantánea es la de Moodle (cabecera Date), y es el `since` de la
+ * siguiente consulta de cambios: un reloj local desajustado no hace perder ni repetir cambios.
  */
-export async function checkCourse(courseId, now = Date.now(), { revisions = false } = {}) {
+export async function checkCourse(courseId, now = Date.now()) {
   const stored = await storage.get(key(courseId));
-  if (stored && now - stored.lastCheckedAt < THROTTLE_MS && (!revisions || now - stored.lastRevisionCheckAt < THROTTLE_MS)) {
-    return { changes: stored.lastResult, firstVisit: !stored.baseline };
+  if (stored && now - stored.lastCheckedAt < THROTTLE_MS) {
+    // lastResult de la 2.1.x no trae graded ni forums
+    return { changes: { ...emptyChanges(), ...stored.lastResult }, firstVisit: !stored.baseline };
   }
   const baseline = stored?.baseline ?? null;
-  const snap = await takeSnapshot(courseId, stored?.current ?? baseline, now, { revisions });
-  const checkedAt = { lastCheckedAt: now, lastRevisionCheckAt: revisions ? now : stored?.lastRevisionCheckAt };
+  const { items, serverTime } = await fetchCourseItems(courseId);
+  const snap = { takenAt: serverTime ?? now, items: Object.fromEntries(items.map(({ cmid, ...rest }) => [cmid, rest])) };
 
   // Sin línea base (primera vez, o `baseline: null` guardado por una versión con listas parciales)
   if (!baseline) {
-    await storage.set(key(courseId), { baseline: snap, current: snap, ...checkedAt, lastResult: emptyChanges() });
+    await storage.set(key(courseId), { baseline: snap, current: snap, lastCheckedAt: now, lastResult: emptyChanges() });
     return { changes: emptyChanges(), firstVisit: true };
   }
 
-  if (revisions) fillBaselineFiles(baseline, snap);
   const changes = diffSnapshots(baseline, snap);
-  await storage.set(key(courseId), { baseline, current: snap, ...checkedAt, lastResult: changes });
+  addUpdates(changes, await fetchCourseUpdates(courseId, Math.floor(baseline.takenAt / 1000)), snap);
+  await storage.set(key(courseId), { baseline, current: snap, lastCheckedAt: now, lastResult: changes });
   return { changes, firstVisit: false };
 }
 
