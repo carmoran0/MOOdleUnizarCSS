@@ -250,7 +250,8 @@ for (const target of targets) {
 
     test('pdf.js no arranca (CSP sin Workers ni blob:): «No se pudo leer ningún PDF en este navegador»', async ({ page }) => {
       // Sin worker-src, script-src rige también los Workers; 'unsafe-inline' deja entrar el script inyectado.
-      await open(page, target, { csp: "script-src 'unsafe-inline'" });
+      // Sin oneko: el Firefox de Playwright convierte el bloqueo CSP de oneko.js en error de addScriptTag
+      await open(page, target, { csp: "script-src 'unsafe-inline'", config: { features: { enableSearch: true, enableOneko: false } } });
       await page.locator(`${BOX} input`).focus();
       await page.getByRole('button', { name: 'Indexar mis asignaturas' }).click();
       const footer = page.locator(`${BOX} [data-mup-footer]`);
