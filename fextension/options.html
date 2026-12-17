@@ -179,7 +179,11 @@
                 <input type="file" id="importFile" accept=".json" hidden>
             </section>
             <section class="reset" id="resetSection">
-                <button type="button" class="danger" id="resetConfig"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Restablecer todo</button>
+                <button type="button" class="hold" id="resetConfig" aria-describedby="resetHint">
+                    <span id="resetIdle"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Mantén pulsado para restablecer todo</span>
+                    <span class="fill" aria-hidden="true" id="resetFill"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span id="resetFillText">Sigue pulsando</span></span>
+                </button>
+                <p id="resetHint" class="hint">Vuelve a la configuración por defecto. Podrás deshacerlo</p>
             </section>
         </div>
     </main>

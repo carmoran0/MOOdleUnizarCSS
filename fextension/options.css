@@ -122,8 +122,15 @@ label.row, button.row { cursor: pointer; }
 .pri { background: var(--acc); color: var(--onacc); }
 .pri:hover { background: var(--acch); }
 .btn:disabled { opacity: .4; cursor: default; background: var(--btn); color: var(--ink2); }
-.danger { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; border-radius: 4px; background: var(--redbg); color: var(--red); font-size: 13px; font-weight: 600; cursor: pointer; }
-.danger:hover { background: color-mix(in srgb, var(--red) 14%, var(--redbg)); }
+.reset { display: flex; flex-direction: column; gap: 8px; }
+.hold { all: unset; box-sizing: border-box; position: relative; overflow: hidden; width: 100%; height: 40px; border-radius: 4px; background: var(--redbg); color: var(--red); font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; touch-action: none; transition: transform .15s var(--ease); }
+.hold > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.fill { background: var(--red); color: var(--onred); clip-path: inset(0 100% 0 0); transition: clip-path .25s var(--ease); }
+.hold[data-h=true] { transform: scale(.98); }
+.hold[data-h=true] .fill { clip-path: inset(0 0 0 0); transition: clip-path 1.5s linear; }
+.hold[data-done=true] .fill { clip-path: inset(0 0 0 0); }
+.hold:focus-visible { outline-offset: -2px; }
+.reset .hint { font-size: 12px; color: var(--ink3); text-align: center; }
 
 /* Etiquetas (chips) */
 .chip-box { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -156,16 +163,22 @@ label.row, button.row { cursor: pointer; }
 /* Aviso flotante (#status) */
 .toast {
     position: absolute; left: 16px; right: 16px; bottom: 68px; display: flex; align-items: center; gap: 12px;
-    min-height: 40px; padding: 6px 12px; box-sizing: border-box; border-radius: 8px; background: var(--ink); color: var(--bg);
+    min-height: 40px; padding: 6px 6px 6px 12px; box-sizing: border-box; border-radius: 8px; background: var(--ink); color: var(--bg);
     font-size: 13px; box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
     visibility: hidden; opacity: 0; transform: translateY(4px);
     transition: opacity .2s var(--ease), transform .2s var(--ease), visibility 0s .2s;
 }
+.toast { pointer-events: none; }
+.toast.visible { pointer-events: auto; }
+.toast[data-type=error] { color: var(--red); box-shadow: inset 0 0 0 1px var(--red), 0 4px 16px rgba(0, 0, 0, .2); }
+.toast .tb { all: unset; margin-left: auto; padding: 6px 10px; border-radius: 4px; font-weight: 600; cursor: pointer; }
+.toast .tb:hover { background: rgba(127, 127, 127, .25); }
+.toast .tb:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .toast.visible { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
 
 :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .row:focus-visible { outline-offset: -2px; }
 
 @media (prefers-reduced-motion: reduce) {
-    * { transition-duration: 0s !important; animation: none !important; }
+    *:not(.fill) { transition-duration: 0s !important; animation: none !important; }
 }

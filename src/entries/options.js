@@ -37,10 +37,18 @@ async function saveConfig(config) {
 
 // Aviso flotante sobre el pie (#status, role=status)
 let _statusTimeout = null;
-function showStatus(message, type = 'info', duration = 3000) {
+function showStatus(message, type = 'info', duration = 3000, action) {
     const status = $('status');
     clearTimeout(_statusTimeout);
     status.textContent = message;
+    if (action) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tb';
+        btn.textContent = action.label;
+        btn.addEventListener('click', action.onClick);
+        status.append(btn);
+    }
     status.dataset.type = type;
     status.classList.add('visible');
     _statusTimeout = setTimeout(() => status.classList.remove('visible'), duration);
@@ -407,13 +415,65 @@ async function save() {
     }
 }
 
-// Restaurar valores por defecto
-async function resetToDefaults() {
-    if (!confirm('¿Estás seguro de que quieres restaurar la configuración por defecto?')) return;
-    fillForm(DEFAULT_CONFIG);
-    await saveConfig(DEFAULT_CONFIG);
+// Restablecer: mantener pulsado HOLD_MS; el aviso ofrece deshacer
+const HOLD_MS = 1500;
+let _holdTimer = null;
+let _doneTimer = null;
+
+async function applyConfig(config) {
+    fillForm(config);
+    const ok = await saveConfig(config);
     setDirty(false);
-    showStatus('Configuración restaurada a valores por defecto', 'info');
+    return ok;
+}
+
+async function resetToDefaults() {
+    const prev = getFormConfig();
+    if (!await applyConfig(DEFAULT_CONFIG)) {
+        showStatus('Error al guardar la configuración', 'error');
+        return;
+    }
+    const btn = $('resetConfig');
+    btn.dataset.done = 'true';
+    $('resetFillText').textContent = 'Restablecido';
+    clearTimeout(_doneTimer);
+    _doneTimer = setTimeout(() => {
+        delete btn.dataset.done;
+        $('resetFillText').textContent = 'Sigue pulsando';
+    }, 1600);
+    showStatus('Configuración restablecida', 'info', 5000, {
+        label: 'Deshacer',
+        onClick: async () => {
+            showStatus(await applyConfig(prev) ? 'Configuración recuperada' : 'Error al guardar la configuración',
+                'info');
+        }
+    });
+}
+
+function setupHoldToReset() {
+    const btn = $('resetConfig');
+    const start = () => {
+        if (_holdTimer || btn.dataset.done) return;
+        btn.dataset.h = 'true';
+        _holdTimer = setTimeout(() => {
+            _holdTimer = null;
+            delete btn.dataset.h;
+            resetToDefaults();
+        }, HOLD_MS);
+    };
+    const stop = () => {
+        clearTimeout(_holdTimer);
+        _holdTimer = null;
+        delete btn.dataset.h;
+    };
+    btn.addEventListener('pointerdown', (e) => { if (e.button === 0) start(); });
+    ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur'].forEach(t => btn.addEventListener(t, stop));
+    btn.addEventListener('keydown', (e) => {
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        e.preventDefault();
+        if (!e.repeat) start();
+    });
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 // Exportar configuración
@@ -475,7 +535,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupDirtyTracking();
 
     $('saveConfig').addEventListener('click', save);
-    $('resetConfig').addEventListener('click', resetToDefaults);
+    setupHoldToReset();
     $('exportConfig').addEventListener('click', () => {
         exportConfig(getFormConfig());
         showStatus('Configuración exportada', 'success');
