@@ -87,4 +87,21 @@ test.describe('Restablecer con mantener pulsado', () => {
     await page.clock.runFor(2000);
     expect(await saved(page)).toEqual(SAVED);
   });
+
+  test('un segundo restablecimiento con el aviso abierto conserva la copia original', async ({ page }) => {
+    await openOptions(page);
+    const btn = page.locator('#resetConfig');
+    await btn.dispatchEvent('pointerdown', { button: 0 });
+    await page.clock.runFor(1600);
+    await expect.poll(async () => (await saved(page)).selectedTheme).toBe('default');
+    await btn.dispatchEvent('pointerup');
+    await page.clock.runFor(1700); // termina «Restablecido»; el deshacer sigue abierto (5 s)
+    await expect(btn).not.toHaveAttribute('data-done', 'true');
+    await btn.dispatchEvent('pointerdown', { button: 0 });
+    await page.clock.runFor(1600);
+    await btn.dispatchEvent('pointerup');
+    await page.locator('#status .tb').click();
+    await expect.poll(async () => (await saved(page)).selectedTheme).toBe('dark');
+    expect((await saved(page)).navbarColor).toBe('#112233');
+  });
 });

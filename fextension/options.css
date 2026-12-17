@@ -170,7 +170,8 @@ label.row, button.row { cursor: pointer; }
 }
 .toast { pointer-events: none; }
 .toast.visible { pointer-events: auto; }
-.toast[data-type=error] { color: var(--red); box-shadow: inset 0 0 0 1px var(--red), 0 4px 16px rgba(0, 0, 0, .2); }
+/* Error: texto en negrita y barra roja invertida respecto al tema (9,1:1 en claro, 5,9:1 en oscuro sobre el fondo del aviso) */
+.toast[data-type=error] { font-weight: 600; box-shadow: inset 4px 0 0 light-dark(#ff9aa2, #c50042), 0 4px 16px rgba(0, 0, 0, .2); }
 .toast .tb { all: unset; margin-left: auto; padding: 6px 10px; border-radius: 4px; font-weight: 600; cursor: pointer; }
 .toast .tb:hover { background: rgba(127, 127, 127, .25); }
 .toast .tb:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

@@ -427,13 +427,13 @@ async function applyConfig(config) {
     return ok;
 }
 
+// Copia de antes del primer restablecimiento mientras el aviso de deshacer siga abierto
+let _undoPrev = null;
+let _undoTimer = null;
+
 async function resetToDefaults() {
-    const prev = getFormConfig();
-    if (!await applyConfig(DEFAULT_CONFIG)) {
-        showStatus('Error al guardar la configuración', 'error');
-        return;
-    }
     const btn = $('resetConfig');
+    // Estado "hecho" antes del await: el relleno no se retrae y no cabe un segundo mantenido
     btn.dataset.done = 'true';
     $('resetFillText').textContent = 'Restablecido';
     clearTimeout(_doneTimer);
@@ -441,9 +441,20 @@ async function resetToDefaults() {
         delete btn.dataset.done;
         $('resetFillText').textContent = 'Sigue pulsando';
     }, 1600);
+    // Un segundo restablecimiento con el deshacer abierto conserva la primera copia
+    const prev = _undoPrev ?? getFormConfig();
+    if (!await applyConfig(DEFAULT_CONFIG)) {
+        showStatus('Error al guardar la configuración', 'error');
+        return;
+    }
+    _undoPrev = prev;
+    clearTimeout(_undoTimer);
+    _undoTimer = setTimeout(() => { _undoPrev = null; }, 5000);
     showStatus('Configuración restablecida', 'info', 5000, {
         label: 'Deshacer',
         onClick: async () => {
+            clearTimeout(_undoTimer);
+            _undoPrev = null;
             showStatus(await applyConfig(prev) ? 'Configuración recuperada' : 'Error al guardar la configuración',
                 'info');
         }
