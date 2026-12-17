@@ -124,8 +124,13 @@ const MAX_RECENT = 3;
 let _recent = [];
 
 async function loadRecent(selected) {
-    const stored = await storage.get('recentThemes');
-    _recent = (Array.isArray(stored) ? stored : [selected]).filter(isTheme).slice(0, MAX_RECENT);
+    let stored;
+    try {
+        stored = await storage.get('recentThemes');
+    } catch (error) {
+        console.error('Error loading recent themes:', error);
+    }
+    _recent = [...new Set(Array.isArray(stored) ? stored : [selected])].filter(isTheme).slice(0, MAX_RECENT);
 }
 
 function renderRecent() {
@@ -594,15 +599,15 @@ function importConfig(file) {
 document.addEventListener('DOMContentLoaded', async () => {
     const config = await loadConfig();
     // La galería se crea tras cargar la configuración: con ella en el DOM, el formulario ya está relleno
+    await loadRecent(config.selectedTheme); // antes de crear la galería: sin esperas entre crearla y marcarla
     buildGallery();
-    await loadRecent(config.selectedTheme);
-    renderRecent();
     buildImageRows();
     setupTabs();
     setupChips();
     setupNavbarColor();
     showVersion();
     fillForm(config);
+    renderRecent(); // con el radio ya marcado: sin un primer estado equivocado que se anime
     setDirty(false);
     setupDirtyTracking();
 

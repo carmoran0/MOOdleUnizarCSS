@@ -83,4 +83,40 @@ test.describe('Temas recientes', () => {
     await expect(page.locator('#status')).toHaveClass(/visible/);
     expect(await recent(page)).toEqual(['dark']);
   });
+
+  test('solo la tarjeta del tema elegido tiene el anillo y el radio de la galería coincide', async ({ page }) => {
+    await open(page, { recentThemes: ['dark', 'default', 'custom'] });
+    const RING = /rgb\(0, 97, 224\) 0px 0px 0px 4px/;
+    const expectOnly = async (key) => {
+      for (const c of await cards(page).all()) {
+        const on = (await c.getAttribute('data-theme')) === key;
+        await expect(c).toHaveAttribute('aria-pressed', String(on));
+        if (on) await expect(c.locator('.im')).toHaveCSS('box-shadow', RING);
+        else await expect(c.locator('.im')).not.toHaveCSS('box-shadow', RING);
+      }
+      await expect(page.locator(`#themeGallery input[value="${key}"]`)).toBeChecked();
+    };
+    await expectOnly('dark');
+    await cards(page).nth(1).click();
+    await page.mouse.move(0, 0);
+    await expectOnly('default');
+  });
+
+  test('si storage.local falla al leer, muestra el tema guardado y el popup arranca', async ({ page }) => {
+    await routeExtension(page, 'dist/extension');
+    await stubExtension(page, { config: SAVED });
+    await page.addInitScript(() => {
+      const get = chrome.storage.local.get;
+      chrome.storage.local.get = (keys, cb) => (keys === 'recentThemes' ? Promise.reject(new Error('boom')) : get(keys, cb));
+    });
+    await page.goto(OPTIONS);
+    await expect(cards(page)).toHaveCount(1);
+    await expect(cards(page).first()).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('#themeGallery input:checked')).toHaveCount(1);
+  });
+
+  test('claves repetidas se unifican', async ({ page }) => {
+    await open(page, { recentThemes: ['dark', 'dark', 'default'] });
+    await expect(cards(page)).toHaveCount(2);
+  });
 });
