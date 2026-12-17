@@ -317,5 +317,12 @@ for (const target of targets) {
       await expect(off.locator(BOX)).toHaveCount(0);
       await expect(off.locator('#mup-search-styles')).toHaveCount(0);
     });
+
+    test('el buscador de PDF depende del de asignaturas: sin enableNavSearch no hay caja aunque enableSearch esté activo', async ({ page }) => {
+      await open(page, target, { config: { features: { enableNavSearch: false, enableSearch: true } } });
+      await page.waitForTimeout(800);
+      await expect(page.locator(BOX)).toHaveCount(0);
+      await expect(page.locator('#mup-search-styles')).toHaveCount(0);
+    });
   });
 }

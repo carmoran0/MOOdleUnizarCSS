@@ -40060,7 +40060,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
   function applySearch(config) {
     const features2 = config?.features ?? {};
     const navOn = features2.enableNavSearch !== false;
-    const pdfOn = features2.enableSearch === true;
+    const pdfOn = navOn && features2.enableSearch === true;
     if (!navOn && !pdfOn) {
       document.querySelector(BOX)?.remove();
       document.getElementById(STYLE_ID)?.remove();

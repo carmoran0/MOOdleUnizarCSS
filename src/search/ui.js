@@ -306,10 +306,11 @@ function onShortcut(e) {
 
 export function applySearch(config) {
     const features = config?.features ?? {};
-    // Asignaturas y actividades: activado salvo que se desactive (solo consulta la API). PDF: desactivado salvo que
-    // se active expresamente (el indexado abre cada recurso, y Moodle lo registra como visita).
+    // Asignaturas y actividades: activado salvo que se desactive (solo consulta la API). PDF: sub-ajuste del anterior
+    // (sin buscador de asignaturas no hay caja) y desactivado salvo que se active expresamente (el indexado abre
+    // cada recurso, y Moodle lo registra como visita).
     const navOn = features.enableNavSearch !== false;
-    const pdfOn = features.enableSearch === true;
+    const pdfOn = navOn && features.enableSearch === true;
     if (!navOn && !pdfOn) {
         document.querySelector(BOX)?.remove();
         document.getElementById(STYLE_ID)?.remove();
