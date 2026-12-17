@@ -4,297 +4,219 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Moodle Unizar 2: mejoras para el Moodle - Configuración</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="options.css">
 </head>
 <body>
-    <div class="container">
-
-        <header>
+    <header class="top">
+        <img src="icon-48.png" alt="" width="24" height="24" class="top-ic">
+        <div class="brand">
             <h1>Moodle Unizar 2</h1>
-            <p style="font-weight: var(--font-weight-bold); font-size: var(--font-size-large); margin-bottom: 5px;">mejoras para el Moodle</p>
-            <p style="font-size: var(--font-size-small); text-align: left;">Para algunos cambios es necesario recargar la página</p>
-        </header>
-
-        <!-- Auto-theme section -->
-        <div class="config-section" style="background-color: var(--color-blue-05);">
-            <h2>
-                <label class="header-toggle">
-                    <input type="checkbox" id="enableAutoTheme">
-                    <span class="toggle-label">Turbo swag eXXXtreme XL</span>
-                </label>
-            </h2>
-            <div class="config-item">
-                <label>
-                    <small style="color: var(--color-text-secondary);">
-                    Lo mejor de cada mundo: Cada vez que recargues la página, se aplicará un tema aleatorio
-                    
-                    </small>
-                </label>
-            </div>
+            <span class="mono" id="version" hidden></span>
         </div>
+        <div class="neko" id="neko" role="img" aria-label="Oneko durmiendo" hidden></div>
+    </header>
 
-        <div class="actions">
-            <button id="saveConfig" class="btn-primary">Guardar configuración</button>
-            <div class="icon-buttons">
-                <button id="exportConfig" class="btn-icon" title="Exportar configuración">
-                    <img src="assets/export-data-16.svg" alt="Exportar">
-                </button>
-                <button id="importConfig" class="btn-icon" title="Importar configuración">
-                    <img src="assets/import-data-16.svg" alt="Importar">
-                </button>
-                <button id="resetConfig" class="btn-icon" title="Restaurar valores por defecto">
-                    <img src="assets/sync-16.svg" alt="Restaurar">
-                </button>
-            </div>
-            <input type="file" id="importFile" accept=".json" style="display: none;">
-        </div>
+    <nav class="tabs" role="tablist" aria-label="Secciones">
+        <button type="button" class="seg" role="tab" id="tab-temas" aria-controls="panel-temas">Temas</button>
+        <button type="button" class="seg" role="tab" id="tab-personalizar" aria-controls="panel-personalizar">Personalizar</button>
+        <button type="button" class="seg" role="tab" id="tab-funciones" aria-controls="panel-funciones">Funciones</button>
+        <button type="button" class="seg" role="tab" id="tab-avanzado" aria-controls="panel-avanzado">Avanzado</button>
+    </nav>
 
-        <div class="config-section">
-            <h2>Temas Predeterminados</h2>
-            <div class="config-item">
-                <label for="selectedTheme">Seleccionar tema:</label>
-                <select id="selectedTheme">
-                    <option value="custom">Personalizado</option>
-                </select>
-                <small style="display: block; margin-top: 5px; color: var(--color-text-secondary);">
-                    Selecciona un tema predeterminado o "Personalizado" para configurar manualmente
-                </small>
-            </div>
-        </div>
-
-        <div class="config-section">
-            <h2>Imágenes</h2>
-            
-            <div class="config-item">
-                <label for="background">Imagen de fondo:</label>
-                <div class="input-with-preview">
-                    <input type="url" id="background" placeholder="URL de la imagen de fondo">
-                    <button class="preview-btn" data-target="background" title="Vista previa">
-                        <img src="assets/preview-16.svg" alt="Preview">
-                    </button>
-                </div>
-            </div>
-
-            <div class="config-item">
-                <label for="navbarBg">Fondo de barra de navegación:</label>
-                <div class="input-with-preview">
-                    <input type="url" id="navbarBg" placeholder="URL del fondo de la navbar">
-                    <button class="preview-btn" data-target="navbarBg" title="Vista previa">
-                        <img src="assets/preview-16.svg" alt="Preview">
-                    </button>
-                </div>
-            </div>
-
-            <div class="config-item">
-                <label for="calendarBg">Fondo del calendario:</label>
-                <div class="input-with-preview">
-                    <input type="url" id="calendarBg" placeholder="URL del fondo del calendario">
-                    <button class="preview-btn" data-target="calendarBg" title="Vista previa">
-                        <img src="assets/preview-16.svg" alt="Preview">
-                    </button>
-                </div>
-            </div>
-
-            <div class="config-item">
-                <label for="tarjeta">Imagen de tarjetas:</label>
-                <div class="input-with-preview">
-                    <input type="url" id="tarjeta" placeholder="URL de imagen para fondos">
-                    <button class="preview-btn" data-target="tarjeta" title="Vista previa">
-                        <img src="assets/preview-16.svg" alt="Preview">
-                    </button>
-                </div>
-            </div>
-
-            <div class="config-item">
-                <label for="iconoPDF">Imagen de Peter PNG (iconos PDF):</label>
-                <div class="input-with-preview">
-                    <input type="url" id="iconoPDF" placeholder="URL de imagen PNG para PDFs">
-                    <button class="preview-btn" data-target="iconoPDF" title="Vista previa">
-                        <img src="assets/preview-16.svg" alt="Preview">
-                    </button>
-                </div>
-            </div>
-
-            <div class="config-item">
-                <label for="logo">Logo personalizado:</label>
-                <div class="input-with-preview">
-                    <input type="url" id="logo" placeholder="URL del logo personalizado">
-                    <button class="preview-btn" data-target="logo" title="Vista previa">
-                        <img src="assets/preview-16.svg" alt="Preview">
-                    </button>
-                </div>
-            </div>
-
-            <div class="config-item">
-                <label for="userProfile">Imagen de perfil de usuario:</label>
-                <div class="input-with-preview">
-                    <input type="url" id="userProfile" placeholder="URL de imagen de perfil">
-                    <button class="preview-btn" data-target="userProfile" title="Vista previa">
-                        <img src="assets/preview-16.svg" alt="Preview">
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="config-section">
-            <h2>Personalización de la Navbar</h2>
-            
-            <div class="config-item">
-                <label for="navbarColor">Color de fondo de la navbar:</label>
-                <input type="text" id="navbarColor" value="#213C70" placeholder="#213C70" pattern="^#[0-9A-Fa-f]{6}$">
-                <div id="navbarColorPreview" style="width: 30px; height: 30px; border: var(--border-width) solid var(--color-border-default); display: inline-block; margin-left: var(--space-medium); border-radius: var(--border-radius-small); background-color: #213C70;"></div>
-                <small style="display: block; margin-top: 5px; color: var(--color-text-secondary);">
-                    Introduce un color hexadecimal (ej: #213C70) para la barra de navegación
-                </small>
-            </div>
-
-            <div class="config-item">
-                <label>
-                        <!-- Liquid glass option removed -->
+    <main id="content">
+        <div class="panel" role="tabpanel" id="panel-temas" aria-labelledby="tab-temas">
+            <div class="grp">
+                <label class="row hv">
+                    <span class="ibox"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/></svg></span>
+                    <span class="grow"><span class="t" id="enableAutoThemeLabel">Turbo swag eXXXtreme XL</span><span class="d" id="enableAutoThemeDesc">Un tema al azar cada vez que recargas Moodle</span></span>
+                    <input type="checkbox" role="switch" class="sw" id="enableAutoTheme" aria-labelledby="enableAutoThemeLabel" aria-describedby="enableAutoThemeDesc">
                 </label>
             </div>
+            <section id="allThemes">
+                <div class="gh-row"><h2 class="gh" id="allThemesTitle">Todos los temas</h2></div>
+                <div class="gal" id="themeGallery" role="radiogroup" aria-labelledby="allThemesTitle"></div>
+            </section>
         </div>
 
-        <div class="config-section">
-            <h2>Tipografía</h2>
-            
-            <div class="config-item">
-                <label>
-                    <input type="checkbox" id="enableCustomFont" checked> 
-                    Habilitar fuente personalizada
-                </label>
-                <small style="display: block; margin-top: 5px; color: var(--color-text-secondary);">
-                    Desmarcar para usar la fuente predeterminada de Moodle
-                </small>
-            </div>
-            
-            <div class="config-item" id="fontSection">
-                <label for="fontFamily">Fuente:</label>
-                <select id="fontFamily">
-                    <option value="Comic Sans MS">Comic Sans MS</option>
-                    <option value="Arial">Arial</option>
-                    <option value="Times New Roman">Times New Roman</option>
-                    <option value="Helvetica">Helvetica</option>
-                    <option value="Georgia">Georgia</option>
-                    <option value="Verdana">Verdana</option>
-                    <option value="Courier New">Courier New</option>
-                    <option value="Impact">Impact</option>
-                    <option value="Trebuchet MS">Trebuchet MS</option>
-                    <option value="Tahoma">Tahoma</option>
-                    <option value="Segoe UI">Segoe UI</option>
-                    <option value="custom">Personalizada...</option>
-                </select>
-                <input type="text" id="customFont" placeholder="Nombre de fuente personalizada" style="display: none;">
-            </div>
-        </div>
-
-        <div class="config-section">
-            <h2 class="collapsible-header" id="advancedConfigHeader">
-                <span>Configuración avanzada</span>
-                <img src="assets/chevron-down-16.svg" alt="Expandir" class="toggle-icon">
-            </h2>
-            <div class="collapsible-content" id="advancedConfigContent">
-                <div class="config-item compact">
-                    <label for="textsToHide">Textos a ocultar (separados por comas):</label>
-                    <input type="text" id="textsToHide" placeholder="Recursos y manuales, ADD, Política de privacidad">
-                </div>
-
-                <div class="config-item compact">
-                    <label for="urlsToHide">URLs a ocultar (separados por comas):</label>
-                    <input type="text" id="urlsToHide" placeholder="add.unizar.es, privacidad, recursos, manuales">
-                </div>
-                
-                <div class="config-item compact">
-                    <label>
-                        <input type="checkbox" id="enableBackgroundImages"> 
-                        Habilitar imágenes de fondo personalizadas en las clases
-                    </label>
-                </div>
-
-                <div class="config-item compact">
-                    <label>
-                        <input type="checkbox" id="enableImageReplacements"> 
-                        Habilitar reemplazo de imágenes (Logo y fotos de perfil)
-                    </label>
-                </div>
-
-                <div class="config-item compact">
-                    <label>
-                        <input type="checkbox" id="enableHideElements"> 
-                        Habilitar ocultación de elementos (navbar)
-                    </label>
-                </div>
-
-                <div class="config-item compact">
-                    <label>
-                        <input type="checkbox" id="enableCustomParagraph"> 
-                        Mostrar intro en página principal
-                    </label>
-                </div>
-
-                <div class="config-item compact">
-                    <label>
-                        <input type="checkbox" id="enableOneko"> 
-                        Habilitar gato (oneko)
-                    </label>
-                </div>
-
-                <div class="config-item compact" id="onekoSpeedSection">
-                    <label for="onekoSpeed">Velocidad de oneko:</label>
-                    <div class="range-with-value">
-                        <input type="range" id="onekoSpeed" min="2" max="40" step="1" value="10">
-                        <output id="onekoSpeedValue" for="onekoSpeed">10</output>
+        <div class="panel" role="tabpanel" id="panel-personalizar" aria-labelledby="tab-personalizar" hidden>
+            <section>
+                <h2 class="gh">Imágenes</h2>
+                <div class="grp" id="imageRows"></div>
+            </section>
+            <section>
+                <h2 class="gh">Barra de navegación</h2>
+                <div class="grp">
+                    <div class="row">
+                        <span class="t grow">Color de fondo</span>
+                        <input type="color" class="cl" id="navbarColorPicker" value="#213c70" aria-label="Elegir color de la barra">
+                        <input type="text" class="in mono hex" id="navbarColor" value="#213C70" placeholder="#213C70" pattern="^#[0-9A-Fa-f]{6}$" spellcheck="false" aria-label="Color en hexadecimal">
                     </div>
                 </div>
-
-                <div class="config-item compact">
-                    <label>
-                        <input type="checkbox" id="enableChangeDetector" aria-describedby="enableChangeDetectorNote">
-                        Novedades por asignatura
+            </section>
+            <section>
+                <h2 class="gh">Tipografía</h2>
+                <div class="grp">
+                    <label class="row hv">
+                        <span class="grow"><span class="t" id="enableCustomFontLabel">Fuente personalizada</span><span class="d" id="enableCustomFontDesc">Desactívala para usar la de Moodle</span></span>
+                        <input type="checkbox" role="switch" class="sw" id="enableCustomFont" aria-labelledby="enableCustomFontLabel" aria-describedby="enableCustomFontDesc" checked>
                     </label>
-                    <p class="feature-note" id="enableChangeDetectorNote">No deja rastro en Moodle.</p>
+                    <div class="row sep" id="fontSection">
+                        <label class="t grow" for="fontFamily">Fuente</label>
+                        <select class="in font" id="fontFamily">
+                            <option value="Comic Sans MS">Comic Sans MS</option>
+                            <option value="Arial">Arial</option>
+                            <option value="Times New Roman">Times New Roman</option>
+                            <option value="Helvetica">Helvetica</option>
+                            <option value="Georgia">Georgia</option>
+                            <option value="Verdana">Verdana</option>
+                            <option value="Courier New">Courier New</option>
+                            <option value="Impact">Impact</option>
+                            <option value="Trebuchet MS">Trebuchet MS</option>
+                            <option value="Tahoma">Tahoma</option>
+                            <option value="Segoe UI">Segoe UI</option>
+                            <option value="custom">Personalizada…</option>
+                        </select>
+                    </div>
+                    <div class="row sep" id="customFontRow" hidden>
+                        <input type="text" class="in grow" id="customFont" placeholder="Nombre de la fuente" aria-label="Nombre de la fuente personalizada">
+                    </div>
                 </div>
-
-                <div class="config-item compact">
-                    <label>
-                        <input type="checkbox" id="enableNavSearch" aria-describedby="enableNavSearchNote">
-                        Buscador de asignaturas y actividades
-                    </label>
-                    <p class="feature-note" id="enableNavSearchNote">No deja rastro en Moodle.</p>
-                </div>
-
-                <div class="config-item compact">
-                    <label>
-                        <input type="checkbox" id="enableSearch" aria-describedby="enableSearchWarning">
-                        Buscador en apuntes
-                    </label>
-                    <p class="feature-warning" id="enableSearchWarning"><img src="assets/information-16.svg" alt="" width="16" height="16"><span>Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.</span></p>
-                </div>
-
-                <div class="config-item compact">
-                    <label>
-                        <input type="checkbox" id="enableSearchPast">
-                        Incluir asignaturas pasadas en el buscador de apuntes
-                    </label>
-                </div>
-            </div>
+            </section>
         </div>
 
-
-        <div class="status" id="status"></div>
-
-        <!-- Modal para vista previa de imágenes -->
-        <div id="previewModal" class="modal">
-            <div class="modal-content">
-                <span class="close">&times;</span>
-                <img id="previewImage" src="" alt="Vista previa">
-                <p id="previewError" style="display: none; color: var(--color-error-text);">Error al cargar la imagen</p>
-            </div>
+        <div class="panel" role="tabpanel" id="panel-funciones" aria-labelledby="tab-funciones" hidden>
+            <section>
+                <h2 class="gh">Navegar por Moodle</h2>
+                <div class="grp">
+                    <label class="row hv">
+                        <span class="grow"><span class="t" id="enableChangeDetectorLabel">Novedades por asignatura</span><span class="d">Marca lo nuevo en cada asignatura</span><span class="d ok" id="enableChangeDetectorNote"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>No deja rastro en Moodle.</span></span>
+                        <input type="checkbox" role="switch" class="sw" id="enableChangeDetector" aria-labelledby="enableChangeDetectorLabel" aria-describedby="enableChangeDetectorNote">
+                    </label>
+                    <label class="row hv sep">
+                        <span class="grow"><span class="t" id="enableNavSearchLabel">Buscador de asignaturas y actividades</span><span class="d ok" id="enableNavSearchNote"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>No deja rastro en Moodle.</span></span>
+                        <input type="checkbox" role="switch" class="sw" id="enableNavSearch" aria-labelledby="enableNavSearchLabel" aria-describedby="enableNavSearchNote">
+                    </label>
+                    <div class="sep sub" id="enableSearchBlock">
+                        <label class="row hv flush">
+                            <span class="grow"><span class="t light" id="enableSearchLabel">Busca dentro de los PDF de tus asignaturas</span><span class="d wn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Deja rastro en Moodle</span></span>
+                            <input type="checkbox" role="switch" class="sw" id="enableSearch" aria-labelledby="enableSearchLabel" aria-describedby="enableSearchWarning">
+                        </label>
+                        <div class="msg-wrap"><p class="msg" id="enableSearchWarning"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Aviso: para funcionar, esta opción abre cada archivo de tus asignaturas en Moodle. Moodle lo registra como una visita tuya (el profesorado puede verlo) y puede marcar como completadas las actividades que se completan al verlas.</span></p></div>
+                    </div>
+                    <div class="sep sub2" id="enableSearchPastBlock" hidden>
+                        <label class="row hv flush">
+                            <span class="t light grow">Incluir asignaturas pasadas</span>
+                            <input type="checkbox" role="switch" class="sw" id="enableSearchPast">
+                        </label>
+                    </div>
+                </div>
+            </section>
+            <section>
+                <h2 class="gh">Extras</h2>
+                <div class="grp">
+                    <label class="row hv">
+                        <span class="grow"><span class="t" id="enableOnekoLabel">Gato (oneko)</span><span class="d" id="enableOnekoDesc">Persigue tu cursor por Moodle</span></span>
+                        <input type="checkbox" role="switch" class="sw" id="enableOneko" aria-labelledby="enableOnekoLabel" aria-describedby="enableOnekoDesc">
+                    </label>
+                    <div class="row sep">
+                        <label class="t light speed-l" for="onekoSpeed">Velocidad</label>
+                        <input type="range" class="grow range" id="onekoSpeed" min="2" max="40" step="1" value="10">
+                        <output class="mono speed-v" id="onekoSpeedValue" for="onekoSpeed">10</output>
+                    </div>
+                    <label class="row hv sep">
+                        <span class="t grow">Intro en la página principal</span>
+                        <input type="checkbox" role="switch" class="sw" id="enableCustomParagraph">
+                    </label>
+                </div>
+            </section>
         </div>
-    </div>
+
+        <div class="panel" role="tabpanel" id="panel-avanzado" aria-labelledby="tab-avanzado" hidden>
+            <section>
+                <h2 class="gh">Ocultar en la barra de navegación</h2>
+                <div class="grp">
+                    <label class="row hv">
+                        <span class="t grow">Ocultar elementos</span>
+                        <input type="checkbox" role="switch" class="sw" id="enableHideElements">
+                    </label>
+                    <div class="sep chip-box">
+                        <span class="chip-l">Textos</span>
+                        <div class="chips" data-list="textsToHide">
+                            <input type="text" class="in add" placeholder="Añadir" aria-label="Añadir texto a ocultar">
+                        </div>
+                        <input type="hidden" id="textsToHide">
+                    </div>
+                    <div class="sep chip-box">
+                        <span class="chip-l">Direcciones</span>
+                        <div class="chips mono-chips" data-list="urlsToHide">
+                            <input type="text" class="in add" placeholder="Añadir" aria-label="Añadir dirección a ocultar">
+                        </div>
+                        <input type="hidden" id="urlsToHide">
+                    </div>
+                </div>
+            </section>
+            <section>
+                <h2 class="gh">Imágenes de Moodle</h2>
+                <div class="grp">
+                    <label class="row hv">
+                        <span class="t grow">Fondos en las asignaturas</span>
+                        <input type="checkbox" role="switch" class="sw" id="enableBackgroundImages">
+                    </label>
+                    <label class="row hv sep">
+                        <span class="t grow">Cambiar logo y fotos de perfil</span>
+                        <input type="checkbox" role="switch" class="sw" id="enableImageReplacements">
+                    </label>
+                </div>
+            </section>
+            <section>
+                <h2 class="gh">Copia de seguridad</h2>
+                <div class="grp">
+                    <div class="row gap8">
+                        <button type="button" class="btn grow" id="exportConfig"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Exportar</button>
+                        <button type="button" class="btn grow" id="importConfig"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>Importar</button>
+                    </div>
+                </div>
+                <input type="file" id="importFile" accept=".json" hidden>
+            </section>
+            <section class="reset" id="resetSection">
+                <button type="button" class="danger" id="resetConfig"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Restablecer todo</button>
+            </section>
+        </div>
+    </main>
+
+    <footer class="bar">
+        <span class="state" id="saveState"><span class="dot" aria-hidden="true"></span><span id="saveStateText">Algunos cambios piden recargar Moodle</span></span>
+        <button type="button" class="btn pri" id="saveConfig" disabled>Guardar</button>
+    </footer>
+
+    <div class="toast" id="status" role="status"></div>
+
+    <template id="themeCardTpl">
+        <label class="th">
+            <input type="radio" name="selectedTheme">
+            <span class="im"><span class="ck"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></span>
+            <span class="nm"></span>
+        </label>
+    </template>
+
+    <template id="customThemeIcon">
+        <svg class="ic big" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg>
+    </template>
+
+    <template id="imageRowTpl">
+        <div class="img-item">
+            <button type="button" class="row hv" aria-expanded="false">
+                <span class="thb"><img alt="" loading="lazy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></span>
+                <span class="grow left"><span class="t"></span><span class="mono ell"></span></span>
+                <svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="edit" hidden><input type="url" class="in"></div>
+        </div>
+    </template>
+
+    <template id="chipTpl">
+        <span class="chip"><span class="chip-t"></span><button type="button" class="cx"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+    </template>
 
     <script src="options.js"></script>
 </body>
