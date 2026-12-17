@@ -17,7 +17,7 @@ async function openOptions(page, opts = {}) {
   await routeExtension(page, 'dist/chrome');
   await stubExtension(page, opts);
   await page.goto(OPTIONS);
-  await expect(page.locator('#selectedTheme option[value="dark"]')).toHaveCount(1); // opciones cargadas
+  await expect(page.locator('input[name=selectedTheme][value="dark"]')).toHaveCount(1); // opciones cargadas
   return errors;
 }
 
@@ -50,15 +50,15 @@ test.describe('popup de Chrome: ancho', () => {
   });
 
   for (const [label, size] of [['popup con barra vertical (392px útiles)', { width: 392, height: 600 }], ['pestaña de opciones (open_in_tab)', { width: 1280, height: 800 }]]) {
-    test(`${label}: sin desbordamiento horizontal y el selector de temas es usable`, async ({ page }) => {
+    test(`${label}: sin desbordamiento horizontal y la galería de temas es usable`, async ({ page }) => {
       await page.setViewportSize(size);
       await openOptions(page);
       const layout = await page.evaluate(() => ({
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        select: document.getElementById('selectedTheme').getBoundingClientRect().width,
+        gallery: document.getElementById('themeGallery').getBoundingClientRect().width,
       }));
       expect(layout.overflow).toBeLessThanOrEqual(0);
-      expect(layout.select).toBeGreaterThan(250);
+      expect(layout.gallery).toBeGreaterThan(250);
     });
   }
 });
@@ -71,7 +71,7 @@ test.describe('selector de temas en Chrome', () => {
 
     await connectTab(page, moodle, MOODLE_TAB.id);
     const errors = await openOptions(page, { tabs: [MOODLE_TAB, { id: 9, url: 'https://example.org/' }] });
-    await page.locator('#selectedTheme').selectOption('dark');
+    await page.locator('input[name=selectedTheme][value="dark"]').check();
     await page.locator('#saveConfig').click();
 
     await expect.poll(async () => (await navbarBackground(moodle)).image).toContain('dark/clevnavb.jpeg');
@@ -85,7 +85,7 @@ test.describe('selector de temas en Chrome', () => {
   test('pestaña de Moodle sin content script (abierta antes de instalar o recargar la extensión): el popup pide recargarla', async ({ page }) => {
     // Chrome no inyecta content scripts en pestañas ya abiertas: tabs.sendMessage falla («Receiving end does not exist»)
     const errors = await openOptions(page, { tabs: [MOODLE_TAB] });
-    await page.locator('#selectedTheme').selectOption('dark');
+    await page.locator('input[name=selectedTheme][value="dark"]').check();
     await page.locator('#saveConfig').click();
 
     await expect.poll(() => page.evaluate(() => window.__extSyncStorage.moodleConfig?.selectedTheme)).toBe('dark');
@@ -118,6 +118,7 @@ test.describe('color de la navbar', () => {
     const errors = await openOptions(page, { tabs: [MOODLE_TAB] });
     await expect(page.locator('#navbarBg')).toHaveValue(/default\/giggity\.png$/); // el tema por defecto lleva imagen
 
+    await page.locator('#tab-personalizar').click();
     await page.locator('#navbarColor').fill('#ff0000');
     await page.locator('#saveConfig').click();
 
@@ -128,8 +129,10 @@ test.describe('color de la navbar', () => {
 
   test('elegir un tema después vuelve a poner su imagen y su color', async ({ page }) => {
     await openOptions(page);
+    await page.locator('#tab-personalizar').click();
     await page.locator('#navbarColor').fill('#ff0000');
-    await page.locator('#selectedTheme').selectOption('dark');
+    await page.locator('#tab-temas').click();
+    await page.locator('input[name=selectedTheme][value="dark"]').check();
     await expect(page.locator('#navbarBg')).toHaveValue(/dark\/clevnavb\.jpeg$/);
     await expect(page.locator('#navbarColor')).toHaveValue('#2c3e50');
   });

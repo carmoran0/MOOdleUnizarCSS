@@ -60,8 +60,8 @@ for (const on of [true, false]) {
     const { selectors, ...saved } = withSearch(on);
     await stubExtension(page, { config: saved });
     await page.goto(pathToFileURL(path.resolve('dist/extension/options.html')).href);
-    await expect(page.locator('#selectedTheme option[value="dark"]')).toHaveCount(1);
-    await page.locator('#selectedTheme').selectOption('dark');
+    await expect(page.locator('input[name=selectedTheme][value="dark"]')).toHaveCount(1);
+    await page.locator('input[name=selectedTheme][value="dark"]').check();
     await page.locator('#saveConfig').click();
     await expect.poll(() => page.evaluate(() => window.chrome.storage.sync.get('moodleConfig').then((r) => r.moodleConfig?.selectedTheme))).toBe('dark');
     const features = await page.evaluate(() => window.chrome.storage.sync.get('moodleConfig').then((r) => r.moodleConfig.features));

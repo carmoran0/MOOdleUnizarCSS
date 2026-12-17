@@ -177,7 +177,7 @@ export async function connectTab(extPage, tabPage, tabId) {
  * así options.html y sus assets se cargan como en la extensión. Cualquier otro host -> abortado.
  */
 export async function routeExtension(page, dir) {
-  const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png' };
+  const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif' };
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.protocol === 'data:') return route.continue();

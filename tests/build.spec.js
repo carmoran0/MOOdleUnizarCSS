@@ -92,8 +92,8 @@ test('la página de opciones carga los temas', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(String(e)));
   await stubExtension(page);
   await page.goto(pathToFileURL(path.resolve('dist/extension/options.html')).href);
-  await expect(page.locator('#selectedTheme option[value="hatsune-miku"]')).toHaveCount(1);
-  const values = await page.$$eval('#selectedTheme option', (o) => o.map((x) => x.value));
+  await expect(page.locator('input[name=selectedTheme][value="hatsune-miku"]')).toHaveCount(1);
+  const values = await page.$$eval('input[name=selectedTheme]', (o) => o.map((x) => x.value));
   expect(values[0]).toBe('default');
   expect(values.at(-1)).toBe('custom');
   await expect(page.locator('#logo')).toHaveValue('https://ext.invalid/assets/mooodle.png');

@@ -56,7 +56,7 @@ test('dist/chrome carga en Chromium: el service worker arranca y options.html no
     const page = await context.newPage();
     const errors = collectErrors(page);
     await page.goto(`chrome-extension://${id}/options.html`);
-    await expect(page.locator('#selectedTheme option[value="hatsune-miku"]')).toHaveCount(1);
+    await expect(page.locator('input[name=selectedTheme][value="hatsune-miku"]')).toHaveCount(1);
     expect(errors).toEqual([]);
   } finally {
     await close();
@@ -76,8 +76,8 @@ test('Chrome real: elegir un tema y guardar no da errores y lo aplica en la pest
     const page = await context.newPage();
     const errors = collectErrors(page);
     await page.goto(`chrome-extension://${id}/options.html`);
-    await expect(page.locator('#selectedTheme option[value="dark"]')).toHaveCount(1);
-    await page.locator('#selectedTheme').selectOption('dark');
+    await expect(page.locator('input[name=selectedTheme][value="dark"]')).toHaveCount(1);
+    await page.locator('input[name=selectedTheme][value="dark"]').check();
     await page.locator('#saveConfig').click();
     await expect(page.locator('#status')).toContainText('guardada');
 

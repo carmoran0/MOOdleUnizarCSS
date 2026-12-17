@@ -130,8 +130,8 @@ test.describe('página de opciones', () => {
     page.on('pageerror', (e) => errors.push(String(e)));
     await stubExtension(page, { config });
     await page.goto(OPTIONS);
-    await expect(page.locator('#selectedTheme option[value="hatsune-miku"]')).toHaveCount(1); // opciones cargadas
-    await page.locator('#advancedConfigHeader').click();
+    await expect(page.locator('input[name=selectedTheme][value="hatsune-miku"]')).toHaveCount(1); // opciones cargadas
+    await page.locator('#tab-funciones').click();
     return errors;
   }
 
@@ -146,9 +146,9 @@ test.describe('página de opciones', () => {
         const warning = page.locator(`#${id}Warning`);
         await expect(warning).toBeVisible();
         await expect(warning).toHaveText(WARNING);
-        await expect(warning).toHaveClass(/feature-warning/);
+        await expect(warning).toHaveClass(/\bmsg\b/);
         await expect(box).toHaveAttribute('aria-describedby', `${id}Warning`);
-        expect(await warning.evaluate((p, id) => p.closest('.config-item').contains(document.getElementById(id)), id)).toBe(true);
+        expect(await warning.evaluate((p, id) => p.closest('.sub').contains(document.getElementById(id)), id)).toBe(true);
       }
 
       // Sin rastro: sin aviso y con la nota
@@ -157,7 +157,7 @@ test.describe('página de opciones', () => {
         const note = page.locator(`#${id}Note`);
         await expect(note).toBeVisible();
         await expect(note).toHaveText(NOTE);
-        await expect(note).toHaveClass(/feature-note/);
+        await expect(note).toHaveClass(/\bok\b/);
         await expect(page.locator(`#${id}`)).toHaveAttribute('aria-describedby', `${id}Note`);
       }
       await expect(page.locator('#enableNavSearch')).toBeChecked();

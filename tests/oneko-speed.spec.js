@@ -26,8 +26,8 @@ async function openOptions(page, opts = {}) {
   await routeExtension(page, 'dist/chrome');
   await stubExtension(page, opts);
   await page.goto(OPTIONS);
-  await expect(page.locator('#selectedTheme option[value="dark"]')).toHaveCount(1); // opciones cargadas
-  await page.locator('#advancedConfigHeader').click();
+  await expect(page.locator('input[name=selectedTheme][value="dark"]')).toHaveCount(1); // opciones cargadas
+  await page.locator('#tab-funciones').click();
   return errors;
 }
 
@@ -38,7 +38,7 @@ test.describe('opciones: slider de velocidad de oneko', () => {
     await expect(page.locator('#onekoSpeedValue')).toHaveText('10');
   });
 
-  test('sin configuración guardada: slider 2–40 paso 1 en la sección avanzada, con 10 y el valor visible', async ({ page }) => {
+  test('sin configuración guardada: slider 2–40 paso 1 en la pestaña Funciones, con 10 y el valor visible', async ({ page }) => {
     const errors = await openOptions(page);
     const slider = page.locator('#onekoSpeed');
     await expect(slider).toBeVisible();
@@ -48,9 +48,9 @@ test.describe('opciones: slider de velocidad de oneko', () => {
     await expect(slider).toHaveAttribute('step', '1');
     await expect(slider).toHaveValue('10');
     await expect(slider).toBeEnabled();
-    await expect(page.locator('label[for="onekoSpeed"]')).toContainText('Velocidad de oneko');
+    await expect(page.locator('label[for="onekoSpeed"]')).toContainText('Velocidad');
     await expect(page.locator('#onekoSpeedValue')).toHaveText('10');
-    expect(await slider.evaluate((el) => !!el.closest('#advancedConfigContent'))).toBe(true);
+    expect(await slider.evaluate((el) => !!el.closest('#panel-funciones'))).toBe(true);
     expect(errors).toEqual([]);
   });
 
