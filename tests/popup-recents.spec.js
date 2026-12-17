@@ -1,0 +1,86 @@
+import { test, expect } from '@playwright/test';
+import { routeExtension, stubExtension } from './helpers/moodle.js';
+
+// Temas recientes: se leen de storage.local (recentThemes) y solo cambian al guardar.
+const OPTIONS = 'https://ext.invalid/options.html';
+const SAVED = {
+  selectedTheme: 'dark',
+  enableAutoTheme: false,
+  images: { background: '', navbarBg: '', calendarBg: '', tarjeta: '', iconoPDF: '', logo: '', userProfile: '', screamer1: '' },
+  fontFamily: 'Comic Sans MS',
+  navbarColor: '#112233',
+  textsToHide: [],
+  urlsToHide: [],
+  features: {},
+  onekoSpeed: 10,
+  configVersion: 2,
+};
+
+const recent = (page) => page.evaluate(() => window.__extStorage.recentThemes);
+const cards = (page) => page.locator('#recentGallery .th');
+
+async function open(page, storage = {}, config = SAVED) {
+  await routeExtension(page, 'dist/extension');
+  await stubExtension(page, { config, storage });
+  await page.goto(OPTIONS);
+  await expect(page.locator('#themeGallery input:checked')).toHaveCount(1);
+}
+
+// Elige un tema de «Todos los temas» y guarda
+async function pickAndSave(page, key) {
+  await page.locator(`#themeGallery input[value="${key}"]`).check({ force: true });
+  await page.click('#saveConfig');
+  await expect(page.locator('#status')).toHaveClass(/visible/);
+}
+
+test.describe('Temas recientes', () => {
+  test('sin datos muestra el tema guardado', async ({ page }) => {
+    await open(page);
+    await expect(cards(page)).toHaveCount(1);
+    await expect(cards(page).first()).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('#recentCurrent')).toHaveText(await page.locator('#recentGallery .nm').first().textContent());
+  });
+
+  test('guardar dos temas distintos los ordena del más reciente al más antiguo', async ({ page }) => {
+    await open(page, { recentThemes: ['dark', 'default'] });
+    await pickAndSave(page, 'default');
+    expect(await recent(page)).toEqual(['default', 'dark']);
+    const other = await page.locator('#themeGallery input:not([value="default"]):not([value="dark"]):not([value="custom"])').first().getAttribute('value');
+    await pickAndSave(page, other);
+    expect(await recent(page)).toEqual([other, 'default', 'dark']);
+    await expect(cards(page)).toHaveCount(3);
+    await expect(cards(page).first()).toHaveAttribute('data-theme', other);
+  });
+
+  test('pulsar una tarjeta marca el tema pero no cambia el orden guardado', async ({ page }) => {
+    await open(page, { recentThemes: ['dark', 'default'] });
+    await cards(page).nth(1).click();
+    await expect(page.locator('#themeGallery input[value="default"]')).toBeChecked();
+    await expect(cards(page).nth(1)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#saveConfig')).toBeEnabled();
+    expect(await recent(page)).toEqual(['dark', 'default']);
+    await expect(cards(page).first()).toHaveAttribute('data-theme', 'dark');
+  });
+
+  test('descarta claves desconocidas y oculta el bloque sin tarjetas', async ({ page }) => {
+    await open(page, { recentThemes: ['nope', 'default'] });
+    await expect(cards(page)).toHaveCount(1);
+    await expect(cards(page).first()).toHaveAttribute('data-theme', 'default');
+  });
+
+  test('con todas desconocidas el bloque no se muestra', async ({ page }) => {
+    await open(page, { recentThemes: ['nope'] });
+    await expect(page.locator('#recentThemes')).toBeHidden();
+  });
+
+  test('con tema aleatorio no se actualiza y se atenúa', async ({ page }) => {
+    await open(page, { recentThemes: ['dark'] }, { ...SAVED, enableAutoTheme: true });
+    await expect(page.locator('#recentCurrent')).toHaveText('Al azar');
+    await expect(page.locator('#recentGallery')).toHaveAttribute('data-off', 'true');
+    await page.locator('#enableAutoTheme').uncheck();
+    await page.locator('#enableAutoTheme').check();
+    await page.click('#saveConfig');
+    await expect(page.locator('#status')).toHaveClass(/visible/);
+    expect(await recent(page)).toEqual(['dark']);
+  });
+});

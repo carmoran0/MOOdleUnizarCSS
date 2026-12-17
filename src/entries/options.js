@@ -1,7 +1,7 @@
 // Página de opciones de la extensión (popup de la barra y pestaña de opciones)
 import { PREDEFINED_THEMES } from '../themes.js';
 import { DEFAULT_CONFIG as FULL_DEFAULT_CONFIG, CONFIG_VERSION, migrateConfig, onekoSpeed } from '../defaults.js';
-import { loadConfig, saveConfig as storeConfig } from '#platform';
+import { loadConfig, saveConfig as storeConfig, storage } from '#platform';
 
 globalThis.browser ??= chrome;
 
@@ -99,18 +99,75 @@ function showVersion() {
     $('version').hidden = !version;
 }
 
+// Tarjeta de tema (miniatura + nombre) a partir de la plantilla; la galería le deja el radio y Recientes lo quita
+function themeCard(key) {
+    const el = template('themeCardTpl').cloneNode(true);
+    const name = themeName(key);
+    el.querySelector('input').value = key;
+    el.querySelector('.nm').textContent = name;
+    el.title = name;
+    const thumb = key === 'custom' ? $('customThemeIcon').content.cloneNode(true) : Object.assign(new Image(), { src: `assets/thumbs/${key}.jpg`, alt: '' });
+    el.querySelector('.im').prepend(thumb);
+    return el;
+}
+
+const themeName = (key) => PREDEFINED_THEMES[key]?.name ?? 'Personalizado';
+const isTheme = (key) => key === 'custom' || key in PREDEFINED_THEMES;
+
 // Galería de temas: un radio name=selectedTheme por tema, en el orden de PREDEFINED_THEMES, y Personalizado al final
 function buildGallery() {
-    const card = template('themeCardTpl');
-    const themes = [...Object.entries(PREDEFINED_THEMES).map(([key, theme]) => [key, theme.name]), ['custom', 'Personalizado']];
-    for (const [key, name] of themes) {
-        const el = card.cloneNode(true);
-        el.querySelector('input').value = key;
-        el.querySelector('.nm').textContent = name;
-        el.title = name;
-        const thumb = key === 'custom' ? $('customThemeIcon').content.cloneNode(true) : Object.assign(new Image(), { src: `assets/thumbs/${key}.jpg`, alt: '' });
-        el.querySelector('.im').prepend(thumb);
-        $('themeGallery').append(el);
+    for (const key of [...Object.keys(PREDEFINED_THEMES), 'custom']) $('themeGallery').append(themeCard(key));
+}
+
+// Recientes: hasta 3 claves en storage local (se actualizan al guardar); botones que marcan el radio del tema
+const MAX_RECENT = 3;
+let _recent = [];
+
+async function loadRecent(selected) {
+    const stored = await storage.get('recentThemes');
+    _recent = (Array.isArray(stored) ? stored : [selected]).filter(isTheme).slice(0, MAX_RECENT);
+}
+
+function renderRecent() {
+    $('recentGallery').replaceChildren(..._recent.map((key) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'th';
+        btn.dataset.theme = key;
+        const card = themeCard(key);
+        btn.title = card.title;
+        btn.append(card.querySelector('.im'), card.querySelector('.nm'));
+        btn.addEventListener('click', () => {
+            const radio = document.querySelector(`input[name=selectedTheme][value="${CSS.escape(key)}"]`);
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        return btn;
+    }));
+    syncRecent();
+}
+
+// Marca el tema elegido, atenúa con el tema aleatorio y muestra su nombre junto al título
+function syncRecent() {
+    const auto = $('enableAutoTheme').checked;
+    const current = selectedTheme();
+    $('recentThemes').hidden = !_recent.length;
+    $('recentGallery').dataset.off = auto;
+    $('recentCurrent').textContent = auto ? 'Al azar' : themeName(current);
+    for (const btn of $('recentGallery').children) {
+        btn.setAttribute('aria-pressed', !auto && btn.dataset.theme === current);
+        btn.disabled = auto;
+    }
+}
+
+async function updateRecent(config) {
+    if (config.enableAutoTheme) return;
+    _recent = [config.selectedTheme, ..._recent.filter((key) => key !== config.selectedTheme)].slice(0, MAX_RECENT);
+    renderRecent();
+    try {
+        await storage.set('recentThemes', _recent);
+    } catch (error) {
+        console.error('Error saving recent themes:', error);
     }
 }
 
@@ -292,6 +349,7 @@ function syncControls() {
     syncOnekoControls();
     syncFontControls();
     syncAutoTheme();
+    syncRecent();
 }
 
 // Llenar formulario con configuración
@@ -409,6 +467,7 @@ async function save() {
         return;
     }
     setDirty(false);
+    await updateRecent(config);
     showStatus('Configuración guardada correctamente', 'success');
     if (await notifyMoodleTabs(config) > 0) {
         showStatus('Configuración guardada. Recarga Moodle para ver los cambios', 'info', 6000);
@@ -536,6 +595,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const config = await loadConfig();
     // La galería se crea tras cargar la configuración: con ella en el DOM, el formulario ya está relleno
     buildGallery();
+    await loadRecent(config.selectedTheme);
+    renderRecent();
     buildImageRows();
     setupTabs();
     setupChips();
