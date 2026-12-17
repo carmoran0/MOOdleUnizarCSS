@@ -119,4 +119,18 @@ test.describe('Temas recientes', () => {
     await open(page, { recentThemes: ['dark', 'dark', 'default'] });
     await expect(cards(page)).toHaveCount(2);
   });
+
+  test('elegir Personalizado actualiza Recientes y el nombre actual', async ({ page }) => {
+    await open(page, { recentThemes: ['dark', 'default'] });
+    await page.locator('#themeGallery input[value="custom"]').check({ force: true });
+    await expect(page.locator('#recentGallery [aria-pressed="true"]')).toHaveCount(0);
+    await expect(page.locator('#recentCurrent')).toHaveText('Personalizado');
+  });
+
+  test('pulsar la tarjeta ya elegida no reaplica el tema sobre las ediciones', async ({ page }) => {
+    await open(page, { recentThemes: ['dark', 'default'] });
+    await page.evaluate(() => { document.getElementById('background').value = 'https://x.invalid/a.png'; });
+    await cards(page).first().click();
+    expect(await page.locator('#background').inputValue()).toBe('https://x.invalid/a.png');
+  });
 });

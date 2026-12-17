@@ -104,4 +104,15 @@ test.describe('Restablecer con mantener pulsado', () => {
     await expect.poll(async () => (await saved(page)).selectedTheme).toBe('dark');
     expect((await saved(page)).navbarColor).toBe('#112233');
   });
+
+  test('si el guardado falla no queda el estado «Restablecido» y se avisa del error', async ({ page }) => {
+    await openOptions(page);
+    await page.evaluate(() => { chrome.storage.sync.set = () => Promise.reject(new Error('boom')); });
+    const btn = page.locator('#resetConfig');
+    await btn.dispatchEvent('pointerdown', { button: 0 });
+    await page.clock.runFor(1600);
+    await expect(page.locator('#status')).toHaveAttribute('data-type', 'error');
+    await expect(btn).not.toHaveAttribute('data-done', 'true');
+    await expect(page.locator('#saveConfig')).toBeEnabled();
+  });
 });

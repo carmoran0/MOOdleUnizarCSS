@@ -144,6 +144,7 @@ function renderRecent() {
         btn.append(card.querySelector('.im'), card.querySelector('.nm'));
         btn.addEventListener('click', () => {
             const radio = document.querySelector(`input[name=selectedTheme][value="${CSS.escape(key)}"]`);
+            if (radio.checked) return; // ya elegido: no reaplicar el tema sobre las ediciones
             radio.checked = true;
             radio.dispatchEvent(new Event('change', { bubbles: true }));
         });
@@ -487,7 +488,7 @@ let _doneTimer = null;
 async function applyConfig(config) {
     fillForm(config);
     const ok = await saveConfig(config);
-    setDirty(false);
+    setDirty(!ok); // si falla, el formulario difiere de lo guardado
     return ok;
 }
 
@@ -508,6 +509,9 @@ async function resetToDefaults() {
     // Un segundo restablecimiento con el deshacer abierto conserva la primera copia
     const prev = _undoPrev ?? getFormConfig();
     if (!await applyConfig(DEFAULT_CONFIG)) {
+        clearTimeout(_doneTimer);
+        delete btn.dataset.done;
+        $('resetFillText').textContent = 'Sigue pulsando';
         showStatus('Error al guardar la configuración', 'error');
         return;
     }
@@ -585,7 +589,7 @@ function importConfig(file) {
             };
 
             fillForm(mergedConfig);
-            await saveConfig(mergedConfig);
+            if (!await saveConfig(mergedConfig)) throw new Error('no se pudo guardar');
             setDirty(false);
             showStatus('Configuración importada exitosamente', 'success');
         } catch (error) {
@@ -623,7 +627,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (file) importConfig(file);
     });
 
-    $('themeGallery').addEventListener('change', (e) => applyTheme(e.target.value));
+    $('themeGallery').addEventListener('change', (e) => { applyTheme(e.target.value); syncRecent(); });
     $('enableAutoTheme').addEventListener('change', (e) => {
         if (e.target.checked) showStatus('Tema aleatorio activado. Los cambios se aplicarán al refrescar Moodle.', 'info', 4000);
     });
