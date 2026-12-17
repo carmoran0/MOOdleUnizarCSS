@@ -44,8 +44,10 @@ async function open(page, { headers, firefoxContentScript } = {}) {
   await routeMoodle(page, { files });
   page.consoleMessages = [];
   // Los recursos de my.html que no están en las fixtures dan 404: no son de pdf.js.
-  // Ruido del navegador con el fixture: recursos 404 (Chromium) y fuentes del tema que no se sirven (Firefox)
-  const noise = (text) => text.startsWith('Failed to load resource') || text.startsWith('downloadable font:');
+  // Ruido del navegador con el fixture: recursos 404 (Chromium), fuentes del tema que no se sirven y el aviso de
+  // microtareas reordenadas (Firefox; el de Playwright lo envuelve en «[JavaScript Error: "…"]»)
+  const noise = (text) => text.startsWith('Failed to load resource') || text.includes('downloadable font:')
+    || text.includes('microtasks on this page was reordered');
   page.on('console', (m) => { if (!noise(m.text())) page.consoleMessages.push(`${m.type()}: ${m.text()}`); });
   page.on('pageerror', (e) => { if (!noise(String(e))) page.consoleMessages.push(`pageerror: ${e}`); });
   await page.goto(MY);
