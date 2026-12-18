@@ -62,7 +62,8 @@ function setDirty(dirty) {
 }
 
 function setupDirtyTracking() {
-    const mark = (e) => { if (e.target.type !== 'file') setDirty(true); }; // importar guarda por su cuenta
+    // importar y el agente ([data-local]) guardan por su cuenta
+    const mark = (e) => { if (e.target.type !== 'file' && !e.target.closest('[data-local]')) setDirty(true); };
     document.addEventListener('input', mark);
     document.addEventListener('change', mark);
 }
@@ -599,6 +600,36 @@ function importConfig(file) {
     reader.readAsText(file);
 }
 
+// Agente de IA: la clave que empareja la extensión con el puente MCP vive en storage.local, fuera de la
+// configuración (no se exporta ni se restablece). Quitarla desconecta el agente.
+async function renderAgent() {
+    const key = await storage.get('agentKey');
+    $('agentEnabled').checked = Boolean(key);
+    $('agentSetup').hidden = !key;
+    if (!key) return;
+    $('agentCommand').value = `claude mcp add moodle-unizar --env MOODLE_MCP_KEY=${key} -- node <ruta del repositorio>/mcp/server.mjs`;
+    const status = await browser.runtime.sendMessage({ action: 'agentStatus' }).catch(() => null);
+    $('agentStatus').textContent = status?.connected ? 'conectado' : 'esperando (no está en marcha)';
+}
+
+function setupAgent() {
+    $('agentEnabled').addEventListener('change', async (e) => {
+        if (e.target.checked) {
+            const bytes = crypto.getRandomValues(new Uint8Array(24));
+            await storage.set('agentKey', Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''));
+        } else {
+            await storage.remove('agentKey');
+        }
+        renderAgent();
+    });
+    $('copyAgentCommand').addEventListener('click', async () => {
+        await navigator.clipboard.writeText($('agentCommand').value);
+        showStatus('Comando copiado', 'success');
+    });
+    setInterval(() => { if (!$('agentSetup').hidden) renderAgent(); }, 3000);
+    return renderAgent();
+}
+
 // Inicialización cuando se carga la página
 document.addEventListener('DOMContentLoaded', async () => {
     const config = await loadConfig();
@@ -617,6 +648,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     $('saveConfig').addEventListener('click', save);
     setupHoldToReset();
+    setupAgent();
     $('exportConfig').addEventListener('click', () => {
         exportConfig(getFormConfig());
         showStatus('Configuración exportada', 'success');
