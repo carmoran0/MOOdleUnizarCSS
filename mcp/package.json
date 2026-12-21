@@ -1,0 +1,13 @@
+{
+  "name": "moodle-unizar-mcp",
+  "private": true,
+  "type": "module",
+  "description": "Puente MCP local: anuncia las herramientas de src/agent/tools.js y reenvía cada llamada a la extensión Moodle Unizar 2.",
+  "bin": {
+    "moodle-unizar-mcp": "server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "ws": "^8.23.3"
+  }
+}

@@ -14,7 +14,7 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install dependencies
-        run: npm ci
+        run: npm ci && npm ci --prefix mcp
       - name: Build extension and userscript
         run: npm run build
       - name: Committed userscript is up to date

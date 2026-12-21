@@ -77,6 +77,9 @@ for (const f of readdirSync(DIST).filter((f) => f.endsWith('.js'))) {
 const firefox = structuredClone(manifest);
 firefox.background = { scripts: ['background.js'] };
 firefox.browser_specific_settings.gecko.data_collection_permissions = { required: ['none'] };
+// La CSP MV3 por defecto de Firefox lleva upgrade-insecure-requests, que convierte el ws://127.0.0.1 del
+// puente del agente (src/agent/bridge.js) en wss:// y la conexión falla. Es la misma CSP sin esa directiva.
+firefox.content_security_policy = { extension_pages: "script-src 'self';" };
 writeFileSync(path.join(DIST, 'manifest.json'), JSON.stringify(firefox, null, 2) + '\n');
 
 // Chrome (dist/chrome): service_worker, sin page_action ni browser_specific_settings (solo Firefox).

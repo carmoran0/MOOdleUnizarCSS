@@ -100,6 +100,16 @@ Novedades y el buscador no se ejecutan en las páginas de cuestionarios.
 
 Un gato que persigue el cursor. Viene activado; se quita con «Habilitar gato (oneko)» y su velocidad va de 2 a 40 (10 por defecto).
 
+### Agente de IA (MCP)
+
+Solo en la extensión, y desactivado por defecto. Deja que un agente de IA compatible con MCP (Claude Code, por ejemplo) use Moodle con tu cuenta: asignaturas, contenido y archivos, entregas pendientes, tareas, notas, novedades, foros, notificaciones y cuestionarios (solo consultar y revisar intentos terminados, nunca responder). También puede guardar el borrador de una entrega y enviarla a calificar; esto último solo si se lo confirmas en el chat.
+
+1. Clona este repositorio e instala el puente: `npm install --prefix mcp`.
+2. En las opciones de la extensión, en «Avanzado», activa «Conectar con agentes de IA» y copia el comando.
+3. Pégalo en un terminal cambiando `<ruta del repositorio>` por la ruta del clon, y reinicia el agente.
+
+El navegador tiene que estar abierto y con la sesión de Moodle iniciada. La mensajería privada no está disponible: Unizar la tiene desactivada.
+
 ---
 
 ## Configuración
@@ -117,6 +127,7 @@ Además del tema puedes cambiar cada imagen (fondo, barra de navegación, calend
 - Todo se queda en tu navegador. La configuración se guarda en el almacenamiento de la extensión (`storage.sync`, que tu navegador puede sincronizar con tu cuenta) o de Tampermonkey. Las instantáneas de Novedades y la lista del buscador van en `storage.local`, y el texto de los PDF en IndexedDB.
 - No hay servidor propio ni seguimiento. Novedades y el buscador solo piden datos a `moodle.unizar.es`, con tu propia sesión.
 - Las imágenes de los temas se cargan desde las URL de cada tema, y la página de opciones carga la fuente Inter de Google Fonts.
+- Con el agente de IA activado, la extensión pide a Moodle el token de la app móvil (el mismo que usa la app oficial) y lo guarda solo en memoria (`storage.session`). Con él tiene acceso completo a tu cuenta. El token no sale del navegador: el agente se comunica con la extensión a través del puente local `mcp/server.mjs` (WebSocket en `127.0.0.1`), que solo acepta conexiones de extensiones, y la extensión solo le obedece si el puente conoce la clave de las opciones. Lo que el agente lee sí llega a su proveedor de IA. Cada llamada queda registrada en Moodle como uso del web service (`webservice_function_called`), visible para la administración. Desactivarlo borra la clave y el token de la memoria; «Cerrar sesión» en el bloque «App para dispositivos móviles» de tu perfil revoca el token.
 
 ### Qué ve Moodle
 
