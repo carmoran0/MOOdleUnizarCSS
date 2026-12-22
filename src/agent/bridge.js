@@ -1,6 +1,7 @@
 // Conexión del background con el puente MCP local (mcp/server.mjs) por WebSocket en 127.0.0.1.
 // Solo con el agente activado en las opciones (storage.local `agentKey`). El puente demuestra que lo
 // configuró el usuario enviando esa clave; hasta entonces no se atiende ninguna llamada.
+import { hasConsent } from './consent.js';
 import { AGENT_PORT } from './tools.js';
 import { HANDLERS } from './handlers.js';
 import { forgetToken } from './moodle-ws.js';
@@ -11,8 +12,11 @@ const ALARM = 'agent-reconnect';
 let socket = null;
 let ready = false;
 
+// null si el agente está desactivado o falta el permiso de datos (retirado en about:addons, o activado en la
+// 2.4.0, que no lo pedía). La clave se conserva: al dar el permiso sigue valiendo el comando ya configurado.
 async function agentKey() {
-    return (await ext().storage.local.get('agentKey')).agentKey || null;
+    const { agentKey: key } = await ext().storage.local.get('agentKey');
+    return key && await hasConsent() ? key : null;
 }
 
 async function handle(ws, msg) {
@@ -78,6 +82,8 @@ export function startAgent() {
     ext().storage.onChanged.addListener((changes, area) => {
         if (area === 'local' && 'agentKey' in changes) sync();
     });
+    ext().permissions.onAdded.addListener(sync);
+    ext().permissions.onRemoved.addListener(sync);
     ext().runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (message.action === 'agentStatus') sendResponse({ connected: ready });
     });

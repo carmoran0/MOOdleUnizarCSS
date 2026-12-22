@@ -17,7 +17,9 @@ test('manifest de Firefox: scripts de background, sin service_worker y con data_
   const base = json('fextension/manifest.json');
   const m = json('dist/extension/manifest.json');
   expect(m.background).toEqual({ scripts: ['background.js'] });
-  expect(m.browser_specific_settings.gecko.data_collection_permissions).toEqual({ required: ['none'] });
+  expect(m.browser_specific_settings.gecko.data_collection_permissions).toEqual({
+    required: ['none'], optional: ['websiteContent', 'personallyIdentifyingInfo', 'personalCommunications'],
+  });
   expect(m.browser_specific_settings.gecko.id).toBe(base.browser_specific_settings.gecko.id);
   expect(m.browser_specific_settings.gecko.update_url).toBe(base.browser_specific_settings.gecko.update_url);
   expect(m.page_action).toBeTruthy();

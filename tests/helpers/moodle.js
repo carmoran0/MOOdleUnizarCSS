@@ -87,9 +87,10 @@ export async function routeMoodle(page, { pages = {}, ajax = {}, files = {} } = 
  * el navegador, sync y local son áreas separadas: `config` va a sync (moodleConfig) y `storage` a local.
  * `tabs`: pestañas abiertas ({ id, url }) para tabs.query. tabs.sendMessage falla como en Chrome cuando la
  * pestaña no tiene content script que escuche, salvo que connectTab() la una a una página real.
+ * `dataConsent` (true/false): simula el consentimiento de datos integrado de Firefox 140+ y lo que responde el usuario.
  */
-export async function stubExtension(page, { config, storage = {}, tabs = [] } = {}) {
-  await page.addInitScript(({ config, storage, tabs }) => {
+export async function stubExtension(page, { config, storage = {}, tabs = [], dataConsent } = {}) {
+  await page.addInitScript(({ config, storage, tabs, dataConsent }) => {
     const local = { ...storage };
     const sync = config ? { moodleConfig: config } : {};
     const makeArea = (data) => ({
@@ -123,7 +124,13 @@ export async function stubExtension(page, { config, storage = {}, tabs = [] } = 
     };
     const matches = (pattern, url) => new RegExp('^' + pattern.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(url);
     const tabMessages = [];
+    window.__extPermissionRequests = [];
+    let granted = [];
     window.chrome = {
+      permissions: {
+        getAll: async () => ({ permissions: [], origins: [], ...(dataConsent === undefined ? {} : { data_collection: granted }) }),
+        request: async (p) => { window.__extPermissionRequests.push(p); if (dataConsent) granted = p.data_collection; return dataConsent; },
+      },
       storage: { sync: makeArea(sync), local: makeArea(local) },
       runtime: {
         getURL: (p) => 'https://ext.invalid/' + p,
@@ -149,7 +156,7 @@ export async function stubExtension(page, { config, storage = {}, tabs = [] } = 
     window.__extSyncStorage = sync;
     window.__extMessageListeners = listeners;
     window.__extTabMessages = tabMessages;
-  }, { config, storage, tabs });
+  }, { config, storage, tabs, dataConsent });
 }
 
 /**

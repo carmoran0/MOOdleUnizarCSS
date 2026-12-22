@@ -176,13 +176,14 @@
                 <h2 class="gh">Agente de IA (MCP)</h2>
                 <div class="grp" data-local>
                     <label class="row hv">
-                        <span class="grow"><span class="t" id="agentLabel">Conectar con agentes de IA</span><span class="d" id="agentDesc">Un agente (p. ej. Claude Code) usa Moodle con tu cuenta a través de esta extensión</span></span>
+                        <span class="grow"><span class="t" id="agentLabel">Conectar con agentes de IA</span><span class="d" id="agentDesc">Al activarlo, un agente (p. ej. Claude Code) usa Moodle con tu cuenta. Lo que lea (contenidos, notas, entregas y mensajes de foros con nombres) sale del navegador hacia ese agente y su proveedor de IA. Desactivado, no se envía nada</span></span>
                         <input type="checkbox" role="switch" class="sw" id="agentEnabled" aria-labelledby="agentLabel" aria-describedby="agentDesc">
                     </label>
                     <div class="row sep gap8" id="agentSetup" hidden>
                         <span class="grow">
                             <span class="d" role="status">Servidor MCP: <span id="agentStatus">esperando</span></span>
-                            <input class="in mono" id="agentCommand" readonly style="width: 100%; margin-top: 6px" aria-label="Comando para añadir el servidor MCP (cambia la ruta por la del repositorio)">
+                            <span class="d" id="agentHelp">Ejecuta este comando en un terminal abierto en la carpeta del repositorio (PowerShell o bash)</span>
+                            <input class="in mono" id="agentCommand" readonly style="width: 100%; margin-top: 6px" aria-label="Comando para añadir el servidor MCP" aria-describedby="agentHelp">
                         </span>
                         <button type="button" class="btn" id="copyAgentCommand">Copiar</button>
                     </div>
