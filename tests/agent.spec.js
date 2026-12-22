@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { isReadOnlyCall, TOOLS } from '../src/agent/tools.js';
@@ -140,4 +141,30 @@ test.describe('puente mcp/server.mjs', () => {
     const { hello } = fakeExtension(async () => ({}), 'https://evil.example');
     await expect(hello).rejects.toThrow(/401|HTTP/);
   });
+});
+
+test('install.mjs registra la ruta real del puente aunque se lance desde otra carpeta', () => {
+  const KEY = 'ab'.repeat(24);
+  const dir = mkdtempSync(path.join(tmpdir(), 'moodle-install-'));
+  try {
+    // claude simulado, el primero del PATH: apunta los argumentos de cada llamada
+    writeFileSync(path.join(dir, 'claude.mjs'), "import { appendFileSync } from 'node:fs';\nappendFileSync(new URL('log', import.meta.url), JSON.stringify(process.argv.slice(2)) + '\\n');\n");
+    writeFileSync(path.join(dir, 'claude.cmd'), '@node "%~dp0claude.mjs" %*\r\n');
+    writeFileSync(path.join(dir, 'claude'), '#!/bin/sh\nexec node "$(dirname "$0")/claude.mjs" "$@"\n', { mode: 0o755 });
+    const pathKey = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH');
+    const env = { ...process.env, [pathKey]: dir + path.delimiter + process.env[pathKey] };
+    const install = (script, key) => spawnSync(process.execPath, [script, key], { cwd: dir, env, encoding: 'utf8' });
+
+    // El comando de las opciones, pegado en otra carpeta: error y nada registrado
+    expect(install('mcp/install.mjs', KEY).status).not.toBe(0);
+    expect(install(path.resolve('mcp/install.mjs'), 'mala; echo').status).toBe(1);
+    expect(existsSync(path.join(dir, 'log'))).toBe(false);
+
+    expect(install(path.resolve('mcp/install.mjs'), KEY).status).toBe(0);
+    const [remove, add] = readFileSync(path.join(dir, 'log'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    expect(remove).toEqual(['mcp', 'remove', 'moodle-unizar', '--scope', 'user']);
+    expect(add).toEqual(['mcp', 'add', 'moodle-unizar', '--env', `MOODLE_MCP_KEY=${KEY}`, '--scope', 'user', '--', 'node', path.resolve('mcp/server.mjs')]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

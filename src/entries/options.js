@@ -608,7 +608,7 @@ async function renderAgent() {
     $('agentEnabled').checked = Boolean(key);
     $('agentSetup').hidden = !key;
     if (!key) return;
-    $('agentCommand').value = `claude mcp add moodle-unizar --env MOODLE_MCP_KEY=${key} --scope user -- node "$PWD/mcp/server.mjs"`;
+    $('agentCommand').value = `node mcp/install.mjs ${key}`;
     const status = await browser.runtime.sendMessage({ action: 'agentStatus' }).catch(() => null);
     $('agentStatus').textContent = status?.connected ? 'conectado' : 'esperando (no está en marcha)';
 }
