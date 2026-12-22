@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -58,15 +60,18 @@ test.describe('puente mcp/server.mjs', () => {
   const PORT = 47700 + Math.floor(Math.random() * 200);
   let client, dir;
 
+  const serverEnv = (port) => ({ ...process.env, MOODLE_MCP_KEY: KEY, MOODLE_MCP_PORT: String(port) });
+  async function startServer(port) {
+    const c = new Client({ name: 'test', version: '1' });
+    await c.connect(new StdioClientTransport({
+      command: process.execPath, args: ['mcp/server.mjs'], env: serverEnv(port), stderr: 'ignore',
+    }));
+    return c;
+  }
+
   test.beforeAll(async () => {
     dir = mkdtempSync(path.join(tmpdir(), 'moodle-mcp-'));
-    client = new Client({ name: 'test', version: '1' });
-    await client.connect(new StdioClientTransport({
-      command: process.execPath,
-      args: ['mcp/server.mjs'],
-      env: { ...process.env, MOODLE_MCP_KEY: KEY, MOODLE_MCP_PORT: String(PORT) },
-      stderr: 'ignore',
-    }));
+    client = await startServer(PORT);
   });
   test.afterAll(async () => {
     await client?.close();
@@ -74,8 +79,8 @@ test.describe('puente mcp/server.mjs', () => {
   });
 
   // Extensión simulada: comprueba la clave del hello y responde según `reply`
-  function fakeExtension(reply, origin = 'chrome-extension://abcdefghijklmnop') {
-    const ws = new WebSocket(`ws://127.0.0.1:${PORT}`, { origin });
+  function fakeExtension(reply, { port = PORT, ...options } = {}) {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}`, { origin: 'chrome-extension://abcdefghijklmnop', ...options });
     const hello = new Promise((resolve, reject) => {
       ws.on('error', reject);
       ws.on('unexpected-response', (_, res) => reject(new Error(`HTTP ${res.statusCode}`)));
@@ -137,7 +142,61 @@ test.describe('puente mcp/server.mjs', () => {
   });
 
   test('rechaza conexiones que no vienen de una extensión', async () => {
-    const { hello } = fakeExtension(async () => ({}), 'https://evil.example');
-    await expect(hello).rejects.toThrow(/401|HTTP/);
+    const authorization = `Bearer ${createHash('sha256').update(KEY).digest('hex')}`;
+    for (const options of [
+      { origin: 'https://evil.example' },
+      { origin: 'https://evil.example', headers: { authorization } }, // una web no entra ni con la credencial
+      { origin: undefined },
+      { origin: undefined, headers: { authorization: `Bearer ${'0'.repeat(64)}` } },
+    ]) {
+      const { hello } = fakeExtension(async () => ({}), options);
+      await expect(hello).rejects.toThrow(/HTTP 401/);
+    }
+  });
+
+  test('dos servidores comparten la extensión y el segundo sigue si el primero se cierra', async () => {
+    const port = PORT + 200;
+    const clients = [];
+    const sockets = [];
+    const echo = async (msg) => msg.name === 'notas' ? { error: 'nopermissions' } : { result: msg.args };
+    const call = async (c, n) => {
+      const res = await c.callTool({ name: 'mis_asignaturas', arguments: { n } });
+      return JSON.parse(res.content[0].text);
+    };
+    try {
+      clients.push(await startServer(port));
+      clients.push(await startServer(port));
+      const first = fakeExtension(echo, { port });
+      sockets.push(first.ws);
+      await first.hello;
+      expect(await Promise.all(clients.map(call))).toEqual([{ n: 0 }, { n: 1 }]);
+      const err = await clients[1].callTool({ name: 'notas', arguments: {} });
+      expect(err.isError).toBe(true);
+      expect(err.content[0].text).toBe('nopermissions');
+
+      await clients[0].close();
+      await expect(async () => { // la extensión real también reintenta hasta que el puerto vuelve
+        const next = fakeExtension(echo, { port });
+        sockets.push(next.ws);
+        await next.hello;
+      }).toPass({ timeout: 10_000 });
+      expect(await call(clients[1], 2)).toEqual({ n: 2 });
+    } finally {
+      sockets.forEach((ws) => ws.terminate());
+      await Promise.all(clients.map((c) => c.close()));
+    }
+  });
+
+  test('termina al cerrarse stdin', async () => {
+    const child = spawn(process.execPath, ['mcp/server.mjs'], { env: serverEnv(PORT + 400), stdio: ['pipe', 'ignore', 'ignore'] });
+    try {
+      await expect(async () => { // con una extensión conectada: tampoco debe mantenerlo vivo
+        await fakeExtension(async () => ({}), { port: PORT + 400 }).hello;
+      }).toPass({ timeout: 10_000 });
+      child.stdin.end();
+      await expect.poll(() => child.exitCode, { timeout: 5000 }).toBe(0);
+    } finally {
+      child.kill();
+    }
   });
 });

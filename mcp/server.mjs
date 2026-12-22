@@ -4,11 +4,15 @@
 // sesión del navegador, por un WebSocket en 127.0.0.1. Solo lee o escribe archivos locales para
 // guardar_borrador (subir) y descargar_archivo (guardar).
 //
+// Cada sesión del agente lanza su puente, pero la extensión solo se conecta a un puerto: el primero lo ocupa
+// y los demás le pasan sus llamadas; si se cierra, otro ocupa el puerto y la extensión se reconecta a él.
+//
 // Uso: MOODLE_MCP_KEY=<clave de las opciones de la extensión> node mcp/server.mjs
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { WebSocketServer } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -23,29 +27,86 @@ const PORT = Number(process.env.MOODLE_MCP_PORT) || AGENT_PORT; // otro puerto: 
 const WAIT_EXTENSION = 70_000; // el background de Firefox puede tardar hasta una alarma (30-60 s) en volver
 const CALL_TIMEOUT = 5 * 60_000;
 const MAX_UPLOAD = 100 * 2 ** 20;
+const MAX_PAYLOAD = 200 * 2 ** 20;
+// Con esto se identifica otro puente. Va el hash y no la clave: aún no se sabe quién ocupa el puerto
+const PEER_AUTH = `Bearer ${createHash('sha256').update(KEY).digest('hex')}`;
+// Un navegador siempre manda Origin en un WebSocket: una web no puede pasar por puente
+const isPeer = (req) => req.headers.origin === undefined && req.headers.authorization === PEER_AUTH;
 
-let extension = null; // WebSocket de la extensión que respondió con la clave
+let extension = null; // WebSocket de la extensión que respondió con la clave, o del puente que ocupa el puerto
 let waiting = [];
 const pending = new Map();
 let nextId = 1;
 
-// Solo páginas de extensión: una web no puede falsificar el Origin y conectarse para recibir llamadas
-const wss = new WebSocketServer({
-    host: '127.0.0.1',
-    port: PORT,
-    maxPayload: 200 * 2 ** 20,
-    verifyClient: ({ origin }) => {
-        const ok = /^(chrome|moz)-extension:\/\//.test(origin ?? '');
-        if (!ok) console.error(`Conexión rechazada (Origin ${origin ?? 'ninguno'})`);
-        return ok;
-    },
-});
-wss.on('error', (e) => {
-    console.error(e.code === 'EADDRINUSE' ? `Puerto ${PORT} ocupado: ¿hay otro servidor MCP de Moodle en marcha?` : e);
-    process.exit(1);
-});
-wss.on('connection', (ws) => {
-    ws.send(JSON.stringify({ type: 'hello', key: KEY }));
+function useExtension(ws) {
+    if (extension && extension !== ws) extension.close();
+    extension = ws;
+    waiting.splice(0).forEach((resolve) => resolve());
+}
+
+function onResult(ws, msg) {
+    if (ws !== extension || !pending.has(msg.id)) return;
+    const { resolve, reject } = pending.get(msg.id);
+    pending.delete(msg.id);
+    msg.error ? reject(new Error(msg.error)) : resolve(msg.result);
+}
+
+function onClose(ws) {
+    if (ws !== extension) return;
+    extension = null;
+    for (const { reject } of pending.values()) reject(new Error('Se cerró la conexión con la extensión'));
+    pending.clear();
+}
+
+function listen() {
+    const wss = new WebSocketServer({
+        host: '127.0.0.1',
+        port: PORT,
+        maxPayload: MAX_PAYLOAD,
+        // Solo páginas de extensión (una web no puede falsificar el Origin y conectarse para recibir llamadas) u otro puente
+        verifyClient: ({ origin, req }) => {
+            const ok = /^(chrome|moz)-extension:\/\//.test(origin ?? '') || isPeer(req);
+            if (!ok) console.error(`Conexión rechazada (Origin ${origin ?? 'ninguno'})`);
+            return ok;
+        },
+    });
+    wss.on('error', (e) => {
+        if (e.code === 'EADDRINUSE') return joinPeer();
+        console.error(e);
+        process.exit(1);
+    });
+    wss.on('connection', (ws, req) => {
+        const peer = isPeer(req);
+        ws.on('error', () => {}); // siempre le sigue 'close'
+        ws.send(JSON.stringify({ type: 'hello', key: KEY }));
+        ws.on('message', async (data) => {
+            let msg;
+            try {
+                msg = JSON.parse(data);
+            } catch {
+                return ws.close();
+            }
+            if (peer) {
+                if (msg.type !== 'call') return;
+                const reply = await callExtension(msg.name, msg.args).then((result) => ({ result }), (e) => ({ error: e.message }));
+                ws.send(JSON.stringify({ type: 'result', id: msg.id, ...reply }), () => {}); // puede haberse cerrado
+            } else if (msg.type === 'ready') {
+                console.error(`Extensión conectada (${msg.browser})`);
+                useExtension(ws);
+            } else if (msg.type === 'result') {
+                onResult(ws, msg);
+            }
+        });
+        ws.on('close', () => onClose(ws));
+    });
+}
+
+// El puerto está ocupado: si es otro puente con la misma clave, hace de extensión para este
+function joinPeer() {
+    const ws = new WebSocket(`ws://127.0.0.1:${PORT}`, {
+        headers: { authorization: PEER_AUTH }, maxPayload: MAX_PAYLOAD, handshakeTimeout: 5000,
+    });
+    ws.on('error', (e) => console.error(`Puerto ${PORT} ocupado: ${e.message}`)); // siempre le sigue 'close'
     ws.on('message', (data) => {
         let msg;
         try {
@@ -53,24 +114,16 @@ wss.on('connection', (ws) => {
         } catch {
             return ws.close();
         }
-        if (msg.type === 'ready') {
-            if (extension && extension !== ws) extension.close();
-            extension = ws;
-            console.error(`Extensión conectada (${msg.browser})`);
-            waiting.splice(0).forEach((resolve) => resolve());
-        } else if (msg.type === 'result' && ws === extension && pending.has(msg.id)) {
-            const { resolve, reject } = pending.get(msg.id);
-            pending.delete(msg.id);
-            msg.error ? reject(new Error(msg.error)) : resolve(msg.result);
-        }
+        if (msg.type === 'hello') msg.key === KEY ? useExtension(ws) : ws.close();
+        else if (msg.type === 'result') onResult(ws, msg);
     });
     ws.on('close', () => {
-        if (ws !== extension) return;
-        extension = null;
-        for (const { reject } of pending.values()) reject(new Error('Se cerró la conexión con la extensión'));
-        pending.clear();
+        onClose(ws);
+        setTimeout(listen, 500);
     });
-});
+}
+
+listen();
 setInterval(() => extension?.send('{"type":"ping"}'), 20_000).unref();
 
 async function connectedExtension() {
@@ -78,7 +131,7 @@ async function connectedExtension() {
     await new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
             waiting = waiting.filter((r) => r !== done);
-            reject(new Error('La extensión no está conectada: abre Chrome o Firefox con Moodle Unizar 2 y activa «Agente de IA» en sus opciones (Avanzado).'));
+            reject(new Error(`La extensión no está conectada: abre Chrome o Firefox con Moodle Unizar 2 y activa «Agente de IA» en sus opciones (Avanzado). Si ya lo está, otro programa o un puente con otra clave ocupa el puerto ${PORT}.`));
         }, WAIT_EXTENSION);
         const done = () => { clearTimeout(timer); resolve(); };
         waiting.push(done);
@@ -135,4 +188,6 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
         return { isError: true, content: [{ type: 'text', text: e.message }] };
     }
 });
+// El agente se fue: sin esto el WebSocket mantiene vivo el proceso y el puerto ocupado
+for (const event of ['end', 'close']) process.stdin.on(event, () => process.exit(0));
 await server.connect(new StdioServerTransport());
