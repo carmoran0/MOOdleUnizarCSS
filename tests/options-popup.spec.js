@@ -214,8 +214,8 @@ test.describe('agente de IA: consentimiento de datos', () => {
     await expect(page.locator('#agentSetup')).toBeVisible();
     expect(await requests(page)).toEqual([DATA]);
     expect(await key(page)).toMatch(/^[0-9a-f]{48}$/);
-    // Se pega tal cual: sin marcadores <...>, que PowerShell rechaza
-    await expect(page.locator('#agentCommand')).toHaveValue(/^claude mcp add moodle-unizar --env MOODLE_MCP_KEY=[0-9a-f]{48} --scope user -- node "\$PWD\/mcp\/server\.mjs"$/);
+    // Se pega tal cual: sin marcadores <...>, que PowerShell rechaza, ni $PWD, que registraba una ruta falsa
+    await expect(page.locator('#agentCommand')).toHaveValue(`node mcp/install.mjs ${await key(page)}`);
   });
 
   test('Firefox: si lo rechaza, sigue desactivado', async ({ page }) => {

@@ -106,7 +106,9 @@ Solo en la extensión, y desactivado por defecto. Deja que un agente de IA compa
 
 1. Clona este repositorio y, dentro de su carpeta, instala el puente: `npm install --prefix mcp`.
 2. En las opciones de la extensión, en «Avanzado», activa «Conectar con agentes de IA» y copia el comando. Firefox te pedirá permiso para los datos que recibe el agente.
-3. Pégalo en un terminal (PowerShell o bash) abierto en esa misma carpeta y reinicia el agente. Queda disponible en todos tus proyectos.
+3. Pégalo en un terminal abierto en esa misma carpeta y reinicia Claude Code. Queda disponible en todos tus proyectos. Si mueves la carpeta, repítelo.
+
+Si el terminal dice que no encuentra `mcp/install.mjs`, está abierto en otra carpeta o el clon es anterior a la 2.4.2 (actualízalo con `git pull`).
 
 El navegador tiene que estar abierto y con la sesión de Moodle iniciada. La mensajería privada no está disponible: Unizar la tiene desactivada.
 
