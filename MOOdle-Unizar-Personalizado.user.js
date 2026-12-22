@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MOOdle Unizar Personalizado
 // @namespace    http://tampermonkey.net/
-// @version      2027.2.4.1
+// @version      2027.2.4.2
 // @description  Temas, modo oscuro, novedades por asignatura y buscador dentro de los PDF del Moodle de la Universidad de Zaragoza (ADD Unizar).
 // @author       Calo
 // @match        https://moodle.unizar.es/*
