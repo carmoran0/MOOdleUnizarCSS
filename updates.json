@@ -3,8 +3,8 @@
     "moodle-unizar-personalizado@carmoran": {
       "updates": [
         {
-          "version": "2.4.1",
-          "update_link": "https://github.com/carmoran0/MOOdleUnizarCSS/releases/download/2.4.1/moodle_carmoran-2.4.1.xpi"
+          "version": "2.4.2",
+          "update_link": "https://github.com/carmoran0/MOOdleUnizarCSS/releases/download/2.4.2/moodle_carmoran-2.4.2.xpi"
         }
       ]
     }
