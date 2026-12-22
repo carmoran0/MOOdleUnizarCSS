@@ -2,6 +2,7 @@
 import { PREDEFINED_THEMES } from '../themes.js';
 import { DEFAULT_CONFIG as FULL_DEFAULT_CONFIG, CONFIG_VERSION, migrateConfig, onekoSpeed } from '../defaults.js';
 import { loadConfig, saveConfig as storeConfig, storage } from '#platform';
+import { AGENT_DATA, hasConsent } from '../agent/consent.js';
 
 globalThis.browser ??= chrome;
 
@@ -603,20 +604,27 @@ function importConfig(file) {
 // Agente de IA: la clave que empareja la extensión con el puente MCP vive en storage.local, fuera de la
 // configuración (no se exporta ni se restablece). Quitarla desconecta el agente.
 async function renderAgent() {
-    const key = await storage.get('agentKey');
+    const key = await hasConsent() && await storage.get('agentKey');
     $('agentEnabled').checked = Boolean(key);
     $('agentSetup').hidden = !key;
     if (!key) return;
-    $('agentCommand').value = `claude mcp add moodle-unizar --env MOODLE_MCP_KEY=${key} -- node <ruta del repositorio>/mcp/server.mjs`;
+    $('agentCommand').value = `claude mcp add moodle-unizar --env MOODLE_MCP_KEY=${key} --scope user -- node "$PWD/mcp/server.mjs"`;
     const status = await browser.runtime.sendMessage({ action: 'agentStatus' }).catch(() => null);
     $('agentStatus').textContent = status?.connected ? 'conectado' : 'esperando (no está en marcha)';
 }
 
-function setupAgent() {
+async function setupAgent() {
+    // Se consulta antes: permissions.request() solo vale dentro del gesto del usuario, sin awaits por delante
+    const builtInConsent = Boolean((await browser.permissions.getAll()).data_collection);
     $('agentEnabled').addEventListener('change', async (e) => {
         if (e.target.checked) {
-            const bytes = crypto.getRandomValues(new Uint8Array(24));
-            await storage.set('agentKey', Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''));
+            const granted = builtInConsent ? browser.permissions.request({ data_collection: AGENT_DATA }) : true;
+            // Sin esperar la respuesta: el aviso de Firefox puede cerrar el popup. Sin permiso, la clave no hace nada
+            if (!await storage.get('agentKey')) {
+                const bytes = crypto.getRandomValues(new Uint8Array(24));
+                await storage.set('agentKey', Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''));
+            }
+            if (!await granted) showStatus('Sin ese permiso el agente no puede funcionar', 'info');
         } else {
             await storage.remove('agentKey');
         }

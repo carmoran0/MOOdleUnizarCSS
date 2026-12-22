@@ -198,3 +198,48 @@ test('sin scroll horizontal a 400px en ninguna pestaña', async ({ page }) => {
   }
   expect(errors).toEqual([]);
 });
+
+test.describe('agente de IA: consentimiento de datos', () => {
+  const toggle = async (page) => {
+    await page.locator('#tab-avanzado').click();
+    await page.locator('#agentEnabled').click();
+  };
+  const key = (page) => page.evaluate(() => window.__extStorage.agentKey);
+  const requests = (page) => page.evaluate(() => window.__extPermissionRequests);
+  const DATA = { data_collection: ['websiteContent', 'personallyIdentifyingInfo', 'personalCommunications'] };
+
+  test('Firefox: si el usuario acepta, se activa', async ({ page }) => {
+    await openOptions(page, { dataConsent: true });
+    await toggle(page);
+    await expect(page.locator('#agentSetup')).toBeVisible();
+    expect(await requests(page)).toEqual([DATA]);
+    expect(await key(page)).toMatch(/^[0-9a-f]{48}$/);
+    // Se pega tal cual: sin marcadores <...>, que PowerShell rechaza
+    await expect(page.locator('#agentCommand')).toHaveValue(/^claude mcp add moodle-unizar --env MOODLE_MCP_KEY=[0-9a-f]{48} --scope user -- node "\$PWD\/mcp\/server\.mjs"$/);
+  });
+
+  test('Firefox: si lo rechaza, sigue desactivado', async ({ page }) => {
+    await openOptions(page, { dataConsent: false });
+    await toggle(page);
+    await expect(page.locator('#status')).toContainText('Sin ese permiso');
+    await expect(page.locator('#agentEnabled')).not.toBeChecked();
+    await expect(page.locator('#agentSetup')).toBeHidden();
+  });
+
+  test('Firefox: activado en la 2.4.0 sin permiso, sale desactivado y al aceptar conserva su clave', async ({ page }) => {
+    const old = 'ab'.repeat(24);
+    await openOptions(page, { dataConsent: true, storage: { agentKey: old } });
+    await expect(page.locator('#agentEnabled')).not.toBeChecked();
+    await toggle(page);
+    await expect(page.locator('#agentSetup')).toBeVisible();
+    expect(await key(page)).toBe(old);
+  });
+
+  test('sin consentimiento integrado (Chrome): el interruptor explica qué se envía y no pide permiso', async ({ page }) => {
+    await openOptions(page);
+    await toggle(page);
+    await expect(page.locator('#agentDesc')).toContainText('sale del navegador');
+    await expect(page.locator('#agentSetup')).toBeVisible();
+    expect(await requests(page)).toEqual([]);
+  });
+});

@@ -104,9 +104,9 @@ Un gato que persigue el cursor. Viene activado; se quita con «Habilitar gato (o
 
 Solo en la extensión, y desactivado por defecto. Deja que un agente de IA compatible con MCP (Claude Code, por ejemplo) use Moodle con tu cuenta: asignaturas, contenido y archivos, entregas pendientes, tareas, notas, novedades, foros, notificaciones y cuestionarios (solo consultar y revisar intentos terminados, nunca responder). También puede guardar el borrador de una entrega y enviarla a calificar; esto último solo si se lo confirmas en el chat.
 
-1. Clona este repositorio e instala el puente: `npm install --prefix mcp`.
-2. En las opciones de la extensión, en «Avanzado», activa «Conectar con agentes de IA» y copia el comando.
-3. Pégalo en un terminal cambiando `<ruta del repositorio>` por la ruta del clon, y reinicia el agente.
+1. Clona este repositorio y, dentro de su carpeta, instala el puente: `npm install --prefix mcp`.
+2. En las opciones de la extensión, en «Avanzado», activa «Conectar con agentes de IA» y copia el comando. Firefox te pedirá permiso para los datos que recibe el agente.
+3. Pégalo en un terminal (PowerShell o bash) abierto en esa misma carpeta y reinicia el agente. Queda disponible en todos tus proyectos.
 
 El navegador tiene que estar abierto y con la sesión de Moodle iniciada. La mensajería privada no está disponible: Unizar la tiene desactivada.
 

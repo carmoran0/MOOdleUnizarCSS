@@ -4,6 +4,7 @@ import * as esbuild from 'esbuild';
 import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AGENT_DATA } from './src/agent/consent.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(ROOT, ...p);
@@ -76,7 +77,7 @@ for (const f of readdirSync(DIST).filter((f) => f.endsWith('.js'))) {
 // (Firefox lo ignora y avisa) y data_collection_permissions obligatorio en gecko.
 const firefox = structuredClone(manifest);
 firefox.background = { scripts: ['background.js'] };
-firefox.browser_specific_settings.gecko.data_collection_permissions = { required: ['none'] };
+firefox.browser_specific_settings.gecko.data_collection_permissions = { required: ['none'], optional: AGENT_DATA };
 // La CSP MV3 por defecto de Firefox lleva upgrade-insecure-requests, que convierte el ws://127.0.0.1 del
 // puente del agente (src/agent/bridge.js) en wss:// y la conexión falla. Es la misma CSP sin esa directiva.
 firefox.content_security_policy = { extension_pages: "script-src 'self';" };
